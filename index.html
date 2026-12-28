@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#050816" />
+  <title>Fergs Basketball</title>
+  <meta name="description" content="One-on-one basketball for two players: Mini Fergs the frog against Duke Bear in Cameron Indoor Stadium." />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Touch screens: the thumb stick, the buttons (touch.js) and the menu -->
+  <div id="touch" class="hidden">
+    <div id="stick"><i></i></div>
+    <div id="pad"></div>
+    <button id="menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+
+  <!-- Heads-up display -->
+  <div id="hud" class="hidden">
+    <div id="hud-controls" class="panel fold">
+      <button type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg><span>Controls</span><kbd>H</kbd></button>
+      <div id="controls-body" class="fold-body"></div>
+    </div>
+    <div id="toast" class="hidden"></div>
+  </div>
+
+  <!-- The music player -->
+  <div id="player" class="hidden">
+    <span id="player-title"></span>
+    <button id="player-prev" type="button" title="Previous song (B)" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+    <button id="player-toggle" type="button" aria-label="Music on or off"><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+    <button id="player-next" type="button" title="Next song (N)" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+  </div>
+  <!-- The home screen, over a live view of the court -->
+  <div id="home" class="title-screen hidden">
+    <h1><span>Fergs</span> Basketball</h1>
+    <div>
+      <div class="buttons">
+        <button id="home-duel" type="button">2 players, 1 keyboard</button>
+        <button id="home-online" type="button">Play online</button>
+        <button id="home-solo" type="button" class="secondary">Solo</button>
+      </div>
+      <p id="turn">Best with your phone held sideways</p>
+    </div>
+  </div>
+
+  <!-- Full screen overlays (loading, menus) -->
+  <div id="overlay">
+    <div id="overlay-card">
+      <h1 id="overlay-title">Fergs Basketball</h1>
+      <div id="overlay-body">Loading…</div>
+      <div id="overlay-buttons"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #050816;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #fff;
+  user-select: none;
+}
+#app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.hidden { display: none !important; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.panel {
+  position: absolute; background: rgba(10, 18, 40, 0.72); border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); backdrop-filter: blur(4px);
+}
+#hud-controls { bottom: 14px; left: 14px; display: flex; flex-direction: column-reverse; }
+/* an icon and a word that open into more */
+.fold { padding: 0; }
+.fold > button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px; pointer-events: auto; cursor: pointer;
+  border: 0; border-radius: 12px; background: none; color: #ffd76a; font: inherit; font-weight: bold;
+}
+.fold > button:hover, .fold > button:focus-visible { background: rgba(255, 255, 255, 0.12); outline: none; }
+.fold svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fold > button kbd { display: none; }
+#hud.locked .fold > button kbd { display: inline-block; }
+.fold-body { display: none; padding: 2px 14px 10px; }
+.fold.open .fold-body { display: block; }
+.fold.open #controls-body { display: grid; grid-template-columns: auto auto; gap: 5px 12px; align-items: center; padding: 10px 14px 2px; font-size: 13px; }
+kbd {
+  display: inline-block; padding: 1px 6px; border-radius: 5px; background: #fff; color: #182040;
+  font-weight: bold; font-size: 12px; font-family: inherit; box-shadow: 0 2px 0 #8a93b8;
+}
+.meter { height: 9px; border-radius: 5px; background: rgba(255,255,255,0.15); overflow: hidden; margin-top: 4px; }
+.meter > div { height: 100%; background: linear-gradient(90deg, #4fc3f7, #ffd54f, #ff5252); transition: width 0.2s; }
+
+#toast {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+  font-size: 28px; font-weight: bold; text-shadow: 0 3px 10px #000; text-align: center;
+}
+
+#overlay {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(8, 16, 48, 0.78), rgba(2, 4, 14, 0.94));
+  z-index: 10;
+}
+#overlay.hidden { display: none; }
+#overlay-card {
+  width: min(680px, 94vw); max-height: 94vh; display: flex; flex-direction: column; text-align: center; padding: 22px 30px;
+  background: linear-gradient(160deg, #13224f, #0b1330); border-radius: 24px;
+  border: 4px solid #c62828; box-shadow: 0 0 0 4px #fff inset, 0 0 0 8px #2e7d32 inset, 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+#overlay-title { margin: 0 0 10px; font-size: 30px; color: #ffd76a; text-shadow: 0 3px 0 #8e1b1b, 0 0 18px rgba(255, 215, 106, 0.4); }
+#overlay-body { font-size: 15px; line-height: 1.5; color: #e6ecff; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+#overlay-body p { margin: 6px 0; }
+#overlay-body:empty { display: none; }
+#overlay-buttons { margin-top: 14px; flex: none; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+#overlay-buttons button {
+  font: inherit; font-size: 18px; font-weight: bold; color: #fff; cursor: pointer;
+  padding: 12px 28px; border-radius: 40px; border: 3px solid #fff;
+  background: linear-gradient(180deg, #e53935, #b71c1c); box-shadow: 0 5px 0 #6d1010;
+}
+#overlay-buttons button.secondary { background: linear-gradient(180deg, #43a047, #1b5e20); box-shadow: 0 5px 0 #0d3010; }
+#overlay-buttons button:hover { filter: brightness(1.12); }
+#overlay-buttons button:active { transform: translateY(3px); box-shadow: 0 2px 0 #6d1010; }
+/* ---------------------------------------------------------------- the home screen */
+.title-screen {
+  position: fixed; inset: 0; z-index: 9; pointer-events: none; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6vh 5vw 8vh;
+  background: linear-gradient(180deg, rgba(3, 7, 22, 0.6), transparent 42%, transparent 70%, rgba(3, 7, 22, 0.55));
+}
+.title-screen h1 {
+  margin: 0; font-weight: 900; font-size: clamp(24px, min(5.6vw, 7.5vh), 66px); line-height: 1.05; color: #fff;
+  text-shadow: 0 3px 0 #8e1b1b, 0 6px 26px rgba(0, 0, 0, 0.75);
+}
+.title-screen h1 span { display: block; font-size: 1.75em; color: #ffd76a; text-shadow: 0 4px 0 #8e1b1b, 0 0 34px rgba(255, 200, 90, 0.45); }
+.title-screen button {
+  pointer-events: auto; cursor: pointer; font: inherit; font-size: clamp(22px, 3.6vh, 32px); font-weight: 900; letter-spacing: 1px; color: #fff;
+  padding: 0.5em 2.4em; border-radius: 60px; border: 4px solid #fff;
+  background: linear-gradient(180deg, #e53935, #b71c1c); box-shadow: 0 6px 0 #6d1010, 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+.title-screen .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.title-screen button.secondary { background: linear-gradient(180deg, #43a047, #1b5e20); box-shadow: 0 6px 0 #0d3010, 0 14px 34px rgba(0, 0, 0, 0.5); }
+.title-screen button:hover { filter: brightness(1.12); }
+.title-screen button:focus-visible { outline: 4px solid #ffd76a; outline-offset: 4px; }
+.title-screen button:active { transform: translateY(4px); box-shadow: 0 2px 0 #6d1010; }
+
+.bar { width: 100%; height: 10px; background: rgba(255,255,255,0.15); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+.bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #e53935, #fff, #43a047); }
+
+/* ---------------------------------------------------------------- the music player */
+#player {
+  position: fixed; right: 14px; top: 14px; z-index: 11; display: flex; align-items: center; gap: 2px; padding: 4px 6px 4px 14px;
+  border-radius: 20px; background: rgba(10, 18, 40, 0.72); border: 2px solid rgba(255, 255, 255, 0.18); font-size: 13px;
+}
+#player-title { max-width: 180px; margin-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#player.off #player-title { opacity: 0.5; }
+#player button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#player svg { width: 18px; height: 18px; margin: auto; display: block; fill: #fff; }
+#player.off .pause, #player:not(.off) .play { display: none; }
+#player button:hover, #player button:focus-visible { background: #c62828; outline: none; }
+
+/* basketball at Cameron Indoor */
+#hud-info:has(#info-word:empty) { display: none; }
+#hoops { display: none; }
+#hoops.on { display: block; }
+#hoops .score { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-radius: 14px; background: rgba(8, 24, 80, 0.86); border: 2px solid #fff; font-weight: 800; white-space: nowrap; }
+#hoops .score b { font-size: 30px; color: #ffd76a; min-width: 36px; text-align: center; }
+#hoops .score i { font-style: normal; font-size: 16px; min-width: 30px; text-align: center; background: #000; border-radius: 6px; padding: 3px 5px; color: #ff6a5a; }
+#hoops .score i:empty { visibility: hidden; }
+#hoops .score .f { color: #9dff9f; } #hoops .score .d { color: #a8c6ff; }
+#hoops .score em { position: absolute; left: 12px; width: 38%; bottom: -13px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); overflow: hidden; opacity: 0; transition: opacity 0.3s; } #hoops .score em.on { opacity: 1; } #hoops .score em u { display: block; height: 100%; background: #6fe07a; } #hoops .score em.his { left: auto; right: 12px; } #hoops .score em.his u { background: #8fb8ff; } #hoops .score em.out u { background: #ff6a5a; }
+#hoops .say { white-space: pre-line; position: absolute; top: 88px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; font-size: 27px; font-weight: 900; text-shadow: 0 2px 6px #000, 0 0 14px #000; opacity: 0; }
+#hoops .say.on { opacity: 1; animation: hoops-say 0.25s ease-out; }
+#hoops .say.good { color: #a5ffab; } #hoops .say.bad { color: #ffb3a8; }
+@keyframes hoops-say { from { transform: translateX(-50%) scale(1.5); opacity: 0; } }
+#hoops .meter { position: absolute; top: 140px; left: 50%; width: min(300px, 60vw); height: 20px; transform: translateX(-50%); border: 3px solid #fff; border-radius: 12px; background: linear-gradient(90deg, #31415f, #b8452f); overflow: hidden; visibility: hidden; }
+#hoops .meter.on { visibility: visible; }
+#hoops .meter u { position: absolute; top: 0; bottom: 0; background: #3fe05a; }
+#hoops .meter s { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2px; background: #fff; box-shadow: 0 0 5px #000; }
+#hoops .hint { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 20px; background: rgba(8, 24, 80, 0.86); font-weight: 700; opacity: 0; transition: opacity 0.25s; } #hoops .hint.on { opacity: 1; }
+#hoops .tape { display: none; position: absolute; top: 14px; left: 50%; transform: translateX(-50%); align-items: center; gap: 10px; padding: 9px 20px; border-radius: 14px; background: #b3161f; border: 2px solid #fff; font-size: 22px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+#hoops .tape i { width: 13px; height: 13px; border-radius: 50%; background: #fff; animation: hoops-rec 1s steps(2, jump-none) infinite; } @keyframes hoops-rec { to { opacity: 0.15; } }
+#hoops .tape small { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+#hoops.taping > * { visibility: hidden !important; } #hoops.taping .tape { display: flex; visibility: visible !important; }
+body.touch #hoops .tape { top: var(--t); padding: 5px 14px; font-size: 17px; }
+#overlay .levels { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #overlay .levels button { font: inherit; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; padding: 7px 18px; border-radius: 20px; border: 2px solid rgba(255, 255, 255, 0.5); background: none; }
+#overlay .levels button:hover { border-color: #fff; } #overlay .levels button[aria-pressed="true"] { background: #1f5fd0; border-color: #fff; }
+#overlay .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; text-align: left; } #overlay .skills fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } #overlay .skills legend { padding: 0; font-size: 15px; font-weight: 800; color: #ffd76a; }
+#overlay .skills label { display: grid; grid-template-columns: minmax(0, 1fr) 110px 30px; align-items: center; gap: 10px; min-height: 32px; font-size: 15px; line-height: 1.15; }
+#overlay .skills input { width: 100%; margin: 0; height: 28px; accent-color: #ffd76a; cursor: pointer; } #overlay .skills b { color: #ffd76a; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { #overlay .skills { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { #hoops .score { top: 76px; } #hoops .say { top: 140px; } #hoops .meter { top: 240px; } }
+
+/* ---------------------------------------------------------------- phones and tablets (touch.js) */
+#touch, #turn { display: none; }
+body.touch { --l: max(12px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: max(10px, env(safe-area-inset-top)); --b: max(14px, env(safe-area-inset-bottom)); }
+body.touch, body.touch * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.touch { touch-action: none; overscroll-behavior: none; position: fixed; inset: 0; }
+body.touch button { touch-action: manipulation; }
+body.touch #overlay-body { touch-action: pan-y; }
+body.touch #app canvas { touch-action: none; }
+body.touch #touch { display: block; position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#stick { position: absolute; left: calc(var(--l) + 74px); width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: rgba(10, 18, 40, 0.28); border: 2px solid rgba(255, 255, 255, 0.35); opacity: 0.7; }
+#stick:not(.held) { bottom: calc(var(--b) + 66px); }
+#stick.held { opacity: 1; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+#pad button, #menu {
+  position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; pointer-events: auto; touch-action: none !important;
+  border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 50%; background: rgba(10, 18, 40, 0.55); color: #fff; font: inherit; font-size: 10px; font-weight: bold; line-height: 1.1;
+}
+#pad button svg, #menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#pad .held { background: #ffd76a; color: #182040; border-color: #fff; }
+#pad .b1 { right: calc(var(--r) + 4px); bottom: calc(var(--b) + 4px); width: 82px; height: 82px; font-size: 12px; background: rgba(198, 40, 40, 0.72); }
+#pad .b1 svg { width: 32px; height: 32px; }
+#pad .b2 { right: calc(var(--r) + 98px); bottom: var(--b); width: 64px; height: 64px; }
+#pad .b3 { right: calc(var(--r) + 82px); bottom: calc(var(--b) + 78px); width: 60px; height: 60px; }
+#pad .b4 { right: calc(var(--r) + 6px); bottom: calc(var(--b) + 100px); width: 60px; height: 60px; }
+#pad .b5 { right: calc(var(--r) + 150px); bottom: calc(var(--b) + 70px); width: 60px; height: 60px; }
+#pad .b6 { right: calc(var(--r) + 170px); bottom: calc(var(--b) + 2px); width: 60px; height: 60px; }
+#pad .b1.held { background: #ffd76a; }
+#menu { right: var(--r); top: var(--t); width: 46px; height: 46px; }
+
+/* the menu has the music and the controls */
+body.touch #player, body.touch #hud-controls, body.touch .fold > button kbd { display: none !important; }
+body.touch #hud { z-index: 1; }
+body.touch .panel { font-size: 12px; backdrop-filter: none; }
+body.touch .fold > button { min-height: 40px; }
+body.touch #overlay-card { max-height: 94dvh; padding: 16px 20px; }
+body.touch #overlay-title { font-size: 23px; }
+body.touch #overlay-buttons button { font-size: 16px; padding: 10px 20px; }
+body.touch #overlay.menu #overlay-card { width: min(760px, 94vw); padding: 12px 18px; }
+body.touch #overlay.menu #overlay-buttons { margin-top: 10px; gap: 9px; }
+body.touch #overlay.menu #overlay-buttons button { font-size: 14px; padding: 9px 15px; border-width: 2px; }
+.help { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; text-align: left; font-size: 13px; line-height: 1.35; }
+.help b { color: #ffd76a; }
+body.touch #hoops .score { top: var(--t); padding: 4px 12px; gap: 9px; }
+body.touch #hoops .score b { font-size: 21px; min-width: 24px; }
+body.touch #hoops .say { top: 74px; font-size: 19px; }
+body.touch #hoops .meter { top: 112px; }
+
+@media (orientation: portrait) {
+  body.touch #turn { display: block; margin: 14px 0 0; font-weight: bold; text-shadow: 0 2px 6px #000; }
+  body.touch #hoops .score { top: calc(var(--t) + 56px); }
+  body.touch #hoops .say { top: 160px; }
+  body.touch #hoops .meter { top: 225px; }
+}
+
+/* two players at one keyboard, and the rooms for playing online */
+.fold.open #controls-body { width: min(400px, calc(100vw - 60px)); max-height: calc(100vh - 200px); overflow-y: auto; pointer-events: auto; }
+.fold.open #controls-body.two { grid-template-columns: auto auto 1fr; width: min(560px, calc(100vw - 60px)); }
+#controls-body.two .wide { grid-column: span 2; }
+#controls-body b { color: #ffd76a; }
+#code { width: 7em; margin: 12px 0 4px; padding: 8px 4px; border: 3px solid #fff; border-radius: 12px; background: #0a1230; color: #ffd76a; font: 800 30px Consolas, Menlo, monospace; letter-spacing: 0.2em; text-align: center; text-transform: uppercase; }
+#code::placeholder { color: rgba(255, 255, 255, 0.25); }
+#code:focus { outline: 3px solid #ffd76a; }
+#room-code { font: 800 52px Consolas, Menlo, monospace; letter-spacing: 0.2em; margin-right: -0.2em; color: #ffd76a; user-select: text; }
+.title-screen .buttons button { padding: 0.5em 1.5em; }
