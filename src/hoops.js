@@ -11,6 +11,7 @@ import { ui, COMMON_CONTROLS } from './ui.js';
 import { Match, other, LEVELS, SKILLS, MARK, rated, levelOf, IDEAL, WIN, BALL_R } from './match.js';
 import { Versus, METER } from './versus.js';
 import { Buttons, Remote, Feed, pack } from './net.js';
+import { Predictor } from './predict.js';
 import { Tape } from './replay.js';
 
 const TALL = 1.05; // Duke Bear's height sitting down, in metres (Fergs is 0.9)
@@ -70,7 +71,7 @@ export class Hoops {
   // `link`: the connection of an online game (net.js)
   start(kind, link = null) {
     this.kind = kind; this.link = link; this.me = kind === 'guest' ? 'D' : 'F'; this.away = this.held = this.taped = false; this.game = 0; this.clock = this.next = 0; this.sent = [];
-    this.first = Math.random() < 0.5 ? 'F' : 'D'; this.remote = new Remote(); this.buttons = link && new Buttons(link); this.feed = new Feed();
+    this.first = Math.random() < 0.5 ? 'F' : 'D'; this.remote = new Remote(); this.buttons = link && new Buttons(link); this.feed = new Feed(); this.predict = new Predictor(); this.live = false;
     ui.setControls(kind === 'solo' ? HOOPS_CONTROLS : kind === 'duel' ? DUEL_CONTROLS : ONLINE_CONTROLS); audio.click(); this.hud(); this.el.classList.add('on');
     for (const [w, q] of [['F', '.f'], ['D', '.d']]) this.el.querySelector(q).textContent = NAME[w] + (this.online && w === this.me ? ' (you)' : '');
     this.again(); if (kind === 'solo') this.ask(); if (kind === 'guest') this.game = 0; // the host's first message begins it
@@ -131,7 +132,7 @@ export class Hoops {
   skipped() { return ['Space', 'KeyR', 'KeyQ', 'KeyE', ...(this.kind === 'duel' ? ['Enter', 'Slash'] : [])].some((c) => input.justPressed(c)); }
   leave() { if (this.two) this.onLeave(); else this.stop(); }
   step(dt) {
-    const k = input, m = this.match;
+    const k = input, m = this.match; this.live = false; // is the match running?
     if (this.away) { this.pose(0); return; }
     const far = this.kind === 'host' ? this.remote.take(dt) : null;
     if (this.tape.on) { // a replay is running: any button skips it
@@ -152,7 +153,7 @@ export class Hoops {
       if (!this.done) { this.done = true; this.finish(); }
       if (!shoot) this.free = true; if (shoot && this.free && this.overT <= this.t) { this.free = false; this.again(); return; }
     }
-    const calm = (i) => ({ ...i, steal: false }), rest = this.two ? { F: calm(inp.F), D: calm(inp.D) } : calm(inp);
+    this.live = true; const calm = (i) => ({ ...i, steal: false }), rest = this.two ? { F: calm(inp.F), D: calm(inp.D) } : calm(inp);
     for (let n = Math.max(1, Math.ceil(dt / 0.018)), i = 0; i < n; i++) m.update(dt / n, i ? rest : inp);
     this.switches();
     if (this.kind === 'host') this.sent.push(...m.events.map((e) => [...e]));
@@ -169,15 +170,16 @@ export class Hoops {
   // the host tells the guest how things are
   report(dt) {
     this.clock += dt; this.next -= dt; if (this.next > 0.002) return; this.next = Math.max(0, this.next) + 1 / 60;
-    this.link.send({ t: 's', at: this.clock, match: pack(this.match.state()), events: pack(this.sent), tape: this.tape.on, done: !!this.done, game: this.game }); this.sent = [];
+    this.link.send({ t: 's', at: this.clock, match: pack(this.match.state()), events: pack(this.sent), tape: this.tape.on, done: !!this.done, game: this.game, live: this.live, ack: pack(this.remote.ack) }); this.sent = [];
   }
   // the guest shows it, and sends the host its buttons
   follow(dt) {
     const m = this.match, k = input;
     if (k.justPressed('KeyQ') && !this.tape.on) { this.leave(); return; }
-    this.buttons.send(dt, this.mine(), { skip: this.tape.on && this.skipped(), replay: !this.tape.on && k.justPressed('KeyR') });
+    const inp = this.mine(), began = this.buttons.send(dt, inp, { skip: this.tape.on && this.skipped(), replay: !this.tape.on && k.justPressed('KeyR') }); this.predict.note(began, dt, { ...inp, held: this.buttons.held });
     const { events, at } = this.feed.advance(dt, m); if (!at) { this.pose(dt); return; }
-    if (at.game !== this.game) { this.again(); this.game = at.game; Object.assign(this.match, at.match); this.scores(); this.opening(at.match.has); return; }
+    if (at.game !== this.game) { this.again(); this.predict.reset(); this.game = at.game; Object.assign(this.match, at.match); this.scores(); this.opening(at.match.has); return; }
+    if (this.tape.on || at.tape || this.away) this.predict.reset(); else this.predict.apply(dt, m, this.feed.last);
     if (!this.tape.on) { m.events = events; if (!at.tape) this.happened(dt); else { for (const e of events) this.hear(e); m.events = []; } }
     if (at.tape && !this.taped) { this.taped = true; this.tape.start(); } else if (!at.tape) { this.taped = false; if (this.tape.on) this.tape.stop(); }
     if (this.tape.on) { if (!this.tape.play(dt)) this.tape.stop(); return; }

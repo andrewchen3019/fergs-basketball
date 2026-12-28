@@ -142,7 +142,7 @@ export class Versus extends Match {
 
   // ------------------------------------------------------------------ for the other end of a connection
   state() {
-    const { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped } = this;
-    return { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped };
+    const { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped, moveT, hopped } = this;
+    return { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped, moveT, hopped: !!hopped };
   }
 }

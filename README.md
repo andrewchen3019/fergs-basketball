@@ -62,6 +62,8 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/versus.js` | the same match with a player on either side |
 | `src/hoops.js` | what it looks and sounds like, the camera and the controls |
 | `src/net.js`, `server/rooms.js` | online play: the room opener's browser runs the match, the other sends its buttons |
+| `src/direct.js` | the direct line between the two browsers (WebRTC); the server only introduces them, and takes over where it is not possible. Uses Google's public STUN server |
+| `src/predict.js` | shows the guest their own moves at once instead of after the trip to the host and back |
 | `src/court.js`, `src/arena/` | the stadium and the crowd |
 
 `npm test` checks the rules, the rooms and the connection. Sound credits are in `public/sounds/CREDITS.md`.
