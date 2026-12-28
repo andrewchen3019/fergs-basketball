@@ -20,7 +20,10 @@ npm install
 npm run dev
 ```
 
-`npm run dev` also runs the rooms for online games. To play with somebody on the same network, use `npm run dev -- --host`.
+`npm run dev` also runs the rooms for online games. To play with somebody on the same network, use `npm run dev -- --host`
+and send the other player the link shown in the room, not a `localhost` address, which only works on your own computer. If the
+link cannot be reached, allow Node through your computer's firewall and turn off any VPN. Campus and guest Wi-Fi often keep
+devices apart; a phone's hotspot works instead.
 
 For real use, build it and start the server (port 3000, or `PORT`):
 

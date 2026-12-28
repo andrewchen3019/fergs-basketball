@@ -197,3 +197,4 @@ body.touch #hoops .meter { top: 112px; }
 #code:focus { outline: 3px solid #ffd76a; }
 #room-code { font: 800 52px Consolas, Menlo, monospace; letter-spacing: 0.2em; margin-right: -0.2em; color: #ffd76a; user-select: text; }
 .title-screen .buttons button { padding: 0.5em 1.5em; }
+#room-link { user-select: text; overflow-wrap: anywhere; color: #ffd76a; }

@@ -52,9 +52,12 @@ function connect(code = null) {
   const back = [{ label: 'Back', secondary: true, onClick: home }];
   ui.overlay('Play online', `<p>${code ? 'Joining\u2026' : 'Opening a room\u2026'}</p>`, back);
   link = new Link({
-    room(c) {
+    room(c, lan) {
       const url = new URL(location.href); url.search = `?room=${c}`; url.hash = '';
-      ui.overlay('Your room', `<p>Send this link, or the code, to the other player. You play Fergs, they play Duke Bear.</p><p id="room-code">${c}</p><p>Waiting for the other player\u2026</p>`, [
+      // `localhost` means another computer to everybody else
+      const local = /^(localhost|127\.|\[::1\])/.test(url.hostname); if (local && lan) url.hostname = lan;
+      const note = !local ? '' : lan ? '<p>The other player has to be on the same network as you.</p>' : '<p><b>Only this computer can reach the game now.</b> To play with another one, stop the game and start it with: npm run dev -- --host</p>';
+      ui.overlay('Your room', `<p>Send this link, or the code, to the other player. You play Fergs, they play Duke Bear.</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
         { label: 'Copy link', first: true, onClick: () => navigator.clipboard?.writeText(url.href).then(() => ui.toast('Copied', 1200), () => prompt('The link:', url.href)) ?? prompt('The link:', url.href) }, ...back]);
     },
     start: () => begin(code ? 'guest' : 'host'),

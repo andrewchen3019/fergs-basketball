@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
-import { attachRooms } from '../server/rooms.js';
+import { attachRooms, lanAddress } from '../server/rooms.js';
 import { Buttons, Remote, Feed, pack } from '../src/net.js';
 import { Versus, STILL } from '../src/versus.js';
 
@@ -56,4 +56,11 @@ test('the guest sees the same match, and hears everything once', () => {
   }
   wire.forEach((w) => feed.push(w.m)); for (let i = 0; i < 60; i++) heard.push(...feed.advance(dt, guest).events.map((e) => e[0]));
   assert.ok(told.length > 10); assert.deepEqual(heard, told); assert.deepEqual(guest.score, host.score); assert.ok(Math.abs(guest.D.u - host.D.u) < 0.01);
+});
+
+test('the link names this computer on the network, not a VPN, and only if others can reach it', () => {
+  const on = (address) => ({ address: () => ({ address }) }), a = (address, internal = false) => [{ family: 'IPv4', address, internal }];
+  const nets = { lo0: a('127.0.0.1', true), utun3: a('10.8.0.2'), docker0: a('172.17.0.1'), en0: a('10.0.0.5') };
+  assert.equal(lanAddress(on('0.0.0.0'), nets), '10.0.0.5'); assert.equal(lanAddress(on('::'), nets), '10.0.0.5');
+  assert.equal(lanAddress(on('127.0.0.1'), nets), null); assert.equal(lanAddress(on('::'), { lo0: nets.lo0 }), null);
 });

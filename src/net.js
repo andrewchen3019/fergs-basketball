@@ -9,7 +9,7 @@ import { STILL } from './versus.js';
 const WHY = { none: 'There is no such room. Check the code, or ask for a new one.', taken: 'Two players are already in that room.', full: 'All rooms are taken. Try again later.' };
 const DELAY = 0.07; // seconds the guest's picture is behind the host's, on top of the way here
 
-// on: { room(code), start(), message(m), lost(text) }
+// on: { room(code, lan), start(), message(m), lost(text) }
 export class Link {
   constructor(on) { this.on = on; this.open = true; }
   // without a code: open a new room
@@ -19,7 +19,7 @@ export class Link {
     ws.onopen = () => { met = true; this.send(code ? { t: 'join', code } : { t: 'create' }); };
     ws.onmessage = (e) => {
       if (!this.open) return; let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'room') this.on.room(m.code); else if (m.t === 'start') this.on.start(); else if (m.t === 'gone') this.end('The other player has left.'); else if (m.t === 'error') this.end(WHY[m.why] || 'That did not work.'); else this.on.message(m);
+      if (m.t === 'room') this.on.room(m.code, m.lan); else if (m.t === 'start') this.on.start(); else if (m.t === 'gone') this.end('The other player has left.'); else if (m.t === 'error') this.end(WHY[m.why] || 'That did not work.'); else this.on.message(m);
     };
     ws.onclose = () => this.end(met ? 'The connection was lost.' : 'The game server cannot be reached. Online games need the server that comes with the game (npm start).');
   }

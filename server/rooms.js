@@ -1,12 +1,22 @@
 // Two players who are not at the same computer meet in a room with a four-letter code. Fergs' browser runs the match;
 // this only passes on what the two of them send each other, and never looks inside.
 //   to the server    {t:'create'}  {t:'join', code}            then anything
-//   from the server  {t:'room', code}  {t:'start'}  {t:'gone'}  {t:'error', why}    and whatever the other one sent
+//   from the server  {t:'room', code, lan}  {t:'start'}  {t:'gone'}  {t:'error', why}    and whatever the other one sent
 import { randomInt } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
 import { WebSocketServer } from 'ws';
 
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: no words
 const MAX_ROOMS = 5000, HEARTBEAT = 20000;
+
+// This computer's address on the local network, for a link that also works on another one; null when the server only
+// listens to this computer itself. Wi-Fi and cable come before the networks of virtual machines and VPNs
+export function lanAddress(http, nets = networkInterfaces()) {
+  const at = http.address()?.address; if (at !== '::' && at !== '0.0.0.0') return null;
+  const rank = ([name, a]) => (/^(utun|tun|tap|docker|br-|veth|vmnet|virbr|bridge|vethernet|tailscale|zt)|virtual|vpn|wsl/i.test(name) ? 10 : 0) + (a.address.startsWith('192.168.') ? 0 : a.address.startsWith('10.') ? 1 : 2);
+  const all = Object.entries(nets).flatMap(([name, list]) => list.map((a) => [name, a])).filter(([, a]) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'));
+  return all.sort((a, b) => rank(a) - rank(b))[0]?.[1].address ?? null;
+}
 
 export function attachRooms(http) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 }), rooms = new Map();
@@ -22,7 +32,7 @@ export function attachRooms(http) {
     let m; try { m = JSON.parse(text); } catch { return; }
     if (m?.t === 'create') {
       if (rooms.size >= MAX_ROOMS) { tell(ws, { t: 'error', why: 'full' }); return; }
-      const code = newCode(); ws.room = { code, host: ws, guest: null }; rooms.set(code, ws.room); tell(ws, { t: 'room', code });
+      const code = newCode(); ws.room = { code, host: ws, guest: null }; rooms.set(code, ws.room); tell(ws, { t: 'room', code, lan: lanAddress(http) });
     } else if (m?.t === 'join') {
       const room = rooms.get(String(m.code || '').toUpperCase());
       if (!room || room.guest) { tell(ws, { t: 'error', why: room ? 'taken' : 'none' }); return; }
