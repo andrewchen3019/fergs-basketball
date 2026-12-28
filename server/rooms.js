@@ -1,7 +1,7 @@
 // Two players who are not at the same computer meet in a room with a four-letter code. Fergs' browser runs the match;
 // this only passes on what the two of them send each other, and never looks inside.
-//   to the server    {t:'create'}  {t:'join', code}            then anything
-//   from the server  {t:'room', code, lan}  {t:'start'}  {t:'gone'}  {t:'error', why}    and whatever the other one sent
+//   to the server    {t:'create', five}  {t:'join', code}            then anything
+//   from the server  {t:'room', code, lan}  {t:'start', five}  {t:'gone'}  {t:'error', why}    and whatever the other one sent
 import { randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { WebSocketServer } from 'ws';
@@ -32,11 +32,11 @@ export function attachRooms(http) {
     let m; try { m = JSON.parse(text); } catch { return; }
     if (m?.t === 'create') {
       if (rooms.size >= MAX_ROOMS) { tell(ws, { t: 'error', why: 'full' }); return; }
-      const code = newCode(); ws.room = { code, host: ws, guest: null }; rooms.set(code, ws.room); tell(ws, { t: 'room', code, lan: lanAddress(http) });
+      const code = newCode(); ws.room = { code, host: ws, guest: null, five: !!m.five }; rooms.set(code, ws.room); tell(ws, { t: 'room', code, lan: lanAddress(http) });
     } else if (m?.t === 'join') {
       const room = rooms.get(String(m.code || '').toUpperCase());
       if (!room || room.guest) { tell(ws, { t: 'error', why: room ? 'taken' : 'none' }); return; }
-      room.guest = ws; ws.room = room; for (const p of [room.host, ws]) tell(p, { t: 'start' });
+      room.guest = ws; ws.room = room; for (const p of [room.host, ws]) tell(p, { t: 'start', five: room.five });
     }
   }
   wss.on('connection', (ws) => {

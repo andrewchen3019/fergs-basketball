@@ -6,6 +6,7 @@
 import SOUNDS from './sounds.json';
 import { ROOMS, impulse, roomSounds } from './acoustics.js';
 import { jukebox } from './music.js';
+import { makeFans } from './fans.js';
 
 let ctx = null;
 // the busses: `out` is the open air, muffled indoors; `room` the tone of the room; `sfx` everything close by
@@ -229,6 +230,8 @@ const indoors = () => !!S?.at && ROOMS[S.at].leak[0] < 1;
 // ------------------------------------------------------------------ chimes and music
 const GLOCK = 787.7; // what the recorded note sounds at, in Hz
 const glock = (freq, delay = 0, vol = 0.3, o = {}) => play('glock', { rate: freq / GLOCK, vol: vol * rand(0.85, 1.1), delay, vary: 0, wet: 0.7, ...o });
+// the crowd's voices (see fans.js)
+const fans = makeFans(() => (ensure() && ctx.state === 'running' ? [ctx, world, send] : null));
 const box = jukebox(() => (ensure() ? [ctx, music] : null));
 
 // how a surface sounds underfoot: [recording, loudness, speed] layers
@@ -246,6 +249,9 @@ export const audio = {
   get muted() { return muted; },
   play, // for the scenes' own sounds
   around,
+  fans,
+  // the music makes room for the commentator
+  duck(on) { if (music) ease(music.gain, on ? 0.45 : 1, on ? 0.1 : 0.5); },
 
   // -------------------------------------------------------------- places
   // Where the listener is and which way they look. `forward` need not be level.

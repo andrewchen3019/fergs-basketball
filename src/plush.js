@@ -32,11 +32,12 @@ const files = {}, loading = {};
 export function loadPlush(names) {
   const base = `${import.meta.env.BASE_URL}models/`;
   const load = async (name) => {
-    const [gltf, fur] = await Promise.all([
+    const [gltf, low, fur] = await Promise.all([
       new GLTFLoader().loadAsync(`${base}${name}.glb`),
+      new GLTFLoader().loadAsync(`${base}${name}-low.glb`),
       fetch(`${base}${name}.fur`).then((r) => { if (!r.ok) throw new Error(`${name}.fur: ${r.status}`); return r.arrayBuffer(); }),
     ]);
-    files[name] = { scene: gltf.scene, fur };
+    files[name] = { scene: gltf.scene, low: low.scene, fur };
   };
   return Promise.all(names.map((name) => (loading[name] ??= load(name).catch((e) => { delete loading[name]; throw e; }))));
 }
@@ -91,10 +92,10 @@ function coatMaterial(coat) {
 }
 
 // Every coat of a character: [{ part, mesh }]
-function buildCoats(buf, bald = {}) {
+function buildCoats(buf, bald = {}, part = 1, tint = null) {
   const n = new DataView(buf).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-  const share = { high: 1, medium: 0.7, low: 0.4 }[quality.level]; // fewer, wider strands
+  const share = { high: 1, medium: 0.7, low: 0.4 }[quality.level] * part; // fewer, wider strands
   let at = 4 + n;
   return header.map((c) => {
     let pts = new Int16Array(buf, at, c.count * 12); at += c.count * 24;
@@ -108,14 +109,16 @@ function buildCoats(buf, bald = {}) {
       keep.forEach((i, j) => { p.set(pts.subarray(i * 12, i * 12 + 12), j * 12); r.set(roots.subarray(i * 4, i * 4 + 4), j * 4); });
       pts = p; roots = r; count = keep.length;
     }
+    if (part < 1) { count = Math.round(count * share); pts = pts.slice(0, count * 12); roots = roots.slice(0, count * 4); }
     const g = new THREE.InstancedBufferGeometry(), rib = ribbon();
     g.setAttribute('position', rib.position);
     g.setIndex(rib.index);
     const ib = new THREE.InstancedInterleavedBuffer(pts, 12);
     for (let k = 0; k < 4; k++) g.setAttribute(`p${k}`, new THREE.InterleavedBufferAttribute(ib, 3, k * 3, true));
     g.setAttribute('root', new THREE.InstancedBufferAttribute(roots, 4, true));
-    g.instanceCount = Math.round(count * share);
+    g.instanceCount = part < 1 ? count : Math.round(count * share);
     const mesh = new THREE.Mesh(g, coatMaterial({ ...c, width: c.width / Math.sqrt(share) }));
+    if (tint) for (const u of ['furDark', 'furLight']) mesh.material.userData.fur[u].value.multiply(tint);
     mesh.position.fromArray(c.centre);
     mesh.scale.setScalar(c.half);
     mesh.frustumCulled = false; // the geometry is only one ribbon
@@ -124,16 +127,21 @@ function buildCoats(buf, bald = {}) {
   });
 }
 
+// `mate`: one of his team, of fewer triangles and strands, with a fur of another `tint`.
 // `height` in metres without a hat. userData: head, arms [their right, their left] and mouth, to animate.
-export function makePlush(name, height) {
-  const cast = CAST[name], { scene, fur } = files[name], coats = [];
-  const g = new THREE.Group(), model = scene.clone(true);
+export function makePlush(name, height, mate = null) {
+  const cast = CAST[name], { scene, low, fur } = files[name], coats = [], tint = mate && new THREE.Color(mate.tint);
+  const g = new THREE.Group(), model = (mate ? low : scene).clone(true);
+  if (mate) { // the materials of the full model, by name
+    const full = {}, own = {}; scene.traverse((o) => { if (o.isMesh) full[o.material.name] = o.material; });
+    model.traverse((o) => { if (!o.isMesh) return; const n = o.material.name, m = full[n] || o.material; if (/mohair|velour/i.test(n)) { own[n] ??= m.clone(); own[n].color = m.color.clone().multiply(tint); o.material = own[n]; } else o.material = m; });
+  }
   g.add(model);
   const part = (n) => { let f = null; model.traverse((o) => { if (!f && o.userData.name === n) f = o; }); if (!f) throw new Error(`${name} has no ${n}`); return f; };
   model.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   model.updateMatrixWorld(true);
   const s = height / new THREE.Box3().setFromObject(model).max.y;
-  for (const { part: p, mesh } of buildCoats(fur, cast.bald)) {
+  for (const { part: p, mesh } of buildCoats(fur, cast.bald, mate ? 0.42 : 1, tint)) {
     mesh.material.userData.fur.furWidth.value *= s; // widened in view space, so already in metres
     part(p).add(mesh);
     coats.push({ mesh, count: mesh.geometry.instanceCount, width: mesh.material.userData.fur.furWidth.value });

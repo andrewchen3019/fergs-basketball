@@ -11,18 +11,21 @@ const REACH = 52;    // how far the stick goes, in CSS pixels
 const DEAD = 0.14;
 
 const ICON = {
-  stop: '<path d="M6 6l12 12M18 6L6 18"/>', ball: '<circle cx="12" cy="12" r="8"/>',
+  pass: '<path d="M3 12h13M11 6l6 6-6 6M21 5v14"/>', stop: '<path d="M6 6l12 12M18 6L6 18"/>', ball: '<circle cx="12" cy="12" r="8"/>',
   run: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>', post: '<path d="M20 4v16M4 12h11M10 7l5 5-5 5"/>', replay: '<path d="M4 5v5h5M4.6 10a8 8 0 1 1-.3 4.5"/>', swap: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
 };
 // The buttons of each kind of play, biggest first: [key, word, icon, 'toggle' or 'aim' (dragging it looks around too)]
 const PADS = {
   hoops: [['Space', 'Shoot', 'ball'], ['KeyE', 'Move / steal', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop'], ['KeyC', 'Post up', 'post', 'toggle'], ['ShiftLeft', 'Sprint', 'run', 'toggle']],
+  'hoops-five': [['Space', 'Shoot', 'ball'], ['KeyE', 'Move / steal', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop'], ['KeyC', 'Pass', 'pass'], ['ShiftLeft', 'Sprint', 'run', 'toggle']],
   'hoops-over': [['Space', 'Play again', 'ball'], ['KeyE', 'Difficulty', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop']],
   'hoops-rematch': [['Space', 'Play again', 'ball'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop']],
   'hoops-tape': [['KeyR', 'Skip', 'stop']],
 };
 // what the menu says about the controls
 export const HELP = {
+  five: [['Stick', 'Move'], ['Pass', 'Pass the way the stick points. Without the ball: ask for it'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
+    ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until out of breath']],
   hoops: [['Stick', 'Move'], ['Shoot', 'Hold, and let go in the green. Tap for a pump fake. Close to the basket: dunk or layup. Without the ball: jump to block'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until the bar under the score is empty'], ['Post up', 'Turn your back and push the other one to the basket. Then Shoot for a hook or a dunk, Move to roll off him'], ['Replay', 'See the last big play again']],
 };
@@ -37,7 +40,7 @@ export const touch = {
     if (kind !== this.kind) {
       this.kind = kind;
       const base = kind?.split('-')[0] || ''; // 'hoops-over' needs the same help
-      if (kind) this.help = HELP[base];
+      if (kind) this.help = kind === 'hoops-five' ? HELP.five : HELP[base];
       letGo();
       document.body.dataset.play = base;
       root.classList.toggle('hidden', !kind);

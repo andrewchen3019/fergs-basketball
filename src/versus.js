@@ -28,7 +28,7 @@ export class Versus extends Match {
   }
   // of the one with the ball
   contest() {
-    const o = this[other(this.has)]; if (!this.has || o.down > 0) return 0;
+    if (!this.has) return 0; const o = this[this.foe(this.has)]; if (o.down > 0) return 0;
     return clamp((2.4 - this.apart()) / 1.4, 0, 1) * (this.charge && this.style === 'fade' ? 0.8 : this.charge && this.style === 'hook' ? 0.5 : 1);
   }
   window() {
@@ -36,7 +36,7 @@ export class Versus extends Match {
     return Math.max(0.012, clamp(0.13 - 0.0065 * d, 0.055, 0.115) * Math.max(0.12, 1 - 0.38 * deep) * (1 - 0.48 * this.contest()) * fade * this.level.green);
   }
   leaning(who) {
-    const p = this[who], o = this[other(who)], r = this.dist(p) || 1, a = this.apart();
+    const p = this[who], o = this[this.foe(who)], r = this.dist(p) || 1, a = this.apart();
     return a < 1.05 && ((o.u - p.u) * -p.u + (o.v - p.v) * -p.v) / (r * (a || 1)) > 0.3;
   }
 
@@ -66,7 +66,7 @@ export class Versus extends Match {
   }
 
   person(who, dt, inp) {
-    const p = this[who], o = this[other(who)], mine = this.has === who;
+    const p = this[who], o = this[this.foe(who)], mine = this.has === who;
     p.stealT -= dt; p.fresh = Math.min(1, p.fresh + dt * 0.12); p.down = Math.max(0, p.down - dt); if (mine) { this.moveT -= dt; this.stepped -= dt; }
     if (p.slam) { this.soar(who, dt); return; }
     let len = Math.hypot(inp.u, inp.v), wu = inp.u, wv = inp.v; if (len > 1) { wu /= len; wv /= len; len = 1; }
@@ -83,7 +83,7 @@ export class Versus extends Match {
   }
 
   attack(who, dt, inp, { r, in_, wu, wv, len }) {
-    const p = this[who], o = this[other(who)];
+    const p = this[who], o = this[this.foe(who)];
     if (inp.steal && !this.charge && this.moveT <= 0 && p.y === 0 && p.stun <= 0) { this.start(who, wu, wv, len); return; }
     if (this.clear) { if (inp.shoot && p.armed) { p.armed = false; this.say('clear', who); } return; }
     if (inp.shoot && p.armed && p.stun <= 0) {
@@ -107,9 +107,9 @@ export class Versus extends Match {
   }
   // without the ball: jump to block or rebound, or reach for it
   defend(who, inp) {
-    const p = this[who], o = this[other(who)];
+    const p = this[who], o = this[this.foe(who)];
     if (inp.shoot && p.armed && p.y === 0 && p.stun <= 0) { p.vy = JUMP; p.y = 0.01; p.armed = false; this.say('jump', who); }
-    if (inp.steal && this.has === other(who) && p.stealT <= 0 && p.stun <= 0 && !o.slam) {
+    if (inp.steal && this.has && this.has === this.foe(who) && p.stealT <= 0 && p.stun <= 0 && !o.slam) {
       p.stealT = 0.85; this.say('reach', who);
       if (this.apart() < 1.35 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1)) this.rob(who); else p.stun = 0.35;
     }
@@ -117,7 +117,7 @@ export class Versus extends Match {
 
   // the dribble moves, as in Match.start and Match.trick
   start(who, wu, wv, len) {
-    const p = this[who], o = this[other(who)], r = this.dist(p) || 1, iu = -p.u / r, iv = -p.v / r, ahead = len > 0.1 ? wu * iu + wv * iv : 0, across = len > 0.1 ? wv * iu - wu * iv : 0;
+    const p = this[who], o = this[this.foe(who)], r = this.dist(p) || 1, iu = -p.u / r, iv = -p.v / r, ahead = len > 0.1 ? wu * iu + wv * iv : 0, across = len > 0.1 ? wv * iu - wu * iv : 0;
     const roll = p.post && this.leaning(who); p.post = false;
     const name = roll ? 'spin' : len <= 0.1 ? 'behind' : ahead < -0.6 ? 'back' : ahead > 0.75 ? 'spin' : 'cross', side = Math.abs(across) > 0.3 ? Math.sign(across) : p.hand, [secs, speed, floor] = MOVES[name];
     const past = roll && Math.abs(across) > 0.3 ? side : name === 'spin' ? Math.sign(-((o.v - p.v) * iu - (o.u - p.u) * iv)) || side : side, f = { cross: 0.45, behind: 0.15, spin: 0.8, back: -1 }[name], q = name === 'back' ? 0 : Math.sqrt(1 - f * f) * past;

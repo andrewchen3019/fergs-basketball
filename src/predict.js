@@ -8,7 +8,8 @@ const LONG = 0.6; // seconds without an answer after which guessing makes no sen
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const zero = () => ({ u: 0, v: 0, y: 0, face: 0 });
 
-class Ghost extends Versus {
+export class Ghost extends Versus {
+  static moving = new Set(['play']); // when he can move at all
   constructor(from) { super(() => 0.5); Object.assign(this, structuredClone(from)); }
   say() {}
   rob() {}
@@ -25,19 +26,20 @@ class Ghost extends Versus {
 }
 
 export class Predictor {
-  constructor() { this.past = []; this.reset(); }
+  // Kind: the match with only his own player moving, Ghost or FiveGhost (five.js)
+  constructor(Kind = Ghost) { this.Kind = Kind; this.past = []; this.reset(); }
   reset() { this.ghost = this.from = this.shown = this.ball = null; this.err = zero(); this.off = zero(); this.source = ''; this.phase = ''; }
   // the buttons of this frame, which began at `at` on the guest's clock
   note(at, dt, inp) { this.past.push({ at, dt, inp }); while (this.past[0].at < at - LONG * 2) this.past.shift(); }
   // m: the match as the feed shows it; last: the newest message from the host
   apply(dt, m, last) {
     const { past } = this, newest = past[past.length - 1], s = last.match, now = newest ? newest.at + newest.dt : 0;
-    const on = !!newest && last.live && s.phase === 'play' && m.phase === 'play' && !s.D.slam && !m.D.slam && now - last.ack < LONG;
+    const on = !!newest && last.live && s.phase === m.phase && this.Kind.moving.has(s.phase) && !s.D.slam && !m.D.slam && now - last.ack < LONG;
     const feed = m.D, was = this.ghost; let jump = null; // where he would be had nothing new come in
     if (on) {
       if (was) { was.step(newest.dt, newest.inp); jump = was.D; }
       if (!was || this.from !== last) {
-        const g = this.ghost = new Ghost(s); this.from = last;
+        const g = this.ghost = new this.Kind(s); this.from = last;
         for (const h of past) { const d = Math.min(h.dt, h.at + h.dt - last.ack); if (d > 1e-4) g.step(d, h.at < last.ack ? { ...h.inp, steal: false } : h.inp); }
         if (!was) jump = this.shown;
       }

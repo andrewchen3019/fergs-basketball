@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 
 // keys that always work
-export const COMMON_CONTROLS = [['P', 'Music on / off'], ['N B', 'Next / previous song'], ['M', 'Mute'], ['G', 'Graphics quality'], ['H', 'Show / hide the controls']];
+export const COMMON_CONTROLS = [['P', 'Music on / off'], ['N B', 'Next / previous song'], ['M', 'Mute'], ['G', 'Graphics quality'], ['V', 'Commentary on / off'], ['H', 'Show / hide the controls']];
 const fold = (id) => { const on = $(id).classList.toggle('open'); $(id).querySelector('button').setAttribute('aria-expanded', on); };
 {
   const b = $('hud-controls').querySelector('button');

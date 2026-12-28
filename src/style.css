@@ -119,7 +119,7 @@ kbd {
 #hoops .meter.on { visibility: visible; }
 #hoops .meter u { position: absolute; top: 0; bottom: 0; background: #3fe05a; }
 #hoops .meter s { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2px; background: #fff; box-shadow: 0 0 5px #000; }
-#hoops .hint { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 20px; background: rgba(8, 24, 80, 0.86); font-weight: 700; opacity: 0; transition: opacity 0.25s; } #hoops .hint.on { opacity: 1; }
+#hoops .hint { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 20px; background: rgba(8, 24, 80, 0.86); font-weight: 700; opacity: 0; transition: opacity 0.25s; } #hoops .hint.on { opacity: 1; }
 #hoops .tape { display: none; position: absolute; top: 14px; left: 50%; transform: translateX(-50%); align-items: center; gap: 10px; padding: 9px 20px; border-radius: 14px; background: #b3161f; border: 2px solid #fff; font-size: 22px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
 #hoops .tape i { width: 13px; height: 13px; border-radius: 50%; background: #fff; animation: hoops-rec 1s steps(2, jump-none) infinite; } @keyframes hoops-rec { to { opacity: 0.15; } }
 #hoops .tape small { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
@@ -198,3 +198,14 @@ body.touch #hoops .meter { top: 112px; }
 #room-code { font: 800 52px Consolas, Menlo, monospace; letter-spacing: 0.2em; margin-right: -0.2em; color: #ffd76a; user-select: text; }
 .title-screen .buttons button { padding: 0.5em 1.5em; }
 #room-link { user-select: text; overflow-wrap: anywhere; color: #ffd76a; }
+
+/* one on one or five on five */
+.switch { display: inline-flex; gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 999px; background: rgba(8, 14, 40, 0.8); border: 2px solid rgba(255, 255, 255, 0.55); }
+.title-screen .switch button { all: unset; pointer-events: auto; box-sizing: border-box; padding: 7px 20px; border-radius: 999px; color: #fff; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; }
+.title-screen .switch button[aria-checked="true"] { background: #ffd76a; color: #14204e; }
+.title-screen .switch button:focus-visible { outline: 3px solid #fff; }
+/* what the commentator says */
+#call { position: absolute; right: 16px; bottom: 16px; max-width: min(380px, 34vw); transform: translateY(8px); padding: 7px 16px; border-radius: 12px; background: rgba(6, 11, 32, 0.78); color: #fff; font: 600 16px/1.35 Inter, system-ui, sans-serif; text-align: center; text-wrap: balance; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+#call.on { opacity: 1; transform: none; }
+body.touch #call { right: auto; left: 50%; font-size: 12px; padding: 3px 10px; bottom: 4px; max-width: 36vw; transform: translate(-50%, 8px); }
+body.touch #call.on { transform: translateX(-50%); }

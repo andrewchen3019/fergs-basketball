@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Five, FiveGhost, IDS, TEAM, LONG, GOAL, SHOT_CLOCK, teamOf, unpack } from '../src/five.js';
+import { Buttons, Remote, Feed, pack } from '../src/net.js';
+import { Predictor } from '../src/predict.js';
+import { Caller } from '../src/caller.js';
+
+const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+const STILL = { u: 0, v: 0, shoot: false, steal: false, post: false, sprint: false }, dt = 1 / 60;
+const free = (m, w, at) => { m.frame(teamOf(w)); m.give(w); m.phase = 'play'; Object.assign(m[w], at, { vu: 0, vv: 0, stun: 0 }); m.from = null; m.frame('F'); };
+
+test('ten bots play whole games: to 21, on the court, with baskets of every kind at both ends', () => {
+  const seen = {}, wins = { F: 0, D: 0 };
+  for (let g = 0; g < 16; g++) {
+    const m = new Five(seeded(g + 1), { first: g % 2 ? 'D' : 'F', people: [] }); let k = 0;
+    for (; m.phase !== 'over' && k < 60 * 1500; k++) {
+      m.update(dt, {}); assert.equal(m.side, 'F'); assert.ok(m.clock <= SHOT_CLOCK);
+      for (const w of IDS) { const p = m[w]; assert.ok(Number.isFinite(p.u + p.v + p.y + p.face) && p.u > -1.4 && p.u < LONG + 1.4 && Math.abs(p.v) < 7.5, `${w} ${p.u} ${p.v}`); }
+      for (const e of m.events) { seen[e[0]] = (seen[e[0]] || 0) + 1; if (e[0] === 'score') { seen[`${teamOf(e[1])}${e[2]}`] = 1; assert.ok(Math.abs(m.ball.u - (teamOf(e[1]) === 'F' ? 0 : LONG)) < 0.5, 'in the right basket'); } } m.events.length = 0;
+    }
+    assert.equal(m.phase, 'over'); assert.ok(m.score[m.winner] >= GOAL); wins[m.winner]++;
+  }
+  for (const k of ['pass', 'caught', 'steal', 'block', 'catch', 'move', 'leap', 'gather', 'F2', 'F3', 'D2', 'D3']) assert.ok(seen[k] > 0, k);
+  assert.ok(wins.F > 1 && wins.D > 1, JSON.stringify(wins));
+});
+
+test('turning the court round and back changes nothing', () => {
+  const m = new Five(seeded(3), { people: [] }); for (let i = 0; i < 900; i++) m.update(dt, {}); const was = pack(m.state()); m.frame('D'); assert.ok(Math.abs(m.F.u - (LONG - was.F.u)) < 0.01); m.frame('F'); assert.deepEqual(pack(m.state()), was);
+});
+
+for (const w of ['F', 'D']) {
+  const far = w === 'F' ? 1 : -1; // towards the own basket is -u for Fergs
+  test(`${w}: passes the way he steers, once for each press`, () => {
+    const m = new Five(seeded(5)); free(m, w, { u: 9, v: 0 }); m.frame(w); Object.assign(m[`${w}1`], { u: 6, v: 5 }); Object.assign(m[`${w}2`], { u: 6, v: -5 }); m.frame('F'); m.events.length = 0;
+    const inp = { F: STILL, D: STILL, [w]: { ...STILL, v: far, post: true } }; m.update(dt, inp); assert.deepEqual(m.events.find((e) => e[0] === 'pass'), ['pass', w, `${w}1`]); assert.equal(m.has, null);
+    for (let i = 0; i < 60 && !m.has; i++) m.update(dt, inp); assert.ok(m.has); assert.equal(m.events.filter((e) => e[0] === 'pass' && e[1] === w).length, 1);
+  });
+  test(`${w}: scores by himself with the green release, and calls for the ball`, () => {
+    let good = 0; for (let s = 1; s < 5; s++) { const m = new Five(seeded(s)); free(m, w, { u: 5, v: 0 }); for (const o of TEAM[w === 'F' ? 'D' : 'F']) m[o].stun = 9; m.update(dt, { F: STILL, D: STILL }); const at = m.score[w]; for (let i = 0; i < 200 && m.phase === 'play'; i++) m.update(dt, { F: STILL, D: STILL, [w]: { ...STILL, shoot: i < 32 } }); if (m.score[w] > at) good++; } assert.ok(good >= 3, `${good} of 4`);
+    let got = 0; for (let s = 1; s < 7; s++) { const m = new Five(seeded(s)); free(m, `${w}1`, { u: 9, v: 3 }); m.frame(w); Object.assign(m[w], { u: 9, v: -2 }); m.frame('F'); for (let i = 0; i < 120 && m.has !== w; i++) m.update(dt, { F: STILL, D: STILL, [w]: { ...STILL, post: i % 40 < 5 } }); if (m.has === w) got++; } assert.ok(got >= 4, `${got} of 6`);
+  });
+}
+
+test('over a connection the guest has the same game, sees his own steps at once, and the messages stay small', () => {
+  const host = new Five(seeded(9), { first: 'D' }), guest = new Five(), feed = new Feed(0.045), far = new Remote(), pred = new Predictor(FiveGhost), up = [], down = []; let i = 0, clock = 0, own = 0, was = null, most = 0, size = 0;
+  const out = new Buttons({ send: (m) => up.push([i + 5, m]) }), keys = (k) => (k < 150 ? {} : k < 260 ? { v: -1 } : { u: Math.sign(Math.sin(k / 40)), v: Math.sign(Math.cos(k / 60)), post: k % 90 < 5, shoot: k % 170 < 30 });
+  for (; i < 1500; i++) {
+    const inp = { ...STILL, ...keys(i) }, at = out.send(dt, inp); pred.note(at, dt, { ...inp, held: out.held }); while (up.length && up[0][0] <= i) far.push(up.shift()[1]);
+    host.update(dt, { F: { ...STILL, u: Math.sin(i / 90) }, D: far.take(dt) }); clock += dt; if (i % 2 === 0) { const m = pack(host.state()); size = Math.max(size, JSON.stringify(m).length); down.push([i + 5, { at: clock, match: unpack(m), events: [], live: true, ack: far.ack }]); }
+    while (down.length && down[0][0] <= i) feed.push(down.shift()[1]); const { at: a } = feed.advance(dt, guest); if (!a) continue; const raw = guest.phase; pred.apply(dt, guest, feed.last);
+    if (!own && i >= 150 && Math.abs(guest.D.vv) > 0.05) own = i; if (was && raw === 'play' && i > 200) most = Math.max(most, Math.hypot(guest.D.u - was.u, guest.D.v - was.v)); was = guest.D;
+  }
+  assert.ok(own - 150 <= 3, `${own - 150} frames`); assert.ok(most < 0.5, `${most} m in one frame`); assert.ok(size < 3400, `${size} characters`); assert.deepEqual(guest.score, feed.last.match.score); for (const w of IDS) assert.ok(Math.hypot(guest[w].u - host[w].u, guest[w].v - host[w].v) < 2.2, w);
+});
+
+test('the commentator has words for what happens, and lets the big things interrupt the small ones', () => {
+  const lines = [], c = new Caller(); c.caption = (t) => t && lines.push(t); c.on = true; const m = new Five(seeded(2), { people: [] }); c.begin(m); assert.match(lines[0], /Fergs|Hopper/);
+  for (let i = 0; i < 60 * 400 && m.phase !== 'over'; i++) { m.update(dt, {}); c.tick(dt, m); for (const e of m.events) c.event(e, m); m.events.length = 0; }
+  assert.ok(lines.length > 40, `${lines.length}`); for (const l of lines) assert.doesNotMatch(l, /undefined|null|NaN|\{|\}/, l); assert.ok(lines.some((l) => / to /.test(l)));
+  c.hush(); c.speak('Over to Lily.', 0); assert.equal(c.speak('Rebound', 0), false); assert.equal(c.speak('Dunk!', 7), true);
+});

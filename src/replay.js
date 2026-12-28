@@ -18,7 +18,7 @@ export class Tape {
   record(dt, m) {
     const f = this.frames, last = f[f.length - 1]; if (m.phase === 'over' && last?.phase === 'over') return; // nothing more happens
     this.t += dt;
-    f.push({ t: this.t, F: body(m.F), D: body(m.D), ball: { ...m.ball }, has: m.has, charge: m.charge, style: m.style, phase: m.phase, winner: m.winner, time: m.time, events: m.events.map((e) => [...e]),
+    f.push({ t: this.t, five: m.five, ids: m.ids || ['F', 'D'], ...Object.fromEntries((m.ids || ['F', 'D']).map((w) => [w, body(m[w])])), ball: { ...m.ball }, has: m.has, charge: m.charge, style: m.style, phase: m.phase, winner: m.winner, time: m.time, events: m.events.map((e) => [...e]),
       big: m.events.some((e) => BIG.has(e[0])), cut: m.phase === 'check' && last?.phase !== 'check' }); // cut: they are back at the top of the arc
     while (f.length && f[0].t < this.t - KEEP) f.shift();
   }
@@ -30,7 +30,7 @@ export class Tape {
     while (i > 0 && f[i - 1].t > from && !f[i].cut) i--;
     if (mid !== null) while (j < f.length - 1 && f[j + 1].t < mid + AFTER && !f[j + 1].cut) j++;
     if (j - i < 8) return false;
-    this.i = i; this.end = j; this.first = f[i].t; this.now = f[i].t; this.mid = mid; this.eye = null; this.side = (f[Math.max(k, i)].F.v > 0 ? -1 : 1); this.on = true;
+    this.i = i; this.end = j; this.first = f[i].t; this.now = f[i].t; this.mid = mid; this.far = k < 0 ? 0 : f[k].ball.u; this.eye = null; this.side = (f[Math.max(k, i)].F.v > 0 ? -1 : 1); this.on = true;
     const g = this.game; g.el.classList.add('taping'); g.ui.skip.textContent = touch.on ? '' : 'Space: skip'; this.note = g.note; g.draw('INSTANT REPLAY'); this.play(0); return true;
   }
   stop() {
@@ -44,13 +44,14 @@ export class Tape {
     while (this.i < this.end && f[this.i + 1].t <= this.now) { this.i++; for (const e of f[this.i].events) this.game.noise(e); }
     if (this.i >= this.end) return false;
     const a = f[this.i], b = f[this.i + 1], k = clamp((this.now - a.t) / (b.t - a.t), 0, 1);
-    this.seen = { ...a, F: blend(a.F, b.F, k), D: blend(a.D, b.D, k), ball: blend(a.ball, b.ball, k), charge: a.charge && b.charge ? lerp(a.charge, b.charge, k) : a.charge };
+    this.seen = { ...a, ...Object.fromEntries(a.ids.map((w) => [w, blend(a[w], b[w], k)])), ball: blend(a.ball, b.ball, k), charge: a.charge && b.charge ? lerp(a.charge, b.charge, k) : a.charge };
     this.game.pose(d, this.seen, this.now); return true;
   }
   // low at the side of the court, drifting round while it follows the ball
   view(cam, dt) {
-    const g = this.game, { ball: b, F, D } = this.seen, p = this.now - this.first, near = Math.min(b.u, (F.u + D.u) / 2);
-    const e = g.at(clamp(near + 3.4 - p * 0.5, 2.6, 10.5), 1.35 + Math.max(0, b.y - 1.5) * 0.2, this.side * (5.6 - p * 0.25)), l = g.at(lerp((F.u + D.u) / 2, b.u, 0.55), clamp(lerp(1, b.y, 0.65), 0.9, 2.9), lerp((F.v + D.v) / 2, b.v, 0.55)), k = 1 - Math.exp(-dt * 5);
+    const g = this.game, { five } = this.seen, p = this.now - this.first, turn = five && (this.mid === null ? this.seen.ball.u : this.far) > 12.75, see = (o) => (turn ? { u: 25.5 - o.u, v: -o.v, y: o.y } : o); // at the other basket: the same view, turned round
+    const b = see(this.seen.ball), F = five ? b : see(this.seen.F), D = five ? b : see(this.seen.D), at = (u, y, v) => (turn ? g.at(25.5 - u, y, -v) : g.at(u, y, v)), near = Math.min(b.u, (F.u + D.u) / 2);
+    const e = at(clamp(near + 3.4 - p * 0.5, 2.6, 10.5), 1.35 + Math.max(0, b.y - 1.5) * 0.2, this.side * (5.6 - p * 0.25)), l = at(lerp((F.u + D.u) / 2, b.u, 0.55), clamp(lerp(1, b.y, 0.65), 0.9, 2.9), lerp((F.v + D.v) / 2, b.v, 0.55)), k = 1 - Math.exp(-dt * 5);
     if (!this.eye) { this.eye = e; this.look = l; } else { this.eye.lerp(e, k); this.look.lerp(l, k); }
     const fov = clamp(55 * Math.max(1, 1.25 / cam.aspect), 45, 84); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.position.copy(this.eye); cam.lookAt(this.look);

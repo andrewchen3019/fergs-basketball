@@ -4,7 +4,7 @@
 // The pixel's place in the world is worked out from the depth buffer, so it falls right on steps and slopes too.
 import * as THREE from 'three';
 
-export const CASTERS = 8;
+export const CASTERS = 11;
 const vec4s = () => Array.from({ length: CASTERS }, () => new THREE.Vector4());
 
 export const shadeUniforms = () => ({

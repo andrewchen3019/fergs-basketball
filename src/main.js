@@ -22,6 +22,12 @@ initTouch(renderer.domElement);
 
 const params = new URLSearchParams(location.search);
 let court = null, link = null;
+let five = false; try { five = localStorage.getItem('fergs-five') === '1'; } catch { /* one on one */ }
+// one on one or five on five, for whichever button is pressed next
+function mode(on) {
+  five = on; try { localStorage.setItem('fergs-five', on ? '1' : '0'); } catch { /* not kept */ }
+  for (const b of document.querySelectorAll('#home-mode button')) { const is = !!b.dataset.five === on; b.setAttribute('aria-checked', is); b.onclick = () => mode(!!b.dataset.five); }
+}
 
 // ------------------------------------------------------------------ the screens before a game
 function home() {
@@ -29,14 +35,14 @@ function home() {
   link?.close(); link = null;
   ui.hideOverlay(); ui.showHUD(false);
   ui.home({ duel: () => begin('duel'), online: () => online(), solo: () => begin('solo') });
+  mode(five); audio.startMusic('home');
   document.getElementById('home-duel').classList.toggle('hidden', touch.on); // it takes a keyboard
-  audio.startMusic('home');
 }
-function begin(kind) {
-  audio.unlock(); if (phone) fillScreen();
+function begin(kind, many = five) {
+  audio.unlock(); court.hoops.caller.wake(); if (phone) fillScreen();
   ui.home(null); ui.hideOverlay(); ui.showHUD(true);
   court.startSound(); audio.startMusic('play');
-  court.hoops.start(kind, link);
+  court.hoops.start(kind, link, many);
 }
 function online() {
   ui.home(null);
@@ -48,7 +54,7 @@ function online() {
   document.getElementById('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.querySelectorAll('#overlay-buttons button')[1].click(); });
 }
 function connect(code = null) {
-  audio.unlock(); link?.close();
+  audio.unlock(); court.hoops.caller.wake(); link?.close();
   const back = [{ label: 'Back', secondary: true, onClick: home }];
   ui.overlay('Play online', `<p>${code ? 'Joining\u2026' : 'Opening a room\u2026'}</p>`, back);
   link = new Link({
@@ -57,13 +63,13 @@ function connect(code = null) {
       // `localhost` means another computer to everybody else
       const local = /^(localhost|127\.|\[::1\])/.test(url.hostname); if (local && lan) url.hostname = lan;
       const note = !local ? '' : lan ? '<p>The other player has to be on the same network as you.</p>' : '<p><b>Only this computer can reach the game now.</b> To play with another one, stop the game and start it with: npm run dev -- --host</p>';
-      ui.overlay('Your room', `<p>Send this link, or the code, to the other player. You play Fergs, they play Duke Bear.</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
+      ui.overlay('Your room', `<p><b>${five ? '5 on 5' : '1 on 1'}.</b> Send this link, or the code, to the other player. You play Fergs, they play Duke Bear.</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
         { label: 'Copy link', first: true, onClick: () => navigator.clipboard?.writeText(url.href).then(() => ui.toast('Copied', 1200), () => prompt('The link:', url.href)) ?? prompt('The link:', url.href) }, ...back]);
     },
-    start: () => begin(code ? 'guest' : 'host'),
+    start: (many) => begin(code ? 'guest' : 'host', many),
     message: (m) => court.hoops.message(m),
     lost(text) { link = null; court.hoops.stop(); ui.home(null); ui.overlay('Play online', `<p>${text}</p>`, [{ label: 'Try again', onClick: online }, { label: 'Home', secondary: true, onClick: home }]); },
-  });
+  }, five);
   link.connect(code);
 }
 
@@ -74,7 +80,8 @@ function menu() {
   ui.overlay('Paused', `<div class="help">${touch.help.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>`, [
     { label: 'Resume', onClick: () => ui.hideOverlay() },
     { label: 'Stop playing', secondary: true, onClick: () => { ui.hideOverlay(); court.hoops.stop(); } },
-    { label: audio.muted ? 'Sound: off' : 'Sound: on', secondary: true, onClick: () => { audio.toggleMute(); again(); } },
+    { label: audio.muted ? 'Sound: off' : 'Sound: on', secondary: true, onClick: () => { if (audio.toggleMute()) court.hoops.caller.hush(); again(); } },
+    { label: court.hoops.caller.on ? 'Commentary: on' : 'Commentary: off', secondary: true, onClick: () => { court.hoops.caller.toggle(); again(); } },
     ...(box.songs.length ? [{ label: box.on ? 'Music: on' : 'Music: off', secondary: true, onClick: () => { box.toggle(); again(); } }] : []),
     { label: `Graphics: ${quality.level}`, secondary: true, onClick: () => { quality.cycle(); again(); } },
     ...(canFill() ? [{ label: document.fullscreenElement ? 'Leave full screen' : 'Full screen', secondary: true, onClick: async () => { await fillScreen(!document.fullscreenElement); again(); } }] : []),
@@ -121,13 +128,14 @@ window.addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); if (!court) return;
   court.camera.aspect = innerWidth / innerHeight; court.camera.updateProjectionMatrix(); court.pipeline.resize();
 });
-document.addEventListener('visibilitychange', () => { audio.rest(document.hidden); court?.hoops.pause(document.hidden || ui.overlayOpen); });
+document.addEventListener('visibilitychange', () => { audio.rest(document.hidden); if (document.hidden) court?.hoops.caller.hush(); court?.hoops.pause(document.hidden || ui.overlayOpen); });
 window.addEventListener('pagehide', () => link?.close());
 ui.player(audio.jukebox);
 ui.onMenu(menu);
 
 function keys() {
-  if (input.justPressed('KeyM')) ui.toast(audio.toggleMute() ? 'Muted' : 'Sound on', 1000);
+  if (input.justPressed('KeyM')) { const off = audio.toggleMute(); if (off) court.hoops.caller.hush(); ui.toast(off ? 'Muted' : 'Sound on', 1000); }
+  if (input.justPressed('KeyV')) ui.toast(court.hoops.caller.toggle() ? 'Commentary on' : 'Commentary off', 1000);
   if (input.justPressed('KeyG')) quality.cycle();
   if (input.justPressed('KeyH')) ui.toggleControls();
   const box = audio.jukebox; if (!box.songs.length || !box.started) return;
@@ -146,5 +154,5 @@ function frame() {
   court.pipeline.render(dt);
   input.endFrame();
 }
-if (params.has('test')) window.game = { get court() { return court; }, input }; // for the browser tests
+if (params.has('test')) window.game = { get court() { return court; }, input, audio }; // for the browser tests
 boot();

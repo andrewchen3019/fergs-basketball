@@ -10,11 +10,12 @@ import { Direct, InOrder } from './direct.js';
 import { STILL } from './versus.js';
 
 const WHY = { none: 'There is no such room. Check the code, or ask for a new one.', taken: 'Two players are already in that room.', full: 'All rooms are taken. Try again later.' };
-const SOON = 0.03, LATE = 0.15; // how many seconds the guest's picture is behind what has arrived: more when it arrives unevenly
+const LATE = 0.15; // how many seconds the guest's picture is behind what has arrived: more when it arrives unevenly
 
-// on: { room(code, lan), start(), message(m), lost(text) }
+// five: is a new room for five on five? The guest is told when it starts
+// on: { room(code, lan), start(five), message(m), lost(text) }
 export class Link {
-  constructor(on) { this.on = on; this.open = true; this.n = 0;
+  constructor(on, five = false) { this.on = on; this.five = five; this.open = true; this.n = 0;
     this.order = new InOrder((m) => { if (this.open) this.on.message(m); });
     this.direct = new Direct((m) => this.post({ t: 'rtc', ...m }), (text) => this.hear(text));
   }
@@ -22,10 +23,10 @@ export class Link {
   connect(code) {
     const url = new URL('play', document.baseURI); url.search = url.hash = ''; url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     let met = false; const ws = this.ws = new WebSocket(url);
-    ws.onopen = () => { met = true; this.post(code ? { t: 'join', code } : { t: 'create' }); };
+    ws.onopen = () => { met = true; this.post(code ? { t: 'join', code } : { t: 'create', five: this.five }); };
     ws.onmessage = (e) => {
       if (!this.open) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return;
-      if (m.t === 'room') this.on.room(m.code, m.lan); else if (m.t === 'start') { this.on.start(); if (!code) this.direct.call(); } else if (m.t === 'rtc') this.direct.answer(m); else if (m.t === 'gone') this.end('The other player has left.'); else if (m.t === 'error') this.end(WHY[m.why] || 'That did not work.'); else this.order.take(m);
+      if (m.t === 'room') this.on.room(m.code, m.lan); else if (m.t === 'start') { this.on.start(!!m.five); if (!code) this.direct.call(); } else if (m.t === 'rtc') this.direct.answer(m); else if (m.t === 'gone') this.end('The other player has left.'); else if (m.t === 'error') this.end(WHY[m.why] || 'That did not work.'); else this.order.take(m);
     };
     ws.onclose = () => this.end(met ? 'The connection was lost.' : 'The game server cannot be reached. Online games need the server that comes with the game (npm start).');
   }
@@ -55,13 +56,13 @@ export class Buttons {
 export class Remote {
   constructor() { this.queue = []; this.now = { ...STILL, held: 0, steals: 0, skips: 0, replays: 0 }; this.ack = 0; }
   push(m) { if (this.queue.length < 240) this.queue.push(m); }
-  // for one frame: never past a press or release of the shot button, or a quick tap would be missed
+  // for one frame: never past a press or release of the shot or the pass button, or a quick tap would be missed
   take(dt) {
     const a = this.now, num = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0)); let b = a, fresh = false;
     while (this.queue.length) {
       const m = this.queue.shift(); fresh = true;
       b = { u: num(m.u, -1, 1), v: num(m.v, -1, 1), shoot: !!m.shoot, post: !!m.post, sprint: !!m.sprint, held: num(m.held, 0, 60), at: num(m.at, 0, 1e9), steals: num(m.steals, 0, 1e9), skips: num(m.skips, 0, 1e9), replays: num(m.replays, 0, 1e9) };
-      if (b.shoot !== a.shoot) break;
+      if (b.shoot !== a.shoot || b.post !== a.post) break;
     }
     if (!fresh) b = { ...a, held: a.held + (a.shoot ? dt : 0) };
     this.ack = (fresh ? b.at : this.ack) + dt; this.now = b; return { ...b, steal: b.steals > a.steals, skip: b.skips > a.skips, replay: b.replays > a.replays };
@@ -73,7 +74,8 @@ export const pack = (m) => JSON.parse(JSON.stringify(m, (k, x) => (typeof x === 
 
 // What the host sent, played back a moment later
 export class Feed {
-  constructor() { this.list = []; this.now = null; this.clock = 0; this.quickest = null; this.uneven = 0; }
+  // soon: the least the picture is behind, longer than the time between two messages
+  constructor(soon = 0.03) { this.soon = soon; this.list = []; this.now = null; this.clock = 0; this.quickest = null; this.uneven = 0; }
   get ready() { return this.list.length > 0; }
   push(m) {
     this.list.push(m); const way = this.clock - m.at; // how long it took, but for a constant
@@ -81,7 +83,7 @@ export class Feed {
     this.quickest = Math.min(way, this.quickest); this.uneven = Math.max(this.uneven, way - this.quickest);
   }
   get last() { return this.list[this.list.length - 1] || null; }
-  get delay() { return Math.min(LATE, SOON + this.uneven); }
+  get delay() { return Math.min(LATE, this.soon + this.uneven); }
   // -> the newest message that is due (or null) and all that happened up to it; the match `m` is set to that moment
   advance(dt, m) {
     this.clock += dt; if (this.quickest !== null) this.quickest += dt * 0.01; this.uneven *= Math.exp(-dt * 0.4);
@@ -92,7 +94,7 @@ export class Feed {
     const hear = (x) => { if (!x.heard) { x.heard = true; events.push(...x.events); } };
     while (f.length > 1 && f[1].at <= this.now) { hear(f[0]); f.shift(); } hear(f[0]);
     const [a, b] = f, k = b ? Math.min(1, Math.max(0, (this.now - a.at) / (b.at - a.at || 1))) : 0; Object.assign(m, a.match);
-    if (b && !(b.match.phase === 'check' && a.match.phase !== 'check')) for (const n of ['F', 'D', 'ball']) m[n] = blend(a.match[n], b.match[n], k); // no gliding back to the top of the arc
+    if (b && !(b.match.phase === 'check' && a.match.phase !== 'check')) for (const n of [...(m.ids || ['F', 'D']), 'ball']) m[n] = blend(a.match[n], b.match[n], k); // no gliding back to the top of the arc
     return { events, at: a };
   }
 }

@@ -1,0 +1,298 @@
+// Five on five over the whole court: Fergs and four frogs against Duke Bear and four bears. Whoever is not played by a
+// person is played by the computer, through the same buttons a person has. The moves, shots, dunks and the ball are those
+// of the one-on-one (match.js, versus.js), which know one basket at the origin: whenever it is the bears' turn to act
+// the whole court is turned round (`frame`), so that everybody always attacks the origin. Outside of update() everything is
+// as Fergs' team sees it: they attack u = 0, the bears u = LONG.
+import { Versus } from './versus.js';
+import { player, COURT, ARC, IDEAL, BALL_R, G } from './match.js';
+
+export const LONG = 25.5, GOAL = 21, SHOT_CLOCK = 24;
+export const TEAM = { F: ['F', 'F1', 'F2', 'F3', 'F4'], D: ['D', 'D1', 'D2', 'D3', 'D4'] }, IDS = [...TEAM.F, ...TEAM.D];
+const ROOM = 0.72, EDGE = 0.3;
+const SPOTS = [[7.9, 0], [6.1, 5.0], [6.1, -5.0], [1.3, 6.7], [1.3, -6.7], [2.6, 2.7]]; // where they wait for the ball
+// how good the computer's players are: shooting, how soon they decide, and at stealing and jumping at shots
+export const SKILL = { easy: { name: 'Easy', aim: 0.72, think: 1.5, hands: 0.5, jump: 0.55 }, normal: { name: 'Normal', aim: 1, think: 1, hands: 1, jump: 1 }, hard: { name: 'Hard', aim: 1.25, think: 0.75, hands: 1.7, jump: 1.35 } };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const gap = (a, b) => Math.hypot(a.u - b.u, a.v - b.v);
+const REST = { u: 0, v: 0, shoot: false, steal: false, post: false, sprint: false };
+export const teamOf = (w) => w[0];
+const rival = (t) => (t === 'F' ? 'D' : 'F');
+const RUNNING = new Set(['play', 'scored', 'dead']); // everybody may move
+
+export class Five extends Versus {
+  constructor(rnd = Math.random, { first = 'F', people = ['F', 'D'], skill = {} } = {}) {
+    super(rnd); this.people = people; this.skill = { F: SKILL[skill.F] || SKILL.normal, D: SKILL[skill.D] || SKILL.normal }; this.tip(first);
+  }
+  get five() { return true; }
+  get goal() { return GOAL; }
+  get ids() { return IDS; }
+  reset() { this.side = 'F'; this.score = { F: 0, D: 0 }; this.time = 0; this.winner = null; this.phase = 'over'; for (const w of IDS) this[w] ??= player(); }
+
+  // the start: the first team has the ball near the middle
+  tip(first) {
+    this.side = 'F'; Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, pass: null, shot: null, clear: null, call: null, ai: {}, men: {}, menT: 0, taker: null, grace: 0, from: null, lastTouch: first });
+    for (const w of IDS) { Object.assign(this[w], player(), { armed: false, held: 0, base: 0, pressed: false, asked: false, stealT: 0, fresh: 1, breath: 1, winded: false, sprint: false, post: false, fade: false, arm: 0 }); this.ai[w] = { t: 0, spot: 0, cut: 3 + this.rnd() * 5 }; }
+    this.frame(first);
+    TEAM[first].forEach((w, i) => { const s = i ? SPOTS[i] : [10.6, 0]; Object.assign(this[w], { u: s[0] + (i ? 1.5 : 0), v: s[1] * 0.85, face: Math.PI }); this.ai[w].spot = i; });
+    TEAM[rival(first)].forEach((w, i) => { const s = i ? SPOTS[i] : [8.6, 0]; Object.assign(this[w], { u: s[0] - 0.6, v: s[1] * 0.62, face: 0 }); });
+    this.give(first); this.phase = 'check'; this.wait = 1.4; this.from = null; this.carry(); this.frame('F');
+  }
+
+  // turn the court so that team `t` attacks the origin
+  frame(t) {
+    if (this.side === t) return; const a = t === 'D' ? Math.PI : -Math.PI; this.side = t;
+    const at = (o) => { o.u = LONG - o.u; o.v = -o.v; }, way = (o) => { o.vu = -o.vu; o.vv = -o.vv; };
+    for (const w of IDS) { const p = this[w]; at(p); way(p); p.face += a; if (p.slam) at(p.slam); if (p.move) { p.move.u = -p.move.u; p.move.v = -p.move.v; } }
+    at(this.ball); way(this.ball); if (this.from) at(this.from); if (this.taker) at(this.taker);
+  }
+  // do something as team `t` sees the court
+  as(t, f) { const was = this.side; this.frame(t); const r = f(); this.frame(was); return r; }
+
+  // ------------------------------------------------------------------ what the one-on-one asks about the other one
+  // the one in the way: the one with the ball for a defender, else the nearest opponent, first of all one in the air
+  foe(w) {
+    if (this.has && teamOf(this.has) !== teamOf(w)) return this.has;
+    let best = null, d = 1e9; for (const o of TEAM[rival(teamOf(w))]) { const q = this[o], k = gap(q, this[w]) - (q.y > 0.2 ? 0.6 : 0) + (q.down > 0 ? 3 : 0); if (k < d) { d = k; best = o; } }
+    return best;
+  }
+  apart() { const w = this.actor || this.has || 'F'; return gap(this[w], this[this.foe(w)]); }
+  contest() { if (!this.has) return 0; const was = this.actor; this.actor = this.has; const c = super.contest(); this.actor = was; return c; }
+  window() { return this.as(teamOf(this.has || 'F'), () => super.window()); }
+  say(...e) { if ((e[0] === 'land' || e[0] === 'jump') && !this.people.includes(this.actor)) return; if (e[0] === 'land') e[1] = this.actor; this.events.push(e); }
+  points(w) { return this.dist(this[w]) > ARC || Math.abs(this[w].v) > 6.6 ? 3 : 2; }
+
+  // ------------------------------------------------------------------ the ball
+  give(w) { // into the hands of `w`
+    const b = this.ball, p = this[w]; this.from = { u: b.u, v: b.v, y: b.y, k: 1 };
+    Object.assign(this, { has: w, shot: null, pass: null, charge: 0, style: null, hopped: false, moveT: 0.15, stepped: 0, taker: null, call: null, lastTouch: teamOf(w) });
+    if (this.team !== teamOf(w)) { this.team = teamOf(w); this.clock = SHOT_CLOCK; this.menT = 0; this.touched = false; }
+    if (this.people.includes(w)) this.touched = true;
+    for (const o of IDS) this[o].wind = 0;
+    Object.assign(p, { armed: false, move: null, twist: 0, post: false }); this.ai[w].t = 0.12 + this.rnd() * 0.3; this.ai[w].shot = null;
+  }
+  take(w) { this.give(w); for (const o of TEAM[rival(teamOf(w))]) this[o].stealT = Math.max(this[o].stealT || 0, 0.6); }
+  rob(w) { const o = this[this.has]; o.slam = o.move = null; o.twist = 0; this.take(w); o.stun = 0.6; this.say('steal', w); }
+  basket(dunk) {
+    const s = this.shot, t = teamOf(s.who); this.score[t] += s.points; this.scorer = t; this.phase = 'scored'; this.wait = 1.6; this.lastTouch = t; this.say('score', s.who, s.points, dunk, s.style);
+    this.taker = this.nearest(rival(t), { u: -1.0, v: 0.9 }); // where he brings the ball back in from
+  }
+  // the other team gets the ball: the bot nearest to a place on the court goes there
+  nearest(t, at) {
+    const u = clamp(at.u, COURT.back + 0.6, LONG - COURT.back - 0.6), v = clamp(at.v, -COURT.side + 0.5, COURT.side - 0.5); let w = null, d = 1e9;
+    for (const o of TEAM[t]) if (!this.people.includes(o) && gap(this[o], { u, v }) < d) { d = gap(this[o], { u, v }); w = o; }
+    return { w, u, v };
+  }
+  award(t) { this.phase = 'dead'; this.wait = 0.7; const b = this.ball; this.taker = this.nearest(t, b); this.has = null; this.shot = this.pass = null; this.charge = 0; for (const w of IDS) this[w].wind = 0; b.vu = b.vv = b.vy = 0; }
+
+  throwTo(w, to) {
+    const p = this[w], b = this.ball, q = this[to], d = gap(p, q); this.has = null; this.charge = 0; this.hopped = false; this.style = null; p.wind = 0; p.armed = false; p.post = false;
+    this.pass = { by: w, to, t: 0, T: clamp(d / 11.5, 0.22, 1.1), tried: [] }; b.y = Math.max(b.y, 0.6); this.say('pass', w, to);
+  }
+  // it always comes to where the other one is; somebody who gets in between can take it
+  passing(dt) {
+    const b = this.ball, s = this.pass, q = this[s.to]; s.t += dt; const left = Math.max(0.02, s.T - s.t), ty = q.y + 0.75;
+    b.vu = (q.u - b.u) / left; b.vv = (q.v - b.v) / left; b.vy = (ty - b.y) / left + G * left / 2; const k = Math.min(1, dt / left);
+    b.u += b.vu * dt * (k < 1 ? 1 : 0); b.v += b.vv * dt * (k < 1 ? 1 : 0); b.y = Math.max(BALL_R, b.y + (b.vy - G * dt / 2) * dt);
+    if (s.t > 0.08) for (const w of TEAM[rival(teamOf(s.by))]) {
+      const p = this[w]; if (p.stun > 0 || s.tried.includes(w) || gap(p, b) > 0.62 || b.y > p.y + 1.3) continue; s.tried.push(w);
+      if (this.rnd() < (this.people.includes(w) ? 0.75 : 0.22 * this.skill[teamOf(w)].hands)) { this.take(w); this.say('steal', w); return; }
+    }
+    if (s.t >= s.T - 0.01 || (gap(q, b) < 0.4 && s.t > 0.12)) { this.take(s.to); this.say('caught', s.to); }
+  }
+  // the best one to throw to: where the stick points, else whoever is best off
+  target(w, u, v) {
+    const p = this[w], l = Math.hypot(u, v); let best = null, top = -1e9;
+    for (const o of TEAM[teamOf(w)]) if (o !== w) {
+      const q = this[o], d = gap(p, q) || 1, k = l > 0.3 ? ((q.u - p.u) * u + (q.v - p.v) * v) / (d * l) * 2.2 - d * 0.05 : this.value(o) + this.lane(p, q) * 0.4 - Math.max(0, d - 9) * 0.06; if (k > top) { top = k; best = o; }
+    }
+    return best;
+  }
+  loose() {
+    const b = this.ball, s = this.shot;
+    if (b.u < COURT.back || b.u > LONG - COURT.back || Math.abs(b.v) > COURT.side) { this.say('out'); this.award(rival(this.lastTouch)); return; }
+    if (!(s.touched || (b.y < 2.3 && b.vy < 0)) || s.t < 0.3) return;
+    let best = null, bd = 9;
+    for (const w of IDS) { const p = this[w], d = gap(p, b), up = p.y > 0.1, q = d - (up ? 0.45 : 0.1); if (p.stun <= 0 && d < (up ? 1.2 : 0.95) && b.y < p.y + (up ? 1.7 : 1.4) && q < bd) { best = w; bd = q; } }
+    if (!best) return; const own = teamOf(best) === teamOf(s.who); this.take(best); if (own) this.clock = Math.max(this.clock, 14); this.say('catch', best, own);
+  }
+
+  // ------------------------------------------------------------------ one moment; inp: { F, D }, null for a player nobody plays
+  update(dt, inp) {
+    this.time += dt; this.actor = null;
+    if (this.phase === 'check') { if ((this.wait -= dt) <= 0) this.phase = 'play'; this.as(teamOf(this.has), () => this.carry()); return; }
+    if (this.phase === 'over') return;
+    this.step(dt, inp); this.actor = null; this.frame('F');
+  }
+  step(dt, inp) {
+    this.grace -= dt; this.menT -= dt; if (this.call && (this.call.t -= dt) <= 0) this.call = null; if (this.menT <= 0) this.match();
+    if (this.phase === 'scored' || this.phase === 'dead') this.restart(dt); if (this.phase === 'over') return;
+    if (this.phase === 'play' && this.has && (this.clock -= dt) <= 0 && !this[this.has].slam && !this.charge) { this.say('clock', this.has); this.award(rival(teamOf(this.has))); }
+    const first = this.has ? teamOf(this.has) : this.rnd() < 0.5 ? 'F' : 'D';
+    for (const t of [first, rival(first)]) {
+      this.frame(t);
+      for (const w of TEAM[t]) {
+        const p = this[w], own = this.people.includes(w), i = own ? this.local(inp[w] || REST) : this.think(w, dt);
+        this.press(p, i, dt); this.actor = w; this.person(w, dt, i); p.wind = this.has === w ? this.charge : 0; p.fade = p.wind > 0 && this.style === 'fade';
+      }
+    }
+    this.actor = null; this.collide(dt);
+    if (this.phase === 'dead') return;
+    if (this.pass) { this.passing(dt); return; }
+    this.frame(this.has ? teamOf(this.has) : this.shot ? teamOf(this.shot.who) : this.side);
+    if (this.has) this.carry(dt); else if (this.shot) { this.fly(dt); if (this.phase === 'play' && !this.has) this.loose(); }
+  }
+  local(i) { return this.side === 'D' ? { ...i, u: -i.u, v: -i.v } : i; }
+  press(p, i, dt) { if (i.held !== undefined) p.held = i.held; else if (i.shoot) p.held = p.pressed ? p.held + dt : 0; p.pressed = i.shoot; if (!i.shoot) p.armed = true; }
+  // after a basket or a dead ball
+  restart(dt) {
+    this.wait -= dt; if (this.wait > 0) return;
+    if (this.phase === 'scored' && Math.max(this.score.F, this.score.D) >= GOAL) { this.phase = 'over'; this.winner = this.score.F > this.score.D ? 'F' : 'D'; this.say('over', this.winner); return; }
+    const s = this.taker; if (gap(this[s.w], s) > 0.9 && this.wait > -1.6) return;
+    this.team = null; this.phase = 'play'; this.give(s.w); this.grace = 1.2; this.ai[s.w].t = 0.5;
+  }
+
+  // the button that posts up in the one-on-one passes here, or asks for the ball
+  person(w, dt, i) {
+    const p = this[w], ask = i.post && !p.asked; p.asked = !!i.post; i = { ...i, post: false };
+    if (this.phase !== 'play') i.shoot = i.steal = false;
+    if (this.grace > 0) i.steal = i.steal && this.has === w;
+    if (ask && this.phase === 'play') {
+      if (this.has === w && !p.slam && !p.move && p.stun <= 0) { this.throwTo(w, this.target(w, i.u, i.v)); return; }
+      if (this.has && teamOf(this.has) === teamOf(w)) { this.call = { w, t: 1.5 }; this.say('call', w); }
+    }
+    super.person(w, dt, i);
+  }
+
+  // they are solid; `only`: just this one is moved
+  collide(dt, only = null) {
+    const inside = (p) => { p.u = clamp(p.u, COURT.back + EDGE, LONG - COURT.back - EDGE); p.v = clamp(p.v, -COURT.side + EDGE, COURT.side - EDGE); };
+    for (let n = 0; n < 3; n++) for (let i = 0; i < 10; i++) for (let j = i + 1; j < 10; j++) {
+      const a = IDS[i], b = IDS[j]; if (only && a !== only && b !== only) continue; const p = this[a], q = this[b], du = p.u - q.u, dv = p.v - q.v, d = Math.hypot(du, dv); if (d >= ROOM || Math.abs(p.y - q.y) > 1.1) continue;
+      // one in flight, or with the ball, is not shoved about so easily
+      const firm = (w, o) => (o.slam ? 9 : this.has === w ? 2 : 1), k = firm(a, p), l = firm(b, q), push = Math.min(ROOM - d, n ? 1 : dt * 9), nu = d > 1e-3 ? du / d : 0, nv = d > 1e-3 ? dv / d : 1, f = l / (k + l);
+      if (!only || a === only) { p.u += nu * push * f; p.v += nv * push * f; } if (!only || b === only) { q.u -= nu * push * (1 - f); q.v -= nv * push * (1 - f); }
+    }
+    for (const w of only ? [only] : IDS) { const p = this[w]; inside(p); const was = this.side; this.offGlass(w); this.frame(rival(was)); this.offGlass(w); this.frame(was); }
+  }
+
+  // ------------------------------------------------------------------ the computer's players
+  // who guards whom: the shortest ways, and the two people each other
+  match() {
+    this.menT = 1.2; const pairs = [], t = this.team || 'F';
+    for (const d of TEAM[rival(t)]) for (const a of TEAM[t]) pairs.push([gap(this[d], this[a]) - (d === rival(t) && a === t ? 6 : 0) - (this.men[d] === a ? 1.2 : 0), d, a]);
+    pairs.sort((x, y) => x[0] - y[0]); const men = {}, taken = new Set(); for (const [, d, a] of pairs) if (!men[d] && !taken.has(a)) { men[d] = a; taken.add(a); } this.men = men;
+  }
+  // is the way between two places free of the other team? 0 to 1
+  lane(p, q, t = this.side) {
+    let k = 1; const du = q.u - p.u, dv = q.v - p.v, L = du * du + dv * dv || 1;
+    for (const o of TEAM[rival(t)]) { const e = this[o], f = clamp(((e.u - p.u) * du + (e.v - p.v) * dv) / L, 0.08, 1), d = Math.hypot(p.u + du * f - e.u, p.v + dv * f - e.v); k = Math.min(k, clamp((d - 0.45) / 0.8, 0, 1)); }
+    return k;
+  }
+  // how much room somebody has
+  room(w) { let d = 9; for (const o of TEAM[rival(teamOf(w))]) d = Math.min(d, gap(this[o], this[w])); return d; }
+  // the chance of a bot to make a shot from where he is
+  odds(w) {
+    const r = this.dist(this[w]), base = r < 2.3 ? 0.8 : r < 5 ? 0.54 : r < 7.4 ? 0.44 : 0.44 - (r - 7.4) * 0.2;
+    return clamp(base * this.skill[teamOf(w)].aim * (1 - 0.55 * clamp((2.3 - this.room(w)) / 1.5, 0, 1)), 0, 0.93);
+  }
+  value(w) { return this.odds(w) * this.points(w); }
+
+  go(p, u, v, stop = 0.25, fast = false) { const du = u - p.u, dv = v - p.v, d = Math.hypot(du, dv); if (d < stop) return { ...REST }; const k = Math.min(1, d / 0.8) / d; return { ...REST, u: du * k, v: dv * k, sprint: fast && d > 3 }; }
+
+  // what bot `w` presses now. His team attacks the origin
+  think(w, dt) {
+    const p = this[w], a = this.ai[w], t = teamOf(w); a.t -= dt;
+    if (this.taker && this.taker.w === w && this.phase !== 'play') return this.go(p, this.taker.u, this.taker.v, 0.3, true);
+    if (this.has === w) return this.handle(w, p, a, dt);
+    a.shot = null;
+    if (this.pass?.to === w) return this.go(p, p.u * 0.7 + this.ball.u * 0.3, p.v * 0.7 + this.ball.v * 0.3, 0.5);
+    if (this.phase === 'play' && !this.has && !this.pass) { // a rebound: two of each team go for it
+      const l = this.landing(1.3), mine = TEAM[t].map((o) => [o, gap(this[o], l)]).sort((x, y) => x[1] - y[1]), rank = mine.findIndex((x) => x[0] === w);
+      if (rank < 2) { const b = this.ball, i = this.go(p, l.u, l.v, 0.15, true); if (this.shot?.touched && b.vy < 0 && b.y > 1.5 && b.y < 2.7 && gap(p, b) < 1 && p.armed && this.rnd() < 6 * dt) i.shoot = true; return i; }
+    }
+    return this.team === t ? this.support(w, p, a, dt) : this.guard(w, p, a, dt);
+  }
+  // without the ball, his team has it
+  support(w, p, a, dt) {
+    a.cut -= dt; if (a.cut < 0 && this.phase === 'play') { if (!a.side) a.side = p.v > 0 ? -1 : 1; if (a.cut < -1.7 || this.dist(p) < 1.6) { a.cut = 4 + this.rnd() * 6; a.side = 0; } else if (this.dist(p) < 9) return this.go(p, 1.1, a.side * 0.9, 0.3, true); }
+    if (a.t <= 0) { // the nearest place that nobody has
+      a.t = 0.6 + this.rnd() * 0.5; const taken = new Set(TEAM[teamOf(w)].filter((o) => o !== w && !this.people.includes(o) && o !== this.has).map((o) => this.ai[o].spot)), busy = TEAM[teamOf(w)].filter((o) => o !== w && (o === this.has || this.people.includes(o))); let best = a.spot, d = 1e9;
+      SPOTS.forEach(([u, v], i) => { if (taken.has(i)) return; const k = gap(p, { u, v }) - (i === a.spot ? 1.5 : 0) + (busy.some((o) => gap(this[o], { u, v }) < 2.3) ? 8 : 0); if (k < d) { d = k; best = i; } }); a.spot = best; a.du = (this.rnd() - 0.5) * 1.1; a.dv = (this.rnd() - 0.5) * 1.1;
+    }
+    const s = SPOTS[a.spot]; return this.go(p, s[0] + (a.du || 0), s[1] + (a.dv || 0) * 0.5, 0.35, this.dist(p) > 13);
+  }
+  // with the ball
+  handle(w, p, a, dt) {
+    if (p.slam || p.move) return { ...REST };
+    const r = this.dist(p) || 1, sk = this.skill[teamOf(w)], room = this.room(w), late = this.clock < 5, mate = this.people.find((o) => teamOf(o) === teamOf(w));
+    if (this.charge || a.shot) { // the shot goes on until it is let go
+      if (!a.shot) a.shot = { at: IDEAL }; if (this.charge >= a.shot.at) { a.shot = null; return { ...REST }; } if ((a.shot.t = (a.shot.t || 0) + dt) > 1.4) a.shot = null; return { ...REST, shoot: true };
+    }
+    if (mate && this.call?.w === mate && a.t < 0.45 && this.lane(p, this[mate]) > 0.35) { this.throwTo(w, mate); return { ...REST }; }
+    const o = this[this.foe(w)], in_ = -(p.vu * p.u + p.vv * p.v) / r;
+    if (this.grace <= 0 && p.armed && p.y === 0 && (r < 2.0 || (r < 3.1 && in_ > 3.5 && gap(o, p) > 1.3))) return { ...REST, u: a.lay ? p.v / r : -p.u / r, v: a.lay ? -p.u / r : -p.v / r, shoot: true };
+    if (a.t <= 0) {
+      a.t = (0.28 + this.rnd() * 0.3) * sk.think; a.move = false; a.lay = this.rnd() < 0.45;
+      const mine = r < 9 ? this.value(w) : 0, bar = late ? 0.2 : 1.0 - 0.034 * (SHOT_CLOCK - this.clock);
+      let best = null, top = 0; for (const q of TEAM[teamOf(w)]) if (q !== w) { const e = this[q], d = gap(e, p), far = this.dist(e); if (d < 1.6 || d > 14) continue; const k = ((far < 9.5 ? this.value(q) : 0.25) + (q === mate ? (this.touched ? 0.22 : 0.6) : 0)) * (0.25 + 0.75 * this.lane(p, e)); if (k > top) { top = k; best = q; } }
+      if (mine > bar && r < 8.6 && r > 2 && this.grace <= 0) { // up it goes: on time, or not quite
+        const good = this.rnd() < this.odds(w), e = 0.13 + this.rnd() * 0.12; a.shot = { at: good ? IDEAL - 0.008 : IDEAL + (this.rnd() < 0.5 ? -e : e) }; return { ...REST, shoot: true };
+      }
+      if (best && this.grace < 0.8 && (top > mine + 0.22 || (best === mate && !this.touched) || this.rnd() < 0.12) && this.lane(p, this[best]) > 0.3 && this.rnd() < 0.7) { this.throwTo(w, best); return { ...REST }; }
+      a.way = r > 10 ? 0 : (this.rnd() - 0.5) * 1.2; a.move = r < 9 && room < 1.5 && this.rnd() < 0.22; a.drive = late || r > 8.5 || this.rnd() < 0.62;
+    }
+    // towards the basket, round whoever is in the way
+    let u = -p.u / r, v = -p.v / r; if (!a.drive) { const s = p.v > 0 ? -1 : 1; u = r < 6.5 ? 0.35 : -0.1; v = s * 0.5; }
+    for (const q of TEAM[rival(teamOf(w))]) { const e = this[q], d = gap(e, p); if (d < 1.9 && d > 0.01 && (e.u - p.u) * u + (e.v - p.v) * v > 0) { const side = Math.sign((e.u - p.u) * v - (e.v - p.v) * u) || 1, k = (1.9 - d) * 0.75; const nu = u - v * side * k, nv = v + u * side * k; u = nu; v = nv; } }
+    const f = a.way || 0; const L = Math.hypot(u, v) || 1; return { ...REST, u: u / L * Math.cos(f * 0.5) - v / L * Math.sin(f * 0.5), v: v / L * Math.cos(f * 0.5) + u / L * Math.sin(f * 0.5), steal: a.move && this.moveT <= 0 && !!(a.move = !a.move, true), sprint: (r > 9 || (a.drive && this.lane(p, { u: 0, v: 0 }) > 0.6)) && p.breath > 0.4 };
+  }
+  // on defence; the basket behind him is at LONG
+  guard(w, p, a, dt) {
+    const sk = this.skill[teamOf(w)], man = this[this.men[w] || TEAM[rival(teamOf(w))][0]], ball = this.has ? this[this.has] : this.pass ? this[this.pass.to] : this.ball, home = { u: LONG, v: 0 }, h = this.has, on = h && this.men[w] === h; let m = man, close = on || (this.pass && this.men[w] === this.pass.to);
+    if (h && !on && this[h].u > LONG - 6) { // somebody got past: the nearest one who is free helps
+      const d1 = TEAM[teamOf(w)].filter((o) => o !== w && this.men[o] === h).some((o) => gap(this[o], this[h]) < 1.6 && this[o].down <= 0); const me = gap(p, this[h]);
+      if (!d1 && !TEAM[teamOf(w)].some((o) => o !== w && this.men[o] !== h && gap(this[o], this[h]) < me)) { m = this[h]; close = true; }
+    }
+    const d = gap(m, home) || 1, sag = close ? 0.95 : clamp(gap(m, ball) * 0.36, 1, 4), k = Math.min(sag, d * 0.8) / d; let u = m.u + (LONG - m.u) * k, v = m.v * (1 - k); if (!close) { u += (ball.u - u) * 0.1; v += (ball.v - v) * 0.12; }
+    if (u < LONG - 11) { u = LONG - 9.5; v *= 0.7; } // he does not chase them over the whole court
+    const i = this.go(p, u, v, 0.12, true);
+    if (h && this.phase === 'play') {
+      const q = this[h], near = gap(p, q);
+      if ((this.charge > 0.12 || q.slam) && near < 2) { if (a.seen !== h) { a.seen = h; a.leap = this.rnd() < (q.slam ? 0.3 : 0.62) * sk.jump ? 0.05 + this.rnd() * 0.22 : 9; } if ((a.leap -= dt) <= 0) { i.shoot = true; a.leap = 9; } } else if (!this.charge && !q.slam) a.seen = null;
+      if (near < 1.25 && !this.charge && this.rnd() < 0.16 * sk.hands * dt) i.steal = true;
+    }
+    return i;
+  }
+
+  // ------------------------------------------------------------------ for the other end of a connection
+  // the two people whole, the others in short
+  state() {
+    const { F, D, ball, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace } = this, cut = (x) => Math.round(x * 100) / 100;
+    const o = IDS.filter((w) => w.length > 1).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t)] : 0, p.move ? p.move.name : 0]; });
+    return { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, o };
+  }
+}
+const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down', 'stun', 'sprint', 'wind', 'fade'];
+// what state() put in short, whole again
+export function unpack(m) {
+  const { o, ...rest } = m; IDS.filter((w) => w.length > 1).forEach((w, i) => {
+    const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; p.fade = !!p.fade; const [s, v] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], u: 0, v: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
+  });
+  return rest;
+}
+
+// for predict.js: the match at the guest's end, of which only his own player is moved on
+export class FiveGhost extends Five {
+  constructor(from) { super(() => 0.5); Object.assign(this, structuredClone(from), { side: 'F', pass: null, from: null, call: null }); }
+  static moving = RUNNING;
+  say() {}
+  rob() {}
+  launch() {}
+  throwTo() {}
+  slam() { this.D.armed = false; }
+  step(dt, inp) {
+    if (!inp) return; this.frame('D'); const p = this.D, i = this.local(inp); this.press(p, { ...i, held: inp.held }, dt); this.grace -= dt; this.actor = 'D';
+    this.person('D', dt, this.has === 'D' ? i : { ...i, steal: false }); p.wind = this.has === 'D' ? this.charge : 0; p.fade = p.wind > 0 && this.style === 'fade';
+    this.collide(dt, 'D'); if (this.has === 'D') this.carry(dt); this.actor = null; this.frame('F');
+  }
+}
