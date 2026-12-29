@@ -20,12 +20,13 @@ const LINES = {
   ankles: ['Oh! {a} broke his ankles!', 'He is on the floor! What a move by {a}!', '{a} just sent {b} to the ground!'],
   rebound: ['{a} with the rebound.', 'Off the rim, {a} pulls it down.'], second: ['{a} keeps it alive!', 'Second chance! {a} has it.'],
   long: ['{a} from deep...', '{a} lets it fly...', '{a}, for three...'], up: ['{a} pulls up...', '{a} shoots...'],
+  loose: ['Loose ball! {a} comes up with it.', '{a} gets to it first!'], astray: ['The pass gets away!', 'Oh, that pass is off the mark!', 'Bad pass!'],
   pass: ['{a} finds {b}.', 'Over to {b}.', '{a} to {b}.', 'Swings it to {b}.'], drive: ['{a}, driving...', '{a} looks to attack.'],
   late: ['Shot clock winding down!', 'They need to get a shot up!'], clock: ['Shot clock violation!', 'They ran out of time!'], out: ['Out of bounds.'],
   tie: ['We are all tied up at {n}!'], lead: ['{t} take the lead, {s}!'], run: ['{t} are on fire! That is {n} straight points!'], score: ['{s}.', 'It is {s}.'], close: ['One basket could win it for {t}!'],
   over: ['That is it! {t} win it, {s}! What a game!', 'It is all over! {t} win, {s}!'], quiet: ['You can feel the noise in this building.', 'These fans never sit down.', 'Great defense so far.', 'What an atmosphere here tonight.'],
 };
-const RANK = { over: 9, tip: 8, dunk: 7, three: 7, block: 7, ankles: 7, steal: 6, layup: 5, two: 5, clock: 5, second: 3, late: 3, rebound: 2, long: 3, up: 1, out: 2, pass: 0, drive: 0, quiet: 0 };
+const RANK = { over: 9, tip: 8, dunk: 7, three: 7, block: 7, ankles: 7, steal: 6, layup: 5, two: 5, clock: 5, second: 3, astray: 4, loose: 4, late: 3, rebound: 2, long: 3, up: 1, out: 2, pass: 0, drive: 0, quiet: 0 };
 
 export class Caller {
   constructor({ muted = () => false, onTalk = () => {} } = {}) {
@@ -72,6 +73,7 @@ export class Caller {
     else if (what === 'ankles') say('ankles', { a: NAMES[a] || 'Fergs', b: five ? 'his man' : NAMES[a === 'D' ? 'F' : 'D'] }, 0.9);
     else if (what === 'catch') { if (five && b) say('second', { a: NAMES[a] }, 0.4); else if (Math.random() < 0.6) say('rebound', { a: NAMES[a] }); }
     else if (what === 'shoot') { if (m.shot?.points === 3) say('long', { a: NAMES[a] }, 0.3); else if (Math.random() < 0.35 && m.shot?.style !== 'layup') say('up', { a: NAMES[a] }); }
+    else if (what === 'astray') say('astray', {}, 0.4); else if (what === 'loose') say('loose', { a: NAMES[a] }, 0.4);
     else if (what === 'caught') { if (Math.random() < 0.4) say('pass', { a: NAMES[this.passer] || 'Out', b: NAMES[a] }); } else if (what === 'pass') this.passer = a;
     else if (what === 'move') { if (Math.random() < 0.3) say('drive', { a: NAMES[b || 'F'] }); }
     else if (what === 'clock') say('clock', {}, 0.3); else if (what === 'out') say('out');

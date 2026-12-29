@@ -200,7 +200,9 @@ body.touch #hoops .meter { top: 112px; }
 #room-link { user-select: text; overflow-wrap: anywhere; color: #ffd76a; }
 
 /* one on one or five on five */
-.switch { display: inline-flex; gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 999px; background: rgba(8, 14, 40, 0.8); border: 2px solid rgba(255, 255, 255, 0.55); }
+.switches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin-bottom: 14px; }
+.switch.hidden { display: none; }
+.switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(8, 14, 40, 0.8); border: 2px solid rgba(255, 255, 255, 0.55); }
 .title-screen .switch button { all: unset; pointer-events: auto; box-sizing: border-box; padding: 7px 20px; border-radius: 999px; color: #fff; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; }
 .title-screen .switch button[aria-checked="true"] { background: #ffd76a; color: #14204e; }
 .title-screen .switch button:focus-visible { outline: 3px solid #fff; }

@@ -35,7 +35,7 @@ export class Tape {
   }
   stop() {
     const g = this.game, m = g.match; this.on = false; g.el.classList.remove('taping'); g.draw(this.note); g.eye = null; g.dunked = m.phase === 'scored' ? g.dunked : null;
-    if (m.phase === 'play') { g.wait = 0.9; g.tell('Ready?', 0.9); } m.armed = m.F.armed = m.D.armed = false; // the press that skipped it is no shot
+    if (m.phase === 'play') { g.wait = 0.9; g.tell('Ready?', 0.9); } m.armed = false; for (const w of m.ids || ['F', 'D']) m[w].armed = false; // the press that skipped it is no shot
     g.pose(0);
   }
   // one frame of it; false at the end

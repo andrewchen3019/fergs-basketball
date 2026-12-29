@@ -25,7 +25,7 @@ test('ten bots play whole games: to 21, on the court, with baskets of every kind
 });
 
 test('turning the court round and back changes nothing', () => {
-  const m = new Five(seeded(3), { people: [] }); for (let i = 0; i < 900; i++) m.update(dt, {}); const was = pack(m.state()); m.frame('D'); assert.ok(Math.abs(m.F.u - (LONG - was.F.u)) < 0.01); m.frame('F'); assert.deepEqual(pack(m.state()), was);
+  const m = new Five(seeded(3)); for (let i = 0; i < 900; i++) m.update(dt, {}); const was = pack(m.state()); m.frame('D'); assert.ok(Math.abs(m.F.u - (LONG - was.F.u)) < 0.01); m.frame('F'); assert.deepEqual(pack(m.state()), was);
 });
 
 for (const w of ['F', 'D']) {
@@ -40,6 +40,22 @@ for (const w of ['F', 'D']) {
     let got = 0; for (let s = 1; s < 7; s++) { const m = new Five(seeded(s)); free(m, `${w}1`, { u: 9, v: 3 }); m.frame(w); Object.assign(m[w], { u: 9, v: -2 }); m.frame('F'); for (let i = 0; i < 120 && m.has !== w; i++) m.update(dt, { F: STILL, D: STILL, [w]: { ...STILL, post: i % 40 < 5 } }); if (m.has === w) got++; } assert.ok(got >= 4, `${got} of 6`);
   });
 }
+
+test('a short pass arrives, a long one often does not, and one that nobody catches is still in play', () => {
+  const caught = (far) => { let n = 0; for (let s = 1; s <= 60; s++) {
+    const m = new Five(seeded(s * 7919), { people: ['F'] }); m.phase = 'play'; m.give('F2'); Object.assign(m.F2, { u: 3 + far, v: 0, vu: 0, vv: 0 }); Object.assign(m.F, { u: 3, v: 0.5, vu: 0, vv: 0 });
+    ['F1', 'F3', 'F4'].forEach((w, i) => Object.assign(m[w], { u: 24, v: i * 3 - 5 })); TEAM.D.forEach((w, i) => Object.assign(m[w], { u: Math.min(24, 5 + far + i * 0.8), v: i % 2 ? 4 : -4 }));
+    m.throwTo('F2', 'F'); for (let i = 0; i < 400 && !m.has; i++) m.update(dt, { F: STILL }); assert.ok(m.has, 'somebody gets it'); if (m.has === 'F') n++;
+  } return n / 60; };
+  assert.ok(caught(5) > 0.9); assert.ok(caught(18) < 0.4);
+});
+
+test('two people on one team: they pass to each other, and the guest runs as the second one', () => {
+  const people = ['F', 'F1'], host = new Five(seeded(4), { people, first: 'F' }); for (let i = 0; i < 100; i++) host.update(dt, { F: STILL, F1: STILL });
+  Object.assign(host.F, { u: 9, v: 0 }); Object.assign(host.F1, { u: 9, v: 5 }); host.give('F'); host.events.length = 0; host.update(dt, { F: { ...STILL, v: 1, post: true }, F1: STILL }); assert.deepEqual(host.events.find((e) => e[0] === 'pass'), ['pass', 'F', 'F1']);
+  const got = unpack(pack(host.state())); for (const w of IDS) assert.ok(Math.abs(got[w].u - host[w].u) < 0.01, w);
+  const g = new FiveGhost(got, 'F1'), at = g.F1.v, D = g.D.v; for (let i = 0; i < 20; i++) g.step(dt, { ...STILL, v: -1, held: 0 }); assert.ok(g.F1.v < at - 0.3); assert.equal(g.D.v, D);
+});
 
 test('over a connection the guest has the same game, sees his own steps at once, and the messages stay small', () => {
   const host = new Five(seeded(9), { first: 'D' }), guest = new Five(), feed = new Feed(0.045), far = new Remote(), pred = new Predictor(FiveGhost), up = [], down = []; let i = 0, clock = 0, own = 0, was = null, most = 0, size = 0;

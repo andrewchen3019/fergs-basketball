@@ -12,10 +12,10 @@ import { STILL } from './versus.js';
 const WHY = { none: 'There is no such room. Check the code, or ask for a new one.', taken: 'Two players are already in that room.', full: 'All rooms are taken. Try again later.' };
 const LATE = 0.15; // how many seconds the guest's picture is behind what has arrived: more when it arrives unevenly
 
-// five: is a new room for five on five? The guest is told when it starts
-// on: { room(code, lan), start(five), message(m), lost(text) }
+// mode: what a new room is for, { five: five on five, pal: both on one team }. The guest is told when it starts
+// on: { room(code, lan), start(mode), message(m), lost(text) }
 export class Link {
-  constructor(on, five = false) { this.on = on; this.five = five; this.open = true; this.n = 0;
+  constructor(on, mode = {}) { this.on = on; this.mode = mode; this.open = true; this.n = 0;
     this.order = new InOrder((m) => { if (this.open) this.on.message(m); });
     this.direct = new Direct((m) => this.post({ t: 'rtc', ...m }), (text) => this.hear(text));
   }
@@ -23,10 +23,10 @@ export class Link {
   connect(code) {
     const url = new URL('play', document.baseURI); url.search = url.hash = ''; url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     let met = false; const ws = this.ws = new WebSocket(url);
-    ws.onopen = () => { met = true; this.post(code ? { t: 'join', code } : { t: 'create', five: this.five }); };
+    ws.onopen = () => { met = true; this.post(code ? { t: 'join', code } : { t: 'create', ...this.mode }); };
     ws.onmessage = (e) => {
       if (!this.open) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return;
-      if (m.t === 'room') this.on.room(m.code, m.lan); else if (m.t === 'start') { this.on.start(!!m.five); if (!code) this.direct.call(); } else if (m.t === 'rtc') this.direct.answer(m); else if (m.t === 'gone') this.end('The other player has left.'); else if (m.t === 'error') this.end(WHY[m.why] || 'That did not work.'); else this.order.take(m);
+      if (m.t === 'room') this.on.room(m.code, m.lan); else if (m.t === 'start') { this.on.start({ five: !!m.five, pal: !!m.pal }); if (!code) this.direct.call(); } else if (m.t === 'rtc') this.direct.answer(m); else if (m.t === 'gone') this.end('The other player has left.'); else if (m.t === 'error') this.end(WHY[m.why] || 'That did not work.'); else this.order.take(m);
     };
     ws.onclose = () => this.end(met ? 'The connection was lost.' : 'The game server cannot be reached. Online games need the server that comes with the game (npm start).');
   }

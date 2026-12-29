@@ -43,7 +43,7 @@ export class Five extends Versus {
     if (this.side === t) return; const a = t === 'D' ? Math.PI : -Math.PI; this.side = t;
     const at = (o) => { o.u = LONG - o.u; o.v = -o.v; }, way = (o) => { o.vu = -o.vu; o.vv = -o.vv; };
     for (const w of IDS) { const p = this[w]; at(p); way(p); p.face += a; if (p.slam) at(p.slam); if (p.move) { p.move.u = -p.move.u; p.move.v = -p.move.v; } }
-    at(this.ball); way(this.ball); if (this.from) at(this.from); if (this.taker) at(this.taker);
+    at(this.ball); way(this.ball); if (this.from) at(this.from); if (this.taker) at(this.taker); if (this.pass) at(this.pass);
   }
   // do something as team `t` sees the court
   as(t, f) { const was = this.side; this.frame(t); const r = f(); this.frame(was); return r; }
@@ -84,21 +84,39 @@ export class Five extends Versus {
   }
   award(t) { this.phase = 'dead'; this.wait = 0.7; const b = this.ball; this.taker = this.nearest(t, b); this.has = null; this.shot = this.pass = null; this.charge = 0; for (const w of IDS) this[w].wind = 0; b.vu = b.vv = b.vy = 0; }
 
+  // He throws to where the other one will be if he runs on. The further, the slower to arrive and the less exact; with
+  // somebody in his face, or on the run, it is worse still.
   throwTo(w, to) {
-    const p = this[w], b = this.ball, q = this[to], d = gap(p, q); this.has = null; this.charge = 0; this.hopped = false; this.style = null; p.wind = 0; p.armed = false; p.post = false;
-    this.pass = { by: w, to, t: 0, T: clamp(d / 11.5, 0.22, 1.1), tried: [] }; b.y = Math.max(b.y, 0.6); this.say('pass', w, to);
+    const p = this[w], b = this.ball, q = this[to], d = gap(p, q), T = clamp(d / (11 + clamp((d - 8) * 0.25, 0, 3)), 0.2, 2); this.has = null; this.charge = 0; this.hopped = false; this.style = null; p.wind = 0; p.armed = false; p.post = false;
+    const off = (0.1 + 0.0075 * d * d) * (this.room(w) < 1.3 ? 1.4 : 1) * (Math.hypot(p.vu, p.vv) > 3.5 ? 1.2 : 1), miss = () => (this.rnd() + this.rnd() - 1) * 2.45 * off, lead = Math.min(T, 1) * 0.85;
+    b.y = Math.max(b.y, 0.6); this.pass = { by: w, to, t: 0, T, far: d, u: clamp(q.u + q.vu * lead, COURT.back + 0.4, LONG - COURT.back - 0.4) + miss(), v: clamp(q.v + q.vv * lead, -COURT.side + 0.4, COURT.side - 0.4) + miss(), tried: [], loose: false };
+    b.vy = (0.95 - b.y) / T + G * T / 2; this.say('pass', w, to);
   }
-  // it always comes to where the other one is; somebody who gets in between can take it
+  // It flies where it was thrown. The one it is meant for has to be there; the others may pick it off or tip it, the more
+  // easily the longer it hangs in the air; and one that nobody catches is anybody's.
   passing(dt) {
-    const b = this.ball, s = this.pass, q = this[s.to]; s.t += dt; const left = Math.max(0.02, s.T - s.t), ty = q.y + 0.75;
-    b.vu = (q.u - b.u) / left; b.vv = (q.v - b.v) / left; b.vy = (ty - b.y) / left + G * left / 2; const k = Math.min(1, dt / left);
-    b.u += b.vu * dt * (k < 1 ? 1 : 0); b.v += b.vv * dt * (k < 1 ? 1 : 0); b.y = Math.max(BALL_R, b.y + (b.vy - G * dt / 2) * dt);
-    if (s.t > 0.08) for (const w of TEAM[rival(teamOf(s.by))]) {
-      const p = this[w]; if (p.stun > 0 || s.tried.includes(w) || gap(p, b) > 0.62 || b.y > p.y + 1.3) continue; s.tried.push(w);
-      if (this.rnd() < (this.people.includes(w) ? 0.75 : 0.22 * this.skill[teamOf(w)].hands)) { this.take(w); this.say('steal', w); return; }
+    const b = this.ball, s = this.pass, q = this[s.to]; s.t += dt;
+    if (!s.loose) {
+      const left = s.T - s.t; if (left > 0.05) { const near = Math.max(0, 2.2 - s.far * 0.2) * dt, d = gap(q, s) || 1, k = Math.min(1, near / d); s.u += (q.u - s.u) * k; s.v += (q.v - s.v) * k; b.vu = (s.u - b.u) / left; b.vv = (s.v - b.v) / left; } // a short one is easily put right
     }
-    if (s.t >= s.T - 0.01 || (gap(q, b) < 0.4 && s.t > 0.12)) { this.take(s.to); this.say('caught', s.to); }
+    b.u += b.vu * dt; b.v += b.vv * dt; b.y += (b.vy - G * dt / 2) * dt; b.vy -= G * dt;
+    if (b.y < BALL_R) { b.y = BALL_R; b.vy = Math.abs(b.vy) * 0.62; b.vu *= 0.7; b.vv *= 0.7; if (!s.loose) this.astray(); }
+    if (b.u < COURT.back || b.u > LONG - COURT.back || Math.abs(b.v) > COURT.side) { this.say('out'); this.award(rival(this.lastTouch)); return; }
+    if (s.loose) {
+      let best = null, d = 0.95; if (s.t > s.free) for (const w of IDS) { const p = this[w], k = gap(p, b); if (p.stun <= 0 && b.y < p.y + 1.4 && k < d) { d = k; best = w; } }
+      if (best) { this.take(best); this.say('loose', best); } return;
+    }
+    if (s.t > 0.08) for (const w of TEAM[rival(teamOf(s.by))]) {
+      const p = this[w]; if (p.stun > 0 || s.tried.includes(w) || gap(p, b) > 0.75 || b.y > p.y + 1.45) continue; s.tried.push(w);
+      const own = this.people.includes(w), read = clamp((s.t - 0.35) * 0.5, 0, 0.35), k = own ? 0.75 : clamp(0.24 * this.skill[teamOf(w)].hands + read, 0, 0.85), r = this.rnd();
+      if (r < k) { this.take(w); this.say('steal', w); return; }
+      if (r < k + 0.14) { this.lastTouch = teamOf(w); b.vu = b.vu * 0.3 + (this.rnd() - 0.5) * 4; b.vv = b.vv * 0.3 + (this.rnd() - 0.5) * 4; b.vy = 1 + this.rnd() * 2; this.astray(); return; } // tipped
+    }
+    if (s.t > 0.12 && q.stun <= 0 && gap(q, b) < 0.9 && b.y < q.y + 1.5) {
+      if (this.rnd() < clamp((s.far - 9) * 0.025, 0, 0.25)) { b.vu *= 0.25; b.vv *= 0.25; b.vy = 1.5; this.lastTouch = teamOf(s.to); this.astray(); } else { this.take(s.to); this.say('caught', s.to); } // a long one may slip through his hands
+    } else if (s.t > s.T + 0.12) this.astray();
   }
+  astray() { const s = this.pass; s.loose = true; s.free = s.t + 0.15; this.say('astray', s.to); }
   // the best one to throw to: where the stick points, else whoever is best off
   target(w, u, v) {
     const p = this[w], l = Math.hypot(u, v); let best = null, top = -1e9;
@@ -205,7 +223,10 @@ export class Five extends Versus {
     if (this.taker && this.taker.w === w && this.phase !== 'play') return this.go(p, this.taker.u, this.taker.v, 0.3, true);
     if (this.has === w) return this.handle(w, p, a, dt);
     a.shot = null;
-    if (this.pass?.to === w) return this.go(p, p.u * 0.7 + this.ball.u * 0.3, p.v * 0.7 + this.ball.v * 0.3, 0.5);
+    const s = this.pass; if (s && !s.loose && s.to === w) return this.go(p, s.u, s.v, 0.15, true);
+    if (s && this.phase === 'play' && (s.loose || (s.T > 0.65 && s.t > 0.3 && teamOf(s.by) !== t))) { // a ball on the floor, or one long in the air: the nearest two go for it
+      const b = this.ball, l = s.loose ? { u: b.u + b.vu * 0.25, v: b.v + b.vv * 0.25 } : s, me = gap(p, l); if (TEAM[t].filter((o) => o !== w && gap(this[o], l) < me).length < 2) return this.go(p, l.u, l.v, 0.1, true);
+    }
     if (this.phase === 'play' && !this.has && !this.pass) { // a rebound: two of each team go for it
       const l = this.landing(1.3), mine = TEAM[t].map((o) => [o, gap(this[o], l)]).sort((x, y) => x[1] - y[1]), rank = mine.findIndex((x) => x[0] === w);
       if (rank < 2) { const b = this.ball, i = this.go(p, l.u, l.v, 0.15, true); if (this.shot?.touched && b.vy < 0 && b.y > 1.5 && b.y < 2.7 && gap(p, b) < 1 && p.armed && this.rnd() < 6 * dt) i.shoot = true; return i; }
@@ -214,6 +235,8 @@ export class Five extends Versus {
   }
   // without the ball, his team has it
   support(w, p, a, dt) {
+    const lurk = this.ball.u < LONG - 11 && TEAM[rival(teamOf(w))].find((o) => this[o].u > LONG - 11); // one of the others waits at their basket: somebody stays back with him
+    if (lurk) { const q = this[lurk], me = gap(p, q); if (!TEAM[teamOf(w)].some((o) => o !== w && o !== this.has && !this.people.includes(o) && gap(this[o], q) < me)) return this.go(p, Math.min(LONG - 0.8, q.u + (LONG - q.u) * 0.3), q.v * 0.75, 0.3, true); }
     a.cut -= dt; if (a.cut < 0 && this.phase === 'play') { if (!a.side) a.side = p.v > 0 ? -1 : 1; if (a.cut < -1.7 || this.dist(p) < 1.6) { a.cut = 4 + this.rnd() * 6; a.side = 0; } else if (this.dist(p) < 9) return this.go(p, 1.1, a.side * 0.9, 0.3, true); }
     if (a.t <= 0) { // the nearest place that nobody has
       a.t = 0.6 + this.rnd() * 0.5; const taken = new Set(TEAM[teamOf(w)].filter((o) => o !== w && !this.people.includes(o) && o !== this.has).map((o) => this.ai[o].spot)), busy = TEAM[teamOf(w)].filter((o) => o !== w && (o === this.has || this.people.includes(o))); let best = a.spot, d = 1e9;
@@ -224,21 +247,21 @@ export class Five extends Versus {
   // with the ball
   handle(w, p, a, dt) {
     if (p.slam || p.move) return { ...REST };
-    const r = this.dist(p) || 1, sk = this.skill[teamOf(w)], room = this.room(w), late = this.clock < 5, mate = this.people.find((o) => teamOf(o) === teamOf(w));
+    const r = this.dist(p) || 1, sk = this.skill[teamOf(w)], room = this.room(w), late = this.clock < 5, mates = this.people.filter((o) => teamOf(o) === teamOf(w)), mate = mates.includes(this.call?.w) ? this.call.w : null;
     if (this.charge || a.shot) { // the shot goes on until it is let go
       if (!a.shot) a.shot = { at: IDEAL }; if (this.charge >= a.shot.at) { a.shot = null; return { ...REST }; } if ((a.shot.t = (a.shot.t || 0) + dt) > 1.4) a.shot = null; return { ...REST, shoot: true };
     }
-    if (mate && this.call?.w === mate && a.t < 0.45 && this.lane(p, this[mate]) > 0.35) { this.throwTo(w, mate); return { ...REST }; }
+    if (mate && a.t < 0.45 && gap(p, this[mate]) < 12 && this.lane(p, this[mate]) > 0.35) { this.throwTo(w, mate); return { ...REST }; }
     const o = this[this.foe(w)], in_ = -(p.vu * p.u + p.vv * p.v) / r;
     if (this.grace <= 0 && p.armed && p.y === 0 && (r < 2.0 || (r < 3.1 && in_ > 3.5 && gap(o, p) > 1.3))) return { ...REST, u: a.lay ? p.v / r : -p.u / r, v: a.lay ? -p.u / r : -p.v / r, shoot: true };
     if (a.t <= 0) {
       a.t = (0.28 + this.rnd() * 0.3) * sk.think; a.move = false; a.lay = this.rnd() < 0.45;
       const mine = r < 9 ? this.value(w) : 0, bar = late ? 0.2 : 1.0 - 0.034 * (SHOT_CLOCK - this.clock);
-      let best = null, top = 0; for (const q of TEAM[teamOf(w)]) if (q !== w) { const e = this[q], d = gap(e, p), far = this.dist(e); if (d < 1.6 || d > 14) continue; const k = ((far < 9.5 ? this.value(q) : 0.25) + (q === mate ? (this.touched ? 0.22 : 0.6) : 0)) * (0.25 + 0.75 * this.lane(p, e)); if (k > top) { top = k; best = q; } }
+      let best = null, top = 0; for (const q of TEAM[teamOf(w)]) if (q !== w) { const e = this[q], d = gap(e, p), far = this.dist(e); if (d < 1.6 || d > 11) continue; const k = ((far < 9.5 ? this.value(q) : 0.25) + (mates.includes(q) ? (this.touched ? 0.22 : 0.6) : 0)) * (0.25 + 0.75 * this.lane(p, e)) * clamp(1.3 - d * 0.06, 0.5, 1); if (k > top) { top = k; best = q; } }
       if (mine > bar && r < 8.6 && r > 2 && this.grace <= 0) { // up it goes: on time, or not quite
         const good = this.rnd() < this.odds(w), e = 0.13 + this.rnd() * 0.12; a.shot = { at: good ? IDEAL - 0.008 : IDEAL + (this.rnd() < 0.5 ? -e : e) }; return { ...REST, shoot: true };
       }
-      if (best && this.grace < 0.8 && (top > mine + 0.22 || (best === mate && !this.touched) || this.rnd() < 0.12) && this.lane(p, this[best]) > 0.3 && this.rnd() < 0.7) { this.throwTo(w, best); return { ...REST }; }
+      if (best && this.grace < 0.8 && (top > mine + 0.22 || (mates.includes(best) && !this.touched) || this.rnd() < 0.12) && this.lane(p, this[best]) > 0.3 && this.rnd() < 0.7) { this.throwTo(w, best); return { ...REST }; }
       a.way = r > 10 ? 0 : (this.rnd() - 0.5) * 1.2; a.move = r < 9 && room < 1.5 && this.rnd() < 0.22; a.drive = late || r > 8.5 || this.rnd() < 0.62;
     }
     // towards the basket, round whoever is in the way
@@ -254,6 +277,7 @@ export class Five extends Versus {
       if (!d1 && !TEAM[teamOf(w)].some((o) => o !== w && this.men[o] !== h && gap(this[o], this[h]) < me)) { m = this[h]; close = true; }
     }
     const d = gap(m, home) || 1, sag = close ? 0.95 : clamp(gap(m, ball) * 0.36, 1, 4), k = Math.min(sag, d * 0.8) / d; let u = m.u + (LONG - m.u) * k, v = m.v * (1 - k); if (!close) { u += (ball.u - u) * 0.1; v += (ball.v - v) * 0.12; }
+    if (h && !close && d < 4.5) { const l = gap(ball, m) || 1; u = m.u + (ball.u - m.u) / l * 0.8; v = m.v + (ball.v - m.v) / l * 0.8; } // one who waits under the basket: in front of him, in the way of the pass
     if (u < LONG - 11) { u = LONG - 9.5; v *= 0.7; } // he does not chase them over the whole court
     const i = this.go(p, u, v, 0.12, true);
     if (h && this.phase === 'play') {
@@ -267,15 +291,15 @@ export class Five extends Versus {
   // ------------------------------------------------------------------ for the other end of a connection
   // the two people whole, the others in short
   state() {
-    const { F, D, ball, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace } = this, cut = (x) => Math.round(x * 100) / 100;
-    const o = IDS.filter((w) => w.length > 1).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t)] : 0, p.move ? p.move.name : 0]; });
-    return { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, o };
+    const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace } = this, cut = (x) => Math.round(x * 100) / 100;
+    const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t)] : 0, p.move ? p.move.name : 0]; });
+    return { people, ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose } };
   }
 }
 const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down', 'stun', 'sprint', 'wind', 'fade'];
 // what state() put in short, whole again
 export function unpack(m) {
-  const { o, ...rest } = m; IDS.filter((w) => w.length > 1).forEach((w, i) => {
+  const { o, ...rest } = m; IDS.filter((w) => !m.people.includes(w)).forEach((w, i) => {
     const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; p.fade = !!p.fade; const [s, v] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], u: 0, v: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
   });
   return rest;
@@ -283,16 +307,16 @@ export function unpack(m) {
 
 // for predict.js: the match at the guest's end, of which only his own player is moved on
 export class FiveGhost extends Five {
-  constructor(from) { super(() => 0.5); Object.assign(this, structuredClone(from), { side: 'F', pass: null, from: null, call: null }); }
+  constructor(from, me = 'D') { super(() => 0.5); Object.assign(this, structuredClone(from), { side: 'F', pass: null, from: null, call: null, me }); }
   static moving = RUNNING;
   say() {}
   rob() {}
   launch() {}
   throwTo() {}
-  slam() { this.D.armed = false; }
+  slam() { this[this.me].armed = false; }
   step(dt, inp) {
-    if (!inp) return; this.frame('D'); const p = this.D, i = this.local(inp); this.press(p, { ...i, held: inp.held }, dt); this.grace -= dt; this.actor = 'D';
-    this.person('D', dt, this.has === 'D' ? i : { ...i, steal: false }); p.wind = this.has === 'D' ? this.charge : 0; p.fade = p.wind > 0 && this.style === 'fade';
-    this.collide(dt, 'D'); if (this.has === 'D') this.carry(dt); this.actor = null; this.frame('F');
+    const w = this.me; if (!inp) return; this.frame(teamOf(w)); const p = this[w], i = this.local(inp); this.press(p, { ...i, held: inp.held }, dt); this.grace -= dt; this.actor = w;
+    this.person(w, dt, this.has === w ? i : { ...i, steal: false }); p.wind = this.has === w ? this.charge : 0; p.fade = p.wind > 0 && this.style === 'fade';
+    this.collide(dt, w); if (this.has === w) this.carry(dt); this.actor = null; this.frame('F');
   }
 }

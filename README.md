@@ -13,8 +13,10 @@ One on one: first to 11. Baskets count two, or three from behind the arc. After 
 The first ball is drawn at random; the other player gets it in the next game.
 
 Five on five: full court, first to 21, 24 seconds to shoot. Fergs has four frogs and Duke Bear four bears, all played by the
-computer. You always play Fergs or Duke Bear: pass the way you are steering, and ask for the ball when you don't have it.
-Fergs' team scores in the basket on the right. Solo, choose how good the bears are.
+computer. Pass the way you are steering, and ask for the ball when you don't have it. Long passes hang in the air, often
+miss, and are easy to pick off. With two players, choose **Against each other** (Fergs against Duke Bear) or **Same team**:
+the second player is Hopper, beside Fergs, against five bears.
+Fergs' team scores in the basket on the right. Solo or on the same team, choose how good the bears are.
 
 A commentator calls the game with your browser's own speaking voice (how good it sounds depends on the browser and the
 computer) and in captions. The fans murmur, cheer, gasp and chant along with it.
