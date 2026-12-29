@@ -50,7 +50,7 @@ function begin(kind, on, picks) {
   audio.unlock(); court.hoops.caller.wake(); if (phone) fillScreen();
   ui.home(null); ui.hideOverlay(); ui.showHUD(true);
   court.startSound(); audio.startMusic('play');
-  court.hoops.start(kind, link, on, picks);
+  court.hoops.start(kind, link, on, picks); grab();
 }
 function online() {
   ui.home(null);
@@ -99,7 +99,7 @@ const again = () => { ui.hideOverlay(); menu(); };
 function confirmLeave() {
   if (document.pointerLockElement) document.exitPointerLock();
   ui.overlay('Stop playing?', court.hoops.online ? '<p>The game ends for the other player too.</p>' : '', [
-    { label: 'Keep playing', onClick: () => ui.hideOverlay() },
+    { label: 'Keep playing', onClick: () => { ui.hideOverlay(); grab(); } },
     { label: 'Stop', secondary: true, onClick: () => { ui.hideOverlay(); court.hoops.stop(); } }]);
 }
 
@@ -117,7 +117,7 @@ async function boot() {
   } catch (e) {
     console.error(e); ui.overlay('Fergs Basketball', '<p>The game could not be loaded.</p>', [{ label: 'Try again', onClick: () => location.reload() }]); return;
   }
-  court.hoops.onEnd = home; court.hoops.onLeave = confirmLeave;
+  court.hoops.onGrab = grab; court.hoops.onEnd = home; court.hoops.onLeave = confirmLeave;
   home();
   const room = params.get('room'); // a link to a room: one tap, which also lets the browser play sound
   if (room && /^[a-z]{4}$/i.test(room)) {
@@ -127,14 +127,17 @@ async function boot() {
   frame();
 }
 
-// One on one the mouse can shoot too, once it is locked (only from a real click; may be refused)
-renderer.domElement.addEventListener('click', () => {
-  const h = court?.hoops; if (touch.on || !h?.kind || h.kind === 'duel' || h.five || ui.overlayOpen || document.pointerLockElement) return;
-  try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* the keys still work */ }
-});
+// The mouse looks around, once it is locked (only from a real click; may be refused, and then the head turns by itself)
+let refused = false;
+const wants = () => { const h = court?.hoops; return !!h?.kind && !touch.on && h.kind !== 'duel' && !ui.overlayOpen && !document.pointerLockElement; };
+function grab() { if (!wants()) return; try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { refused = true; } }
+input.grabs = () => wants() && !refused;
+renderer.domElement.addEventListener('click', grab);
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) refused = false; });
+document.addEventListener('pointerlockerror', () => { if (document.hasFocus() && navigator.userActivation?.isActive) refused = performance.now() - freed > 1500; }); // soon after Esc it is refused only for a moment
+let freed = -1e9; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) freed = performance.now(); });
 window.addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight); if (!court) return;
-  court.camera.aspect = innerWidth / innerHeight; court.camera.updateProjectionMatrix(); court.pipeline.resize();
+  renderer.setSize(innerWidth, innerHeight); court?.resize();
 });
 document.addEventListener('visibilitychange', () => { audio.rest(document.hidden); if (document.hidden) court?.hoops.caller.hush(); court?.hoops.pause(document.hidden || ui.overlayOpen); });
 window.addEventListener('pagehide', () => link?.close());
@@ -159,7 +162,7 @@ function frame() {
   h.pause(document.hidden || ui.overlayOpen);
   if (!busy) { court.update(dt); autoQ.tick(dt); }
   keys();
-  court.pipeline.render(dt);
+  court.render(dt);
   input.endFrame();
 }
 if (params.has('test')) window.game = { get court() { return court; }, input, audio }; // for the browser tests

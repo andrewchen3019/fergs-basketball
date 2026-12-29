@@ -88,7 +88,7 @@ export class Pipeline {
     this.renderer = renderer;
     this.scene = scene;
     this.camera = camera;
-    this.opts = Object.assign({ bloom: 0.45, bloomRadius: 0.5, bloomThreshold: 1.0, ao: 1.0, aoRadius: 1.6, exposure: 1.0 }, opts);
+    this.opts = Object.assign({ bloom: 0.45, bloomRadius: 0.5, bloomThreshold: 1.0, ao: 1.0, aoRadius: 1.6, exposure: 1.0, part: 1 /* how much of the width of the screen it fills */ }, opts);
     this.time = 0;
     this.build();
     this.onQ = () => { this.dispose(); this.build(); };
@@ -100,7 +100,7 @@ export class Pipeline {
     const q = quality.level;
     r.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? (phone ? 1.25 : 1) : q === 'medium' ? 1.5 : 2));
     const size = r.getDrawingBufferSize(new THREE.Vector2());
-    const w = size.x, h = size.y;
+    const w = Math.floor(size.x * this.opts.part), h = size.y;
     const depth = () => (q === 'high' && this.opts.ao > 0 ? null : new THREE.DepthTexture(w, h, THREE.UnsignedIntType));
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q === 'medium' ? 4 : 0, depthTexture: depth() });
     const c = new EffectComposer(r, rt);
@@ -144,7 +144,7 @@ export class Pipeline {
 
   resize() {
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-    if (size.x === this.w && size.y === this.h) return;
+    if (Math.floor(size.x * this.opts.part) === this.w && size.y === this.h) return;
     this.dispose();
     this.build();
   }

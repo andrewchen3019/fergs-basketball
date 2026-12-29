@@ -72,8 +72,9 @@ export class Shade {
     return best && { at: best.position, k: (most / sum) * 0.85 };
   }
 
-  update(dt, uniforms) {
-    const { camera } = this.l, list = this.list; this.list = [];
+  // views: [{ uniforms, camera }], one for each picture on the screen
+  update(dt, views) { const list = this.list; this.list = []; views.forEach((v, i) => this.fill(i ? 0 : dt, v.uniforms, v.camera, list)); }
+  fill(dt, uniforms, camera, list) {
     for (const c of list) c.far = c.feet.distanceToSquared(camera.position);
     list.sort((a, b) => a.far - b.far);
     let n = 0;

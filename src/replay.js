@@ -34,7 +34,7 @@ export class Tape {
     const g = this.game; g.el.classList.add('taping'); g.ui.skip.textContent = touch.on ? '' : 'Space: skip'; this.note = g.note; g.draw('INSTANT REPLAY'); this.play(0); return true;
   }
   stop() {
-    const g = this.game, m = g.match; this.on = false; g.el.classList.remove('taping'); g.draw(this.note); g.eye = null; g.dunked = m.phase === 'scored' ? g.dunked : null;
+    const g = this.game, m = g.match; this.on = false; g.el.classList.remove('taping'); g.draw(this.note); g.dunked = m.phase === 'scored' ? g.dunked : null;
     if (m.phase === 'play') { g.wait = 0.9; g.tell('Ready?', 0.9); } m.armed = false; for (const w of m.ids || ['F', 'D']) m[w].armed = false; // the press that skipped it is no shot
     g.pose(0);
   }

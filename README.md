@@ -7,6 +7,8 @@ Fergs against Duke Bear, one-on-one or five-on-five on Coach K Court in Cameron 
 - **Play online**: one player opens a room and sends the link or the four-letter code to the other. Works on phones too
 - **Solo**: the original game against the computer, with its difficulty levels
 
+You see the game through your player's eyes. With two at one keyboard the screen is split, one half for each.
+
 Choose **1 on 1** or **5 on 5** above the buttons; online, the player who opens the room decides.
 
 One on one: first to 11. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
@@ -23,8 +25,8 @@ Five on five: full court, first to 21, 24 seconds to shoot. Everybody first choo
 | Center: slow, but blocks, rebounds and is hard to move | #52 Poonda | #33 Bunny |
 
 The choosing screen shows how good each of them is at ten things. Two players on the same team play together, on different
-teams against each other. Click a teammate, or a place on the court, to pass there; on a phone, tap. Long passes hang in the
-air, often miss, and are easy to pick off. Team Green scores in the basket on the right. Solo or on the same team, choose how
+teams against each other. Look at a teammate, or at a place on the court, and click to pass there; on a phone, tap them. Long passes hang in the
+air, often miss, and are easy to pick off. Solo or on the same team, choose how
 good the others are.
 
 A commentator calls the game with your browser's own speaking voice (how good it sounds depends on the browser and the
@@ -63,14 +65,19 @@ play works.
 
 | | Fergs | Duke Bear | Solo and online |
 | --- | --- | --- | --- |
-| Move | W A S D | Arrow keys | W A S D or arrow keys |
+| Look around | by itself | by itself | Mouse |
+| Move; W or up is the way you look | W A S D | Arrow keys | W A S D or arrow keys |
 | Shoot, or jump on defence | Space | Enter | Space; one on one also the mouse |
 | Dribble move, or steal | E | / | E |
-| Pass (five on five) | Click | Click | Click |
+| Pass (five on five) | Click in your half | Click in your half | Click |
 | Post up (hold); in five on five: ask for the ball | C | . | C |
 | Sprint | Left Shift | Right Shift | Shift |
 
-With two at one keyboard the mouse passes for whoever has the ball, and in five on five the left half is player 1. C (or .) also passes, the way you are steering.
+Click once to let the mouse look around, and press Esc to get it back. Where no mouse is used you turn to the basket when you
+have the ball, and to the ball when you don't; on a phone, drag on the right to look elsewhere. While you shoot you turn to the
+basket too. When the ball is out of sight, a sign at the edge says on which side it is.
+
+With two at one keyboard the mouse passes for whoever has the ball, in their half of the screen. In five on five the left half is player 1. C (or .) also passes, the way you are steering.
 
 Hold the shoot button and let go in the green; a quick tap is a pump fake. Close to the basket it is a dunk or a layup.
 For everybody: R instant replay, Q stop, H controls, P N B music, M mute, V commentary, G graphics quality.
@@ -87,12 +94,14 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/roster.js` | the two teams: names, numbers, positions, heights and ratings, and how much a rating changes |
 | `src/picker.js` | choosing a player; its pictures come from `tools/portraits.html` |
 | `src/players.js`, `src/plush.js` | the ten of five on five in their jerseys, and how plush stands, walks and throws. `tools/export_players.py` makes `public/models/five` from the original models |
-| `src/hoops.js` | what it looks and sounds like, the camera and the controls |
+| `src/hoops.js` | what it looks and sounds like, and the controls |
+| `src/eyes.js` | first person: which way each player looks, the camera, and steering from there |
+| `src/court.js`, `src/render.js` | the scene and the picture, or two of them side by side |
 | `src/net.js`, `server/rooms.js` | online play: the room opener's browser runs the match, the other sends its buttons |
 | `src/direct.js` | the direct line between the two browsers (WebRTC); the server only introduces them, and takes over where it is not possible. Uses Google's public STUN server |
 | `src/predict.js` | shows the guest their own moves at once instead of after the trip to the host and back |
 | `src/caller.js` | the commentator |
 | `src/fans.js` | the voices, claps and chants of the crowd, made in the browser without recordings |
-| `src/court.js`, `src/arena/` | the stadium and the crowd |
+| `src/arena/` | the stadium and the crowd |
 
 `npm test` checks the rules, the rooms and the connection. Sound credits are in `public/sounds/CREDITS.md`.

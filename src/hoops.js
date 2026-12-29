@@ -18,13 +18,14 @@ import { ROSTER, TEAMS, namesFor } from './roster.js';
 import { makePlayer } from './players.js';
 import { Ghost } from './predict.js';
 import { Caller } from './caller.js';
+import { Eyes, headless } from './eyes.js';
 
 const TALL = 1.05; // Duke Bear's height sitting down, in metres (Fergs is 0.9)
-const HOOPS_CONTROLS = [['W A S D', 'Move'], ['Space', 'Hold to shoot, let go in the green. On the run: floater. Backing away: fadeaway'], ['Space', 'Tap: pump fake'], ['Space', 'Close to the basket: dunk, or a layup if moving sideways'], ['E', 'With the ball: crossover, with W a spin, with S a step-back, standing still behind the back'], ['Shift', 'Sprint, until he is out of breath.'], ['C', 'Hold with the ball: post up, and back Duke Bear down with W. Then Space for a hook shot or a dunk, E to roll off him'], ['Space', 'Without the ball: jump to block or to grab a rebound'], ['E', 'On defense: steal the ball'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
-const FIVE_CONTROLS = [['W A S D', 'Move. Up is across the court'], ['Space', 'Hold to shoot, let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'], ['Click', 'Pass to the teammate or the place you click. Without the ball: ask for it'], ['E', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Shift', 'Sprint, until out of breath'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
-const FIVE_DUEL = [['', '', ''], ['W A S D', '\u2191 \u2190 \u2193 \u2192', 'Move'], ['Space', 'Enter', 'Hold to shoot, let go in the green; close in: dunk or layup. Without the ball: jump'], ['Click', 'Whoever has the ball passes to the teammate or the place you click'], ['C', '.', 'Pass the way you are steering. Without the ball: ask for it'], ['E', 'Slash', 'Dribble move, or steal'], ['Left Shift', 'Right Shift', 'Sprint, until out of breath'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
+const HOOPS_CONTROLS = [['Mouse', 'Look around'], ['W A S D', 'Move; W is the way you look'], ['Space', 'Hold to shoot, let go in the green, or use the mouse button. On the run: floater. Backing away: fadeaway'], ['Space', 'Tap: pump fake'], ['Space', 'Close to the basket: dunk, or a layup if moving sideways'], ['E', 'With the ball: crossover, towards the basket a spin, away from it a step-back, standing still behind the back'], ['Shift', 'Sprint, until he is out of breath.'], ['C', 'Hold with the ball: post up, and back Duke Bear down towards the basket. Then Space for a hook shot or a dunk, E to roll off him'], ['Space', 'Without the ball: jump to block or to grab a rebound'], ['E', 'On defense: steal the ball'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
+const FIVE_CONTROLS = [['Mouse', 'Look around'], ['W A S D', 'Move; W is the way you look'], ['Space', 'Hold to shoot, let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'], ['Click', 'Pass to the teammate or the place you look at. Without the ball: ask for it'], ['E', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Shift', 'Sprint, until out of breath'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
+const FIVE_DUEL = [['', '', ''], ['W A S D', '\u2191 \u2190 \u2193 \u2192', 'Move; up is the way you look. You turn to the basket or the ball by yourself'], ['Space', 'Enter', 'Hold to shoot, let go in the green; close in: dunk or layup. Without the ball: jump'], ['Click', 'Whoever has the ball passes to the teammate or the place clicked in their picture'], ['C', '.', 'Pass the way you are steering. Without the ball: ask for it'], ['E', 'Slash', 'Dribble move, or steal'], ['Left Shift', 'Right Shift', 'Sprint, until out of breath'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
 // two players at one keyboard: [Fergs' keys, Duke Bear's keys, what they do]
-const DUEL_CONTROLS = [['', '', ''], ['W A S D', '\u2191 \u2190 \u2193 \u2192', 'Move'], ['Space', 'Enter', 'With the ball: hold to shoot, let go in the green; tap for a pump fake; close in: dunk or layup. Without it: jump'], ['E', 'Slash', 'With the ball: crossover, spin (forwards), step-back (backwards). Without it: steal'], ['C', '.', 'Hold: post up'], ['Left Shift', 'Right Shift', 'Sprint, until out of breath'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
+const DUEL_CONTROLS = [['', '', ''], ['W A S D', '\u2191 \u2190 \u2193 \u2192', 'Move; up is the way you look. You turn to the basket or the ball by yourself'], ['Space', 'Enter', 'With the ball: hold to shoot, let go in the green; tap for a pump fake; close in: dunk or layup. Without it: jump'], ['E', 'Slash', 'With the ball: crossover, spin (forwards), step-back (backwards). Without it: steal'], ['C', '.', 'Hold: post up'], ['Left Shift', 'Right Shift', 'Sprint, until out of breath'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
 const ONLINE_CONTROLS = HOOPS_CONTROLS.map(([k, what]) => [k, what.replace('back Duke Bear down', 'back the other one down')]);
 const KEYS = { F: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', shoot: ['Space'], steal: ['KeyE'], post: 'KeyC', sprint: 'ShiftLeft' }, D: { ahead: 'ArrowUp', back: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', shoot: ['Enter', 'NumpadEnter'], steal: ['Slash'], post: 'Period', sprint: 'ShiftRight' } };
 const KEPT = 'fergs-hoops-level'; // the ratings chosen last time
@@ -41,9 +42,9 @@ const NAMES = { two: 'Two-hand slam!', tomahawk: 'Tomahawk dunk!', windmill: 'Wi
 
 export class Hoops {
   constructor(court, floor) {
-    this.court = court; this.arena = court.B.arena; this.floor = floor + 0.045; this.rim = this.arena.rim; this.joy = 0; this.t = 0; this.swish = 0; this.tape = new Tape(this);
+    this.court = court; this.arena = court.B.arena; this.floor = floor + 0.045; this.rim = this.arena.rim; this.joy = 0; this.t = 0; this.swish = 0; this.tape = new Tape(this); this.eyes = new Eyes(this); this.named = new Set(); // whose names are shown
     this.kind = null; // 'solo', 'duel' (one keyboard), 'host' or 'guest' (online); null: nobody is playing
-    this.me = 'F'; this.onEnd = this.onLeave = () => {}; // told when a game is stopped, and when a player would like to stop one
+    this.me = 'F'; this.onEnd = this.onLeave = this.onGrab = () => {}; /* onGrab: the mouse is wanted for looking round */ // told when a game is stopped, and when a player would like to stop one
     this.ratings = kept(); this.five = false; this.lead = 'F'; this.second = 'D'; /* who the first and the second player are */ this.skill = 'normal';
     this.caller = new Caller({ muted: () => audio.muted, onTalk: (on) => audio.duck(on) }); this.chantT = 20;
     this.group = new THREE.Group(); court.scene.add(this.group);
@@ -86,7 +87,7 @@ export class Hoops {
     board.needsUpdate = true;
   }
   hud() {
-    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'hoops'; this.el.innerHTML = '<div class="score"><span class="f">Fergs</span><b></b><i></i><b></b><span class="d">Duke Bear</span><em><u></u></em><em class="his"><u></u></em></div><div class="say"></div><div class="meter"><u></u><s></s></div><div class="hint"><kbd>R</kbd> Instant replay</div><div class="tape"><i></i>Replay<small></small></div>'; document.getElementById('hud').append(this.el); const q = (s) => this.el.querySelector(s); this.ui = { n: this.el.querySelectorAll('b'), clock: q('i'), say: q('.say'), meter: q('.meter'), ok: q('.meter u'), breath: q('em'), his: q('.his'), pin: q('s'), hint: q('.hint'), skip: q('small') }; }
+    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'hoops'; this.el.innerHTML = '<div class="score"><span class="f">Fergs</span><b></b><i></i><b></b><span class="d">Duke Bear</span><em><u></u></em><em class="his"><u></u></em></div><div class="say"></div><div class="meter"><u></u><s></s></div><div class="hint"><kbd>R</kbd> Instant replay</div><div class="dot"></div><div class="ball">Ball</div><div class="grab">Click to look around with the mouse</div><div class="tape"><i></i>Replay<small></small></div>'; document.getElementById('hud').append(this.el); const q = (s) => this.el.querySelector(s); this.ui = { n: this.el.querySelectorAll('b'), clock: q('i'), say: q('.say'), meter: q('.meter'), ok: q('.meter u'), breath: q('em'), his: q('.his'), pin: q('s'), hint: q('.hint'), skip: q('small'), dot: q('.dot'), ball: q('.ball'), grab: q('.grab') }; }
     return this.ui;
   }
   tell(text, secs = 1.3, good = null) { const h = this.hud(); h.say.textContent = text; h.say.className = `say on ${good === null ? '' : good ? 'good' : 'bad'}`; h.say.style.animation = 'none'; void h.say.offsetWidth; h.say.style.animation = ''; this.sayT = secs; }
@@ -99,7 +100,7 @@ export class Hoops {
     this.first = Math.random() < 0.5 ? 'F' : 'D'; this.remote = new Remote(); this.buttons = link && new Buttons(link); this.feed = new Feed(five ? 0.045 : 0.03); this.predict = new Predictor(five ? FiveGhost : Ghost, this.second); this.live = false;
     ui.setControls(five ? (kind === 'duel' ? FIVE_DUEL : FIVE_CONTROLS) : kind === 'solo' ? HOOPS_CONTROLS : kind === 'duel' ? DUEL_CONTROLS : ONLINE_CONTROLS); audio.click(); this.hud(); this.el.classList.add('on');
     for (const [w, q] of [['F', '.f'], ['D', '.d']]) this.el.querySelector(q).textContent = five ? TEAMS[w].name : this.names[w] + (this.own && w === this.me ? ' (you)' : '');
-    audio.fans.prepare(); this.again(); if (kind === 'solo' || (this.pal && kind !== 'guest')) this.ask(); if (kind === 'guest') this.game = 0; // the host's first message begins it
+    this.el.classList.toggle('split', kind === 'duel'); this.court.split(kind === 'duel'); audio.fans.prepare(); this.again(); if (kind === 'solo' || (this.pal && kind !== 'guest')) this.ask(); if (kind === 'guest') this.game = 0; // the host's first message begins it
   }
   // what the other end of the connection says
   message(m) {
@@ -112,15 +113,16 @@ export class Hoops {
   // how good should Duke Bear be? A level, or every skill by itself
   ask() {
     this.caller.hush();
+    if (document.pointerLockElement) document.exitPointerLock();
     if (!this.five) { this.askOne(); return; }
-    ui.overlay('How good are the others?', `<p>${this.pal ? `You two are ${this.names[this.lead]} and ${this.names[this.second]}` : `You are ${this.names[this.lead]}`} for ${TEAMS[teamOf(this.lead)].name}, against ${TEAMS[other(teamOf(this.lead))].name}.</p>`, [...Object.entries(SKILL).map(([id, s]) => ({ label: s.name, first: id === this.skill, onClick: () => { ui.hideOverlay(); this.skill = id; this.again(); } })), ...(this.pal ? [] : [{ label: 'Not now', secondary: true, onClick: () => { ui.hideOverlay(); this.stop(); } }])], 'menu');
+    ui.overlay('How good are the others?', `<p>${this.pal ? `You two are ${this.names[this.lead]} and ${this.names[this.second]}` : `You are ${this.names[this.lead]}`} for ${TEAMS[teamOf(this.lead)].name}, against ${TEAMS[other(teamOf(this.lead))].name}.</p>`, [...Object.entries(SKILL).map(([id, s]) => ({ label: s.name, first: id === this.skill, onClick: () => { ui.hideOverlay(); this.onGrab(); this.skill = id; this.again(); } })), ...(this.pal ? [] : [{ label: 'Not now', secondary: true, onClick: () => { ui.hideOverlay(); this.stop(); } }])], 'menu');
   }
   askOne() {
     if (document.pointerLockElement) document.exitPointerLock();
     const r = { ...this.ratings };
     ui.overlay('How good is Duke Bear today?', `<div class="levels">${Object.entries(LEVELS).map(([id, l]) => `<button type="button" data-level="${id}">${l.name}</button>`).join('')}</div><p class="about"></p>
       <div class="skills">${[...new Set(Object.values(SKILLS).map((k) => k.group))].map((g) => `<fieldset><legend>${g}</legend>${Object.entries(SKILLS).filter(([, k]) => k.group === g).map(([id, k]) => `<label><span>${k.name}</span><input type="range" min="0" max="100" step="1" data-skill="${id}"><b></b></label>`).join('')}</fieldset>`).join('')}</div>`, [
-      { label: 'Play', first: true, onClick: () => { ui.hideOverlay(); this.ratings = r; try { localStorage.setItem(KEPT, JSON.stringify(r)); } catch { /* not kept */ } this.again(); } },
+      { label: 'Play', first: true, onClick: () => { ui.hideOverlay(); this.onGrab(); this.ratings = r; try { localStorage.setItem(KEPT, JSON.stringify(r)); } catch { /* not kept */ } this.again(); } },
       { label: 'Not now', secondary: true, onClick: () => { ui.hideOverlay(); this.stop(); } }], 'menu ratings');
     const box = document.getElementById('overlay-body'), show = () => {
       const l = levelOf(r); box.querySelector('.about').textContent = l ? ABOUT[l] : 'Your own Duke Bear.';
@@ -138,36 +140,39 @@ export class Hoops {
     if (this.five) { this.match = new Five(Math.random, { first: this.first, people: this.people, skill: { [other(teamOf(this.lead))]: this.chooses ? this.skill : 'normal' } }); this.game++; }
     else if (this.two) { this.match = new Versus(); this.match.reset(this.first); this.game++; } else this.match = new Match(this.ratings);
     const w = this.first; this.first = other(w); // the other one begins the next game
-    this.done = this.shown = false; this.eye = null; this.note = undefined; this.wait = this.want = 0; this.tape.clear(); this.scores();
+    this.done = this.shown = false; this.eyes.clear(); this.note = undefined; this.wait = this.want = 0; this.tape.clear(); this.scores();
     if (this.kind !== 'guest') this.opening(w);
   }
   opening(w) { this.caller.begin(this.match); this.chantT = 12; this.tell(this.five ? `${TEAMS[teamOf(w)].name}\u2019s ball, first to ${this.match.goal}!` : this.two ? `${this.own && w === this.me ? 'Your' : `${this.names[w]}\u2019${w === 'F' ? '' : 's'}`} ball, first to ${this.match.goal ?? WIN}!` : `${this.match.level.name}. Your ball, first to ${WIN}!`, 2.2); }
   stop() {
     if (!this.kind) return;
-    this.caller.hush(); audio.fans.stop(); this.tape.clear(); this.note = undefined; this.el.classList.remove('on'); this.kind = this.match = this.link = null; this.me = this.lead = 'F'; this.second = 'D'; this.five = false; this.eye = null; this.dunked = null; this.field(false);
+    this.caller.hush(); audio.fans.stop(); this.tape.clear(); this.note = undefined; this.el.classList.remove('on'); this.kind = this.match = this.link = null; this.me = this.lead = 'F'; this.second = 'D'; this.five = false; this.dunked = null; this.court.split(false); this.field(false);
     const F = this.court.fergs; F.scale.set(1, 1, 1); for (const a of ['armL', 'armR', 'legL', 'legR']) { const o = F.userData.limbs[a]; o?.rotation.set(0, 0, 0); o?.scale.setScalar(1); }
     this.draw(); this.onEnd();
   }
 
-  // the buttons of whoever sits here. W is towards the basket, which lies to the west
-  mine() { const k = input, side = this.five; /* seen from the side: right is towards Fergs' basket */ return { u: side ? -k.right : -k.ahead, v: side ? k.ahead : -k.right, shoot: k.down('Space') || (!side && k.firing), steal: k.justPressed('KeyE'), post: k.down('KeyC') || (side && k.justPressed('KeyC')) /* a pass may be a quick tap */, pass: side ? this.pointed(this.me) : null, sprint: k.down('ShiftLeft') || k.down('ShiftRight') }; }
+  // the buttons of whoever sits here. W is ahead, the way he looks
+  mine() { const k = input, five = this.five; return { ...this.eyes.steer(this.me, k.ahead, k.right), shoot: k.down('Space') || (!five && k.firing), steal: k.justPressed('KeyE'), post: k.down('KeyC') || (five && k.justPressed('KeyC')) /* a pass may be a quick tap */, pass: five ? this.pointed(this.me) : null, sprint: k.down('ShiftLeft') || k.down('ShiftRight') }; }
   // the pass that a click asks for: the teammate on whom, or the place on the floor where it was
   pointed(w) { const c = input.clicks[input.clicks.length - 1]; return c && !this.tape.on ? this.under(c, w) : null; }
   under({ x, y }, w) {
-    const cam = this.court.camera, m = this.match, v = new THREE.Vector3(), px = innerHeight / 2; let to = null, d = 0.1 * innerHeight;
+    let cam = this.court.camera; if (this.split) { const i = this.people.indexOf(w); if ((x > 0) !== !!i) return null; /* in the other one's picture */ cam = this.court.halves[i].camera; x = x * 2 + (i ? -1 : 1); }
+    const m = this.match, v = new THREE.Vector3(), px = innerHeight / 2; let to = null, d = 0.13 * innerHeight;
     for (const o of IDS) if (o !== w && teamOf(o) === teamOf(w)) { // near the line from his feet to his head
       const p = m[o], a = v.copy(this.at(p.u, p.y + 0.1, p.v)).project(cam), ax = a.x * cam.aspect * px, ay = a.y * px; if (a.z > 1) continue; const b = v.copy(this.at(p.u, p.y + ROSTER[o].height, p.v)).project(cam), bx = b.x * cam.aspect * px, by = b.y * px;
       const X = x * cam.aspect * px, Y = y * px, l = (bx - ax) ** 2 + (by - ay) ** 2 || 1, k = clamp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / l, 0, 1), e = Math.hypot(X - ax - (bx - ax) * k, Y - ay - (by - ay) * k); if (e < d) { d = e; to = o; }
     }
-    const ray = v.set(x, y, 0.5).unproject(cam).sub(cam.position), k = ray.y < -1e-4 ? (this.floor - cam.position.y) / ray.y : 40, at = ray.multiplyScalar(k).add(cam.position);
+    const ray = v.set(x, y, 0.5).unproject(cam).sub(cam.position), flat = Math.hypot(ray.x, ray.z) || 1e-3, k = Math.min(ray.y < -1e-4 ? (this.floor - cam.position.y) / ray.y : 99, 9 / flat) /* looking level: that way, not too far */, at = ray.multiplyScalar(k).add(cam.position);
     return { to, u: clamp(at.x - this.rim.x, -2, LONG + 2), v: clamp(at.z - this.rim.z, -9, 9) };
   }
+  // w: whose half of the keyboard
   half(w) {
-    const k = input, K = KEYS[w], on = (c) => k.down(c); const ahead = on(K.ahead) - on(K.back), right = on(K.right) - on(K.left); return { u: this.five ? -right : -ahead, v: this.five ? ahead : -right, shoot: K.shoot.some(on), steal: K.steal.some((c) => k.justPressed(c)), post: on(K.post) || (this.five && k.justPressed(K.post)), pass: null, sprint: on(K.sprint) };
+    const k = input, K = KEYS[w], on = (c) => k.down(c); return { ...this.eyes.steer(w === 'F' ? this.lead : this.second, on(K.ahead) - on(K.back), on(K.right) - on(K.left)), shoot: K.shoot.some(on), steal: K.steal.some((c) => k.justPressed(c)), post: on(K.post) || (this.five && k.justPressed(K.post)), pass: null, sprint: on(K.sprint) };
   }
   // one frame
   play(dt) {
     if (!this.kind) { this.pose(dt, this.idle); return; }
+    if (!this.tape.on) this.eyes.update(dt, this.kind === 'duel' ? this.people : [this.me], this.kind !== 'duel');
     if (this.kind === 'guest') this.follow(dt); else this.step(dt);
     if (this.sayT > 0 && (this.sayT -= dt) <= 0) this.ui.say.classList.remove('on');
     if (this.kind === 'host') this.report(dt);
@@ -302,6 +307,7 @@ export class Hoops {
     // online each player sees only his own shots; the guest's bar runs here, not where the match is
     const on = m.charge > 0 && (this.kind === 'duel' ? this.people.includes(m.has) : m.has === this.me), w = m.window(), at = this.kind === 'guest' ? clamp((this.buttons.held - m[this.me].base) / METER, 0, 1) : m.charge;
     h.meter.classList.toggle('on', on); h.clock.textContent = m.phase === 'play' && m.has ? Math.max(0, Math.ceil(m.clock)) : '';
+    h.meter.classList.toggle('right', m.has === this.second);
     if (on) { h.pin.style.left = `${at * 100}%`; h.ok.style.left = `${(IDEAL - w) * 100}%`; h.ok.style.width = `${w * 200}%`; }
   }
 
@@ -313,14 +319,14 @@ export class Hoops {
   // in five on five the people have a ring at their feet and their name overhead, and whoever has the ball his name
   marks(m) {
     if (!this.tags) return; const on = !!m.five && !!this.kind, people = on ? this.people : [], to = m.pass?.to;
-    for (const w of IDS) {
-      const s = this.tags[w], p = m[w], me = people.includes(w); s.visible = on && (me || m.has === w || to === w || this.aimed?.to === w); if (!s.visible) continue;
-      const k = me ? 1.2 : 0.95, a = m[this.lead], near = w === this.second && people.length > 1 && Math.hypot(a.u - p.u, a.v - p.v) < 2 ? 0.34 : 0; // one above the other when they stand together
-      s.scale.set(1.4 * k, 0.35 * k, 1); s.position.copy(this.at(p.u, p.y + ROSTER[w].height + 0.42 + (ROSTER[w].model === 'minifergs' ? 0.2 : ROSTER[w].model === 'hoppy' ? 0.35 : 0) + near, p.v)); s.material.opacity = me ? 1 : 0.85;
+    this.named = new Set(); for (const w of IDS) {
+      const s = this.tags[w], p = m[w], me = people.includes(w); if (on && (me || m.has === w || to === w || this.aimed?.to === w)) this.named.add(w); else continue;
+      const a = m[this.lead], near = w === this.second && people.length > 1 && Math.hypot(a.u - p.u, a.v - p.v) < 2 ? 0.34 : 0; // one above the other when they stand together
+      s.position.copy(this.at(p.u, p.y + ROSTER[w].height + 0.42 + (ROSTER[w].model === 'minifergs' ? 0.2 : ROSTER[w].model === 'hoppy' ? 0.35 : 0) + near, p.v)); s.material.opacity = me ? 1 : 0.85;
     }
     this.feet.forEach((o, i) => { const w = people[i]; o.visible = !!w; if (w) { o.position.copy(this.at(m[w].u, 0.015, m[w].v)); o.scale.setScalar(m.has === w ? 1.12 + Math.sin(this.t * 8) * 0.06 : 1); } });
     // where a click would pass to
-    const by = this.kind === 'duel' ? (people.includes(m.has) ? m.has : null) : m.has === this.me ? this.me : null, a = this.aimed = by && input.mouse && !touch.on && !this.tape.on && m.phase === 'play' ? this.under(input.mouse, by) : null; this.goal.visible = !!a;
+    const by = this.kind === 'duel' ? (people.includes(m.has) ? m.has : null) : m.has === this.me ? this.me : null, at = this.kind !== 'duel' && input.pointerLocked ? { x: 0, y: 0 } : input.grabs() ? null : input.mouse, a = this.aimed = by && at && !touch.on && !this.tape.on && m.phase === 'play' ? this.under(at, by) : null; this.goal.visible = !!a;
     if (a) this.goal.position.copy(a.to ? this.at(m[a.to].u, 0.018, m[a.to].v) : this.at(a.u, 0.018, a.v)); if (a) this.goal.scale.setScalar(a.to ? 1.25 : 0.6);
   }
   poseFrog(w, dt, m, t) {
@@ -382,35 +388,39 @@ export class Hoops {
 
   // where the player hears from
   listener() { const m = this.match; const o = m?.[this.second]; return this.kind === 'duel' ? this.at((m[this.lead].u + o.u) / 2, 0.75, (m[this.lead].v + o.v) / 2) : m ? this.at(m[this.me].u, m[this.me].y + 0.75, m[this.me].v) : this.at(9, 0.75, 0); }
-  // the camera stays behind the player, looking at the basket, and backs off to keep everybody in the picture. With two
-  // at one screen it stays behind both of them, further back when they are far apart
-  view(cam, dt) {
-    const m = this.match; if (!m) { this.stroll(cam); return; } if (this.tape.on) { this.tape.view(cam, dt); return; }
-    if (this.five) { this.broadcast(cam, dt, m); return; }
-    const both = this.kind === 'duel', w = both ? null : this.me, P = both ? { u: Math.max(m.F.u, m.D.u), v: (m.F.v + m.D.v) / 2, y: m.has ? m[m.has].y : 0 } : m[w], O = both ? P : m[other(w)], b = m.ball;
-    const far = Math.max(P.u, O.u - 0.5, Math.min(b.u, 11)), near = clamp(1 - far / 7, 0, 1), wide = both ? Math.max(0, Math.abs(m.F.v - m.D.v) / 2 - 2) : 0;
-    const e = this.at(far + lerp(4.7, 5.6, near) + wide * 1.1, lerp(3.3, 2.75, near) + P.y * 0.15 + wide * 0.25, P.v * (both ? 0.9 : 0.72)), l = this.at(Math.min(P.u, far) - 4.5 * (1 - near) - 0.4, lerp(1.55, 1.75, near) + Math.max(0, b.y - 3) * 0.22, P.v * (both ? 0.7 : 0.42) + b.v * 0.12), k = 1 - Math.exp(-dt * 6);
-    if (!this.eye) { this.eye = e; this.look = l; } else { this.eye.lerp(e, k); this.look.lerp(l, k); }
-    this.lens(cam, clamp(56 * Math.max(1, 1.25 / cam.aspect), 50, 88));
-    cam.position.copy(this.eye); cam.lookAt(this.look);
+  // is everybody seen through their own eyes now? Whose, with one picture on the screen: null in a replay and at home
+  get split() { return this.kind === 'duel' && !this.tape.on; }
+  get sees() { return this.kind && this.match && !this.tape.on ? this.me : null; }
+  // i: which picture on the screen
+  view(cam, dt, i = 0) {
+    if (!this.match) { this.stroll(cam); return; } if (this.tape.on) { this.tape.view(cam, dt); return; }
+    this.eyes.view(cam, this.split ? this.people[i] : this.me);
   }
-  // five on five as on television: from the side, following the ball and with every person in the picture
-  broadcast(cam, dt, m) {
-    const P = this.kind === 'duel' ? [m[this.lead], m[this.second]] : [m[this.me]], b = m.ball, us = [b.u, ...P.map((p) => p.u)], lo = Math.min(...us), hi = Math.max(...us), wide = Math.max(cam.aspect, 0.9), half = (hi - lo) / 2 + 3.4;
-    const lead = m.has ? (teamOf(m.has) === 'F' ? -1.6 : 1.6) * (1 - Math.min(1, (hi - lo) / 9)) : 0, far = clamp(half / (0.36 * wide), 11.5, 19), u = clamp((lo + hi) / 2 + lead, 4.6, LONG - 4.6), v = clamp((b.v + P.reduce((s, p) => s + p.v, 0) / P.length) / 2, -3, 3) * 0.45;
-    const e = this.at(u, 0.9 + far * 0.42, v - far * 0.91), l = this.at(u, 0.3 + Math.max(0, b.y - 3) * 0.12, v - 0.9), k = 1 - Math.exp(-dt * 3.6);
-    if (!this.eye) { this.eye = e; this.look = l; } else { this.eye.lerp(e, k); this.look.lerp(l, k); }
-    this.lens(cam, 40); cam.position.copy(this.eye); cam.lookAt(this.look);
+  // just before a picture is drawn: `w` sees neither his own head nor his own name, and names nearby are smaller
+  through(w, cam) {
+    if (!this.kind) { for (const c in this.cast) headless(this.cast[c], false); return; }
+    for (const c in this.cast) headless(this.cast[c], c === w);
+    if (w) { // Fergs holds the ball right before his eyes to shoot: to him it is shown a little higher
+      const m = this.match, high = m.has === w && m.charge > 0 && !m[w].slam && m.kin(w) === 'F', { a } = this.eyes.head(w); this.ball.position.copy(this.at(m.ball.u + (high ? Math.cos(a) * 0.25 : 0), m.ball.y + (high ? 0.3 : 0), m.ball.v + (high ? Math.sin(a) * 0.25 : 0)));
+    }
+    if (this.five) for (const c of IDS) { const s = this.tags[c]; s.visible = this.named.has(c) && c !== w; const k = (this.people.includes(c) ? 1.2 : 0.95) * (w ? clamp(cam.position.distanceTo(s.position) / 9, 0.22, 1) : 1); s.scale.set(1.4 * k, 0.35 * k, 1); }
   }
   lens(cam, fov) { if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } }
   // behind the home screen: slowly to and fro in front of the two of them
   stroll(cam) { const a = Math.sin(this.t * 0.13) * 0.5; this.lens(cam, clamp(44 * Math.max(1, 1.25 / cam.aspect), 44, 80)); cam.position.copy(this.at(8.5 + Math.cos(a) * 3.9, 1.25, Math.sin(a) * 3.9)); cam.lookAt(this.at(8.5, 0.95, 0)); }
 
+  // what helps to find one's way: a dot where he looks, on which side the ball is when it is out of sight, and how to look round
+  around() {
+    if (!this.ui) return; const h = this.ui, m = this.match, w = this.split ? null : this.sees, on = !!w && m.phase !== 'over', a = on && m.has !== w ? this.eyes.aside(w, m.ball) : 0, cam = this.court.camera, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect);
+    h.dot.classList.toggle('on', on && this.five && input.pointerLocked); h.ball.classList.toggle('on', Math.abs(a) > half); h.ball.classList.toggle('left', a < 0); h.grab.classList.toggle('on', on && !ui.overlayOpen && input.grabs());
+  }
+
   // every frame: the crowd never quite stands still, and the net swings after a basket
   update(dt) {
     this.t += dt; this.joy = Math.max(0, this.joy - dt * 0.45); this.arena.cheer(this.t, Math.min(1, this.joy));
     this.swish = Math.max(0, this.swish - dt * 2.4); this.arena.nets[this.net || 0].scale.set(1 - Math.sin(this.swish * 9) * 0.12 * this.swish, 1 + Math.sin(this.swish * 12) * 0.28 * this.swish, 1 - Math.sin(this.swish * 9) * 0.12 * this.swish);
-    for (const w in this.cast) { const o = this.cast[w]; if (o.userData.coats && o.visible) thinPlush(o, this.court.camera.position.distanceTo(o.position)); }
+    for (const w in this.cast) { const o = this.cast[w]; if (o.userData.coats && o.visible) thinPlush(o, Math.min(...this.court.views.map((v) => v.camera.position.distanceTo(o.position)))); }
+    this.around();
   }
 }
 

@@ -27,19 +27,39 @@ export class Court {
     this.lightPool = []; s.traverse((o) => { if (o.isPointLight) this.lightPool.push(o); }); this.moon = { intensity: 1 }; // for shade.js
     this.fergs = makeFergs(0.9); this.fergs.rotation.order = 'YXZ'; s.add(this.fergs);
     this.shade = new Shade(this); this.ear = new THREE.Vector3(); this.ahead = new THREE.Vector3();
-    this.pipeline = new Pipeline(renderer, s, this.camera, { exposure: 1.35 });
+    this.renderer = renderer; this.pipeline = new Pipeline(renderer, s, this.camera, { exposure: 1.35 }); this.halves = null; // two pictures side by side, with two players at one screen
     this.hoops = new Hoops(this, FLOOR);
   }
   ground() { return FLOOR; }
 
   startSound() { audio.scene({ key: this, world: { walls: () => 0 }, rooms: ['hall'], sounds: [] }); }
 
+  // the pictures on the screen now: [{ camera, pipeline }]
+  get views() { return this.hoops.split && this.halves ? this.halves : [this]; }
+  split(on) {
+    if (!on === !this.halves) return; if (!on) { for (const v of this.halves) v.pipeline.destroy(); this.halves = null; return; }
+    this.halves = [0, 1].map(() => { const camera = new THREE.PerspectiveCamera(80, innerWidth / 2 / innerHeight, 0.05, 105); return { camera, pipeline: new Pipeline(this.renderer, this.scene, camera, { exposure: 1.35, part: 0.5 }) }; });
+  }
+  resize() {
+    this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.pipeline.resize();
+    for (const { camera, pipeline } of this.halves || []) { camera.aspect = innerWidth / 2 / innerHeight; camera.updateProjectionMatrix(); pipeline.resize(); }
+  }
+  render(dt) {
+    const h = this.hoops, r = this.renderer, views = this.views;
+    if (views.length === 1) { h.through(h.sees, this.camera); this.pipeline.render(dt); return; }
+    views.forEach(({ camera, pipeline }, i) => {
+      h.through(h.people[i], camera); const half = Math.floor(innerWidth / 2), x = i * half, w = i ? innerWidth - x : half;
+      r.setViewport(x, 0, w, innerHeight); r.setScissor(x, 0, w, innerHeight); r.setScissorTest(true); pipeline.render(dt);
+    });
+    r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight);
+  }
+
   update(dt) {
-    const h = this.hoops, cam = this.camera; h.play(dt); h.view(cam, dt); h.update(dt);
+    const h = this.hoops; h.play(dt); const views = this.views, cam = views[0].camera; views.forEach((v, i) => h.view(v.camera, dt, i)); h.update(dt);
     // soft shadows under everybody
     const y = h.floor;
     for (const w in h.cast) { const o = h.cast[w], p = o.position; if (o.visible) this.shade.add(o, p, ...(o.userData.limbs ? [0.23, 0.9] : [0.34, 1.3]), Math.min(p.y + 0.02, y)); }
-    this.shade.update(dt, this.pipeline.repair.uniforms);
+    this.shade.update(dt, views.map((v) => ({ camera: v.camera, uniforms: v.pipeline.repair.uniforms })));
     // heard from where the player is, a little drawn towards the camera so left and right match the picture
     const at = h.listener(); this.ear.copy(cam.position).sub(at).clampLength(0, 4).add(at); this.ear.lerpVectors(at, this.ear, 0.3).setY(this.ear.y + 0.5);
     audio.listen(this.ear, cam.getWorldDirection(this.ahead));

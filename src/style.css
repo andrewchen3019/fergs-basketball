@@ -123,6 +123,12 @@ kbd {
 #hoops .tape { display: none; position: absolute; top: 14px; left: 50%; transform: translateX(-50%); align-items: center; gap: 10px; padding: 9px 20px; border-radius: 14px; background: #b3161f; border: 2px solid #fff; font-size: 22px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
 #hoops .tape i { width: 13px; height: 13px; border-radius: 50%; background: #fff; animation: hoops-rec 1s steps(2, jump-none) infinite; } @keyframes hoops-rec { to { opacity: 0.15; } }
 #hoops .tape small { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* through a player's eyes (eyes.js) */
+#hoops .dot { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55); display: none; } #hoops .dot.on { display: block; }
+#hoops .ball { position: absolute; top: 46%; right: 18px; padding: 8px 16px; border-radius: 20px; background: #c4622a; color: #fff; font-weight: 800; display: none; } #hoops .ball.on { display: block; } #hoops .ball::after { content: ' \203A'; } #hoops .ball.left { right: auto; left: 18px; } #hoops .ball.left::before { content: '\2039 '; } #hoops .ball.left::after { content: none; }
+#hoops .grab { position: absolute; bottom: 118px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 20px; background: rgba(8, 24, 80, 0.86); font-weight: 700; white-space: nowrap; display: none; } #hoops .grab.on { display: block; }
+#hoops.split::before { content: ''; position: absolute; inset: 0 auto 0 50%; width: 4px; margin-left: -2px; background: #050a1c; } #hoops.split.taping::before { display: none; }
+#hoops.split .meter { left: 25%; width: min(300px, 40vw); } #hoops.split .meter.right { left: 75%; }
 #hoops.taping > * { visibility: hidden !important; } #hoops.taping .tape { display: flex; visibility: visible !important; }
 body.touch #hoops .tape { top: var(--t); padding: 5px 14px; font-size: 17px; }
 #overlay .levels { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #overlay .levels button { font: inherit; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; padding: 7px 18px; border-radius: 20px; border: 2px solid rgba(255, 255, 255, 0.5); background: none; }

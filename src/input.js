@@ -10,6 +10,7 @@ export const input = {
   clicks: [], // {x, y} in normalized device coords
   mouse: null, // where the pointer is, in the same way; null before it has moved
   pointerLocked: false,
+  grabs: () => false, // would a click lock the mouse now? Then it is not meant for the court (main.js)
   stick: { x: 0, y: 0 }, // the thumb stick (touch.js): right and up are 1
 
   down(code) { return this.keys.has(code); },
@@ -38,7 +39,7 @@ export function initInput(canvas) {
 
   canvas.addEventListener('mousedown', (e) => {
     input.dragging = true;
-    if (e.button === 0) { input.firing = input.pointerLocked; input.clicks.push({ x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 }); } // the press that locks the mouse isn't a shot
+    if (e.button === 0) { input.firing = input.pointerLocked; if (input.pointerLocked) input.clicks.push({ x: 0, y: 0 }); /* where he looks */ else if (!input.grabs()) input.clicks.push({ x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 }); } // the press that locks the mouse isn't a shot
   });
   window.addEventListener('mouseup', () => {
     input.dragging = false;

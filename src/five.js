@@ -171,7 +171,7 @@ export class Five extends Versus {
     this.frame(this.has ? teamOf(this.has) : this.shot ? teamOf(this.shot.who) : this.side);
     if (this.has) this.carry(dt); else if (this.shot) { this.fly(dt); if (this.phase === 'play' && !this.has) this.loose(); }
   }
-  local(i) { return this.side === 'D' ? { ...i, u: -i.u, v: -i.v, pass: i.pass && { to: i.pass.to, u: LONG - i.pass.u, v: -i.pass.v } } : i; }
+  local(i) { return this.side === 'D' ? { ...i, u: -i.u, v: -i.v, look: i.look == null ? null : i.look + Math.PI, pass: i.pass && { to: i.pass.to, u: LONG - i.pass.u, v: -i.pass.v } } : i; }
   press(p, i, dt) { if (i.held !== undefined) p.held = i.held; else if (i.shoot) p.held = p.pressed ? p.held + dt : 0; p.pressed = i.shoot; if (!i.shoot) p.armed = true; }
   // after a basket or a dead ball
   restart(dt) {

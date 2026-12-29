@@ -24,9 +24,9 @@ const PADS = {
 };
 // what the menu says about the controls
 export const HELP = {
-  five: [['Stick', 'Move'], ['Tap', 'Tap a teammate, or a place on the court, to pass there. Without the ball: ask for it'], ['Pass', 'Pass the way the stick points'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
+  five: [['Stick', 'Move; up is the way you look'], ['Drag', 'Drag on the right to look around. Let go, and you turn to the basket or the ball by yourself'], ['Tap', 'Tap a teammate, or a place on the court, to pass there. Without the ball: ask for it'], ['Pass', 'Pass the way the stick points, or to whoever is best off'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until out of breath']],
-  hoops: [['Stick', 'Move'], ['Shoot', 'Hold, and let go in the green. Tap for a pump fake. Close to the basket: dunk or layup. Without the ball: jump to block'],
+  hoops: [['Stick', 'Move; up is the way you look'], ['Drag', 'Drag on the right to look around. Let go, and you turn to the basket or the ball by yourself'], ['Shoot', 'Hold, and let go in the green. Tap for a pump fake. Close to the basket: dunk or layup. Without the ball: jump to block'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until the bar under the score is empty'], ['Post up', 'Turn your back and push the other one to the basket. Then Shoot for a hook or a dunk, Move to roll off him'], ['Replay', 'See the last big play again']],
 };
 

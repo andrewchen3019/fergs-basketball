@@ -78,7 +78,7 @@ export class Versus extends Match {
     p.sprint = !!inp.sprint && !post && !charge && !p.winded && len > 0.3 && p.y === 0 && p.stun <= 0; const dash = p.sprint ? DASH : 1;
     p.breath = clamp(p.breath + (p.sprint ? -dt / TIRE : dt / REST), 0, 1); if (!p.breath) p.winded = true; else if (p.breath > 0.3) p.winded = false;
     this.body(p, dt, wu, wv, post ? (push ? this.level.push : 2.9) : charge ? (this.style === 'floater' ? 2.6 : 1.3) : (mine ? 4.9 : 5.1) * dash * this.trait(who, 'speed'));
-    this.turn(p, charge ? Math.atan2(-p.v, -p.u) : post ? Math.atan2(p.v, p.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-p.v, -p.u) : Math.atan2(o.v - p.v, o.u - p.u), dt);
+    this.turn(p, charge ? Math.atan2(-p.v, -p.u) : inp.look != null ? inp.look : post ? Math.atan2(p.v, p.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-p.v, -p.u) : Math.atan2(o.v - p.v, o.u - p.u), dt);
     if (mine) this.attack(who, dt, inp, { r, in_, wu, wv, len }); else this.defend(who, inp);
   }
 

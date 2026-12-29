@@ -100,3 +100,13 @@ test("a guest's click arrives with the buttons, exactly once, though it lasts a 
   for (let i = 0; i < 120; i++) { out.send(dt, { ...STILL, pass: i === 30 || i === 70 ? { to: i === 30 ? 'D3' : null, u: 4, v: i / 10 } : null }); if (i % 3 === 0) while (up.length) far.push(up.shift()); const b = far.take(dt); if (b.pass) got.push(b.pass); }
   assert.deepEqual(got, [{ to: 'D3', u: 4, v: 3 }, { to: null, u: 4, v: 7 }]);
 });
+
+for (const w of ['F1', 'D2']) test(`${w}: his body follows the way he looks, at the host and in his own prediction, at whichever basket`, () => {
+  const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.05;
+  for (const look of [0.4, -2.8]) for (const has of [w, 'F3']) {
+    const host = new Five(seeded(8), { people: ['F', w] }), up = [], out = new Buttons({ send: (m) => up.push(JSON.parse(JSON.stringify(m))) }), far = new Remote(); free(host, has, { u: 12, v: 0 }); host[w].stun = 0;
+    const ghost = new FiveGhost(unpack(pack(host.state())), w); assert.equal(host.side, 'F');
+    for (let i = 0; i < 45; i++) { const inp = { ...STILL, v: 1, look }; out.send(dt, inp); while (up.length) far.push(up.shift()); host.update(dt, { F: STILL, [w]: far.take(dt) }); ghost.step(dt, { ...inp, held: 0 }); }
+    assert.ok(near(ghost[w].face, look), `${ghost[w].face} ${look}`); if (!host[w].slam) assert.ok(near(host[w].face, look), `${host[w].face} ${look}`);
+  }
+});
