@@ -8,6 +8,7 @@ export const input = {
   firing: false, // left button held while the mouse is locked
   wheel: 0,
   clicks: [], // {x, y} in normalized device coords
+  mouse: null, // where the pointer is, in the same way; null before it has moved
   pointerLocked: false,
   stick: { x: 0, y: 0 }, // the thumb stick (touch.js): right and up are 1
 
@@ -35,24 +36,16 @@ export function initInput(canvas) {
   window.addEventListener('keyup', (e) => input.keys.delete(e.code));
   window.addEventListener('blur', () => input.keys.clear());
 
-  let downAt = null;
   canvas.addEventListener('mousedown', (e) => {
     input.dragging = true;
-    if (e.button === 0) input.firing = input.pointerLocked; // the press that locks the mouse isn't a shot
-    downAt = { x: e.clientX, y: e.clientY };
+    if (e.button === 0) { input.firing = input.pointerLocked; input.clicks.push({ x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 }); } // the press that locks the mouse isn't a shot
   });
-  window.addEventListener('mouseup', (e) => {
+  window.addEventListener('mouseup', () => {
     input.dragging = false;
     input.firing = false;
-    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6 && e.target === canvas) {
-      input.clicks.push({
-        x: (e.clientX / window.innerWidth) * 2 - 1,
-        y: -(e.clientY / window.innerHeight) * 2 + 1,
-      });
-    }
-    downAt = null;
   });
   window.addEventListener('mousemove', (e) => {
+    input.mouse = e.target === canvas ? { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 } : null;
     if (input.pointerLocked || input.dragging) {
       input.mouseDX += e.movementX;
       input.mouseDY += e.movementY;

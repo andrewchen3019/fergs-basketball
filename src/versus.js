@@ -1,7 +1,7 @@
 // The one-on-one with a player on either side. Fergs and Duke Bear can both do everything here, and neither is better at
 // anything: the numbers are those of a 'normal' Duke Bear (match.js). What happens after the ball has left a hand, the
 // dunks and the rebounds are the same as in the game against the computer.
-import { Match, other, WIN, CLOCK, JUMP, DASH, TIRE, REST, MOVES, IDEAL, BALL_R } from './match.js';
+import { Match, other, WIN, CLOCK, JUMP, DASH, TIRE, REST, MOVES, IDEAL, BALL_R, ARC } from './match.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const BOTH = ['F', 'D'];
@@ -33,7 +33,7 @@ export class Versus extends Match {
   }
   window() {
     const d = this.dist(this[this.has || 'F']), deep = Math.max(0, d - 7.7), fade = this.style === 'fade' ? 0.8 - 0.4 * clamp((d - 5) / 3, 0, 1) : 1;
-    return Math.max(0.012, clamp(0.13 - 0.0065 * d, 0.055, 0.115) * Math.max(0.12, 1 - 0.38 * deep) * (1 - 0.48 * this.contest()) * fade * this.level.green);
+    return Math.max(0.012, clamp(0.13 - 0.0065 * d, 0.055, 0.115) * Math.max(0.12, 1 - 0.38 * deep) * (1 - 0.48 * this.contest()) * fade * this.level.green * this.trait(this.has || 'F', d < 2.6 ? 'inside' : d > ARC ? 'three' : 'mid'));
   }
   leaning(who) {
     const p = this[who], o = this[this.foe(who)], r = this.dist(p) || 1, a = this.apart();
@@ -77,7 +77,7 @@ export class Versus extends Match {
     p.post = mine && (post || (!!charge && p.post)); const push = post && this.leaning(who);
     p.sprint = !!inp.sprint && !post && !charge && !p.winded && len > 0.3 && p.y === 0 && p.stun <= 0; const dash = p.sprint ? DASH : 1;
     p.breath = clamp(p.breath + (p.sprint ? -dt / TIRE : dt / REST), 0, 1); if (!p.breath) p.winded = true; else if (p.breath > 0.3) p.winded = false;
-    this.body(p, dt, wu, wv, post ? (push ? this.level.push : 2.9) : charge ? (this.style === 'floater' ? 2.6 : 1.3) : (mine ? 4.9 : 5.1) * dash);
+    this.body(p, dt, wu, wv, post ? (push ? this.level.push : 2.9) : charge ? (this.style === 'floater' ? 2.6 : 1.3) : (mine ? 4.9 : 5.1) * dash * this.trait(who, 'speed'));
     this.turn(p, charge ? Math.atan2(-p.v, -p.u) : post ? Math.atan2(p.v, p.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-p.v, -p.u) : Math.atan2(o.v - p.v, o.u - p.u), dt);
     if (mine) this.attack(who, dt, inp, { r, in_, wu, wv, len }); else this.defend(who, inp);
   }
@@ -111,7 +111,7 @@ export class Versus extends Match {
     if (inp.shoot && p.armed && p.y === 0 && p.stun <= 0) { p.vy = JUMP; p.y = 0.01; p.armed = false; this.say('jump', who); }
     if (inp.steal && this.has && this.has === this.foe(who) && p.stealT <= 0 && p.stun <= 0 && !o.slam) {
       p.stealT = 0.85; this.say('reach', who);
-      if (this.apart() < 1.35 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1)) this.rob(who); else p.stun = 0.35;
+      if (this.apart() < 1.35 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1) * this.trait(who, 'steal') / this.trait(this.has, 'handle')) this.rob(who); else p.stun = 0.35;
     }
   }
 
@@ -122,7 +122,7 @@ export class Versus extends Match {
     const name = roll ? 'spin' : len <= 0.1 ? 'behind' : ahead < -0.6 ? 'back' : ahead > 0.75 ? 'spin' : 'cross', side = Math.abs(across) > 0.3 ? Math.sign(across) : p.hand, [secs, speed, floor] = MOVES[name];
     const past = roll && Math.abs(across) > 0.3 ? side : name === 'spin' ? Math.sign(-((o.v - p.v) * iu - (o.u - p.u) * iv)) || side : side, f = { cross: 0.45, behind: 0.15, spin: 0.8, back: -1 }[name], q = name === 'back' ? 0 : Math.sqrt(1 - f * f) * past;
     p.move = { name, t: 0, secs, u: (iu * f - iv * q) * speed, v: (iv * f + iu * q) * speed, side: past, from: p.hand }; if (name !== 'back') p.hand = -p.hand; this.moveT = secs + 0.4; this.say('move', name, who);
-    if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * p.fresh) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3);
+    if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * p.fresh * this.trait(who, 'handle')) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3);
     p.fresh *= 0.6;
   }
   trick(who, dt) {

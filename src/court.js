@@ -38,7 +38,7 @@ export class Court {
     const h = this.hoops, cam = this.camera; h.play(dt); h.view(cam, dt); h.update(dt);
     // soft shadows under everybody
     const y = h.floor;
-    for (const w in h.cast) { const o = h.cast[w], p = o.position; if (o.visible) this.shade.add(o, p, ...(w[0] === 'F' ? [0.23, 0.9] : [0.36, 1.3]), Math.min(p.y + 0.02, y)); }
+    for (const w in h.cast) { const o = h.cast[w], p = o.position; if (o.visible) this.shade.add(o, p, ...(o.userData.limbs ? [0.23, 0.9] : [0.34, 1.3]), Math.min(p.y + 0.02, y)); }
     this.shade.update(dt, this.pipeline.repair.uniforms);
     // heard from where the player is, a little drawn towards the camera so left and right match the picture
     const at = h.listener(); this.ear.copy(cam.position).sub(at).clampLength(0, 4).add(at); this.ear.lerpVectors(at, this.ear, 0.3).setY(this.ear.y + 0.5);

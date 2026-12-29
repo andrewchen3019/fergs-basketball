@@ -8,6 +8,8 @@ import { ui } from './ui.js';
 import { audio } from './audio.js';
 import { Court } from './court.js';
 import { Link } from './net.js';
+import { loadSquad } from './players.js';
+import { choose } from './picker.js';
 import { quality, AutoQuality } from './render.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -21,30 +23,34 @@ initInput(renderer.domElement);
 initTouch(renderer.domElement);
 
 const params = new URLSearchParams(location.search);
-let court = null, link = null;
-let five = false, pal = false; try { five = localStorage.getItem('fergs-five') === '1'; pal = localStorage.getItem('fergs-pal') === '1'; } catch { /* one on one */ }
+let court = null, link = null, picker = null;
+let five = false; try { five = localStorage.getItem('fergs-five') === '1'; } catch { /* one on one */ }
 // one on one or five on five, for whichever button is pressed next
-function mode(on, together = pal) {
-  five = on; pal = together; try { localStorage.setItem('fergs-five', on ? '1' : '0'); localStorage.setItem('fergs-pal', pal ? '1' : '0'); } catch { /* not kept */ }
+function mode(on) {
+  five = on; if (on) loadSquad().catch(() => {}); try { localStorage.setItem('fergs-five', on ? '1' : '0'); } catch { /* not kept */ }
   for (const b of document.querySelectorAll('#home-mode button')) { const is = !!b.dataset.five === on; b.setAttribute('aria-checked', is); b.onclick = () => mode(!!b.dataset.five); }
-  document.getElementById('home-pal').classList.toggle('hidden', !on); // five on five: against each other, or on one team
-  for (const b of document.querySelectorAll('#home-pal button')) { b.setAttribute('aria-checked', !!b.dataset.pal === pal); b.onclick = () => mode(five, !!b.dataset.pal); }
 }
 
 // ------------------------------------------------------------------ the screens before a game
 function home() {
   if (document.pointerLockElement) document.exitPointerLock();
-  link?.close(); link = null;
+  link?.close(); link = picker = null;
   ui.hideOverlay(); ui.showHUD(false);
-  ui.home({ duel: () => begin('duel'), online: () => online(), solo: () => begin('solo') });
+  ui.home({ duel: () => pick('duel'), online: () => online(), solo: () => pick('solo') });
   mode(five); audio.startMusic('home');
   document.getElementById('home-duel').classList.toggle('hidden', touch.on); // it takes a keyboard
 }
-function begin(kind, how = { five, pal }) {
+// five on five: first everybody chooses who to be
+function pick(kind, on = five) {
+  if (!on) { begin(kind, false); return; }
+  audio.unlock(); court.hoops.caller.wake(); ui.home(null); const online = kind === 'host' || kind === 'guest', to = link;
+  picker = choose({ kind: online ? 'online' : kind, me: kind === 'guest' ? 1 : 0, send: (m) => to?.send(m), ready: loadSquad(), done: (picks) => { picker = null; begin(kind, true, picks); }, back: home });
+}
+function begin(kind, on, picks) {
   audio.unlock(); court.hoops.caller.wake(); if (phone) fillScreen();
   ui.home(null); ui.hideOverlay(); ui.showHUD(true);
   court.startSound(); audio.startMusic('play');
-  court.hoops.start(kind, link, how.five, how.pal);
+  court.hoops.start(kind, link, on, picks);
 }
 function online() {
   ui.home(null);
@@ -65,13 +71,13 @@ function connect(code = null) {
       // `localhost` means another computer to everybody else
       const local = /^(localhost|127\.|\[::1\])/.test(url.hostname); if (local && lan) url.hostname = lan;
       const note = !local ? '' : lan ? '<p>The other player has to be on the same network as you.</p>' : '<p><b>Only this computer can reach the game now.</b> To play with another one, stop the game and start it with: npm run dev -- --host</p>';
-      ui.overlay('Your room', `<p><b>${!five ? '1 on 1' : pal ? '5 on 5, same team' : '5 on 5'}.</b> Send this link, or the code, to the other player. You play Fergs, they play ${five && pal ? 'Hopper, on your team' : 'Duke Bear'}.</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
+      ui.overlay('Your room', `<p><b>${five ? '5 on 5' : '1 on 1'}.</b> Send this link, or the code, to the other player. ${five ? 'Then you both choose your player, on the same team or against each other.' : 'You play Fergs, they play Duke Bear.'}</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
         { label: 'Copy link', first: true, onClick: () => navigator.clipboard?.writeText(url.href).then(() => ui.toast('Copied', 1200), () => prompt('The link:', url.href)) ?? prompt('The link:', url.href) }, ...back]);
     },
-    start: (how) => begin(code ? 'guest' : 'host', how),
-    message: (m) => court.hoops.message(m),
-    lost(text) { link = null; court.hoops.stop(); ui.home(null); ui.overlay('Play online', `<p>${text}</p>`, [{ label: 'Try again', onClick: online }, { label: 'Home', secondary: true, onClick: home }]); },
-  }, { five, pal: five && pal });
+    start: (how) => pick(code ? 'guest' : 'host', how.five),
+    message: (m) => { if (m.t === 'pick' || m.t === 'go') picker?.hear(m); else court.hoops.message(m); },
+    lost(text) { link = picker = null; court.hoops.stop(); ui.home(null); ui.overlay('Play online', `<p>${text}</p>`, [{ label: 'Try again', onClick: online }, { label: 'Home', secondary: true, onClick: home }]); },
+  }, { five });
   link.connect(code);
 }
 
@@ -116,14 +122,14 @@ async function boot() {
   const room = params.get('room'); // a link to a room: one tap, which also lets the browser play sound
   if (room && /^[a-z]{4}$/i.test(room)) {
     history.replaceState(null, '', location.pathname); ui.home(null);
-    ui.overlay('Play online', '<p>You are invited to a game with Fergs.</p>', [{ label: 'Join', onClick: () => connect(room) }, { label: 'Home', secondary: true, onClick: home }]);
+    ui.overlay('Play online', '<p>You are invited to a game of basketball.</p>', [{ label: 'Join', onClick: () => connect(room) }, { label: 'Home', secondary: true, onClick: home }]);
   }
   frame();
 }
 
-// The mouse can shoot too, once it is locked (only from a real click; may be refused)
+// One on one the mouse can shoot too, once it is locked (only from a real click; may be refused)
 renderer.domElement.addEventListener('click', () => {
-  const h = court?.hoops; if (touch.on || !h?.kind || h.kind === 'duel' || ui.overlayOpen || document.pointerLockElement) return;
+  const h = court?.hoops; if (touch.on || !h?.kind || h.kind === 'duel' || h.five || ui.overlayOpen || document.pointerLockElement) return;
   try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* the keys still work */ }
 });
 window.addEventListener('resize', () => {

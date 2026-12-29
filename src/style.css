@@ -211,3 +211,40 @@ body.touch #hoops .meter { top: 112px; }
 #call.on { opacity: 1; transform: none; }
 body.touch #call { right: auto; left: 50%; font-size: 12px; padding: 3px 10px; bottom: 4px; max-width: 36vw; transform: translate(-50%, 8px); }
 body.touch #call.on { transform: translateX(-50%); }
+
+/* ---------------------------------------------------------------- choosing a player for five on five (picker.js) */
+#overlay.picker #overlay-card, body.touch #overlay.menu.picker #overlay-card { width: min(980px, 96vw); }
+#overlay.picker #overlay-body { display: grid; grid-template: "teams sheet" 1fr "teams with" auto / minmax(0, 1fr) 280px; gap: 4px 22px; text-align: left; }
+.picker .teams { grid-area: teams; display: grid; gap: 10px; min-width: 0; }
+.picker .team h3 { margin: 0 0 5px; font-size: 16px; line-height: 1.2; color: #fff; }
+.picker .team > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.picker .team.F { --c1: #2f9e55; --c2: #0c4d28; } .picker .team.D { --c1: #3f6fe0; --c2: #10286f; }
+.picker .card { position: relative; display: block; min-width: 0; margin: 0; padding: 0 2px 7px; font: inherit; line-height: 1.2; text-align: center; color: #fff; cursor: pointer; border: 3px solid transparent; border-radius: 12px; background: linear-gradient(180deg, var(--c1), var(--c2)); }
+.picker .card img { display: block; width: 100%; height: clamp(84px, 19vh, 150px); object-fit: contain; object-position: bottom; pointer-events: none; }
+.picker .card small { display: block; font-size: 12px; } .picker .card > span { display: block; font-size: 14px; font-weight: 800; }
+.picker .card:hover { filter: brightness(1.12); } .picker .card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.picker .card[aria-pressed="true"] { border-color: #ffd76a; }
+.picker .card.taken { cursor: default; } .picker .card.taken img { opacity: 0.45; }
+.picker .marks { position: absolute; z-index: 1; top: 4px; left: 4px; display: flex; gap: 4px; font-style: normal; }
+.picker .marks b { padding: 2px 8px; font-size: 12px; border-radius: 9px; color: #231a00; background: #ffd76a; } .picker .marks .p2 { color: #fff; background: #b3261e; }
+.picker .sheet { grid-area: sheet; min-width: 0; } .picker .sheet h2 { margin: 0; font-size: 22px; line-height: 1.2; color: #ffd76a; } .picker .sheet h2 small { display: block; margin-top: 3px; font-size: 14px; color: #e6ecff; }
+#overlay.picker .sheet p { margin: 8px 0 12px; line-height: 1.4; min-height: 4.2em; }
+.picker .bars label { display: grid; grid-template-columns: 92px minmax(0, 1fr) 26px; align-items: center; gap: 9px; font-size: 14px; line-height: 1.75; }
+.picker .bars i { height: 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.16); overflow: hidden; } .picker .bars u { display: block; height: 100%; border-radius: 5px; background: #8fb0ff; transition: width 0.2s; } .picker .bars u.hi { background: #5fd38a; } .picker .bars u.lo { background: #f0776c; }
+.picker .bars b { text-align: right; font-variant-numeric: tabular-nums; }
+#overlay.picker .with { grid-area: with; margin: 0; min-height: 1.5em; font-weight: 700; color: #ffd76a; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #overlay.picker #overlay-title { display: none; } #overlay.picker #overlay-body { grid-template-columns: minmax(0, 1fr) 236px; gap: 2px 16px; }
+  #overlay.picker .with:empty { display: none; } .picker .teams { gap: 5px; align-content: start; } .picker .team h3 { font-size: 13px; margin-bottom: 2px; } .picker .card { padding-bottom: 3px; border-width: 2px; } .picker .card img { height: clamp(46px, 17vh, 84px); } .picker .card small { font-size: 11px; } .picker .card > span { font-size: 12px; letter-spacing: -0.02em; white-space: nowrap; }
+  body:has(#overlay.picker) #player { display: none; } body.touch #overlay.picker #overlay-buttons { margin-top: 6px; } body.touch #overlay.picker #overlay-buttons button { padding: 6px 20px; }
+  .picker .sheet h2 { font-size: 17px; } .picker .sheet h2 small { font-size: 12px; } #overlay.picker .sheet p { margin: 3px 0 4px; font-size: 13px; line-height: 1.25; min-height: 2.5em; } .picker .bars label { font-size: 12px; line-height: 1.38; }
+}
+@media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) {
+  #overlay.picker #overlay-body { grid-template-columns: minmax(0, 1fr) 210px; } .picker .card > span { font-size: 11px; white-space: normal; } #overlay.picker .with { font-size: 12px; line-height: 1.25; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body:has(#overlay.picker) #player { display: none; } body.touch #overlay.menu.picker #overlay-card { padding: 14px 10px; }
+  #overlay.picker #overlay-body { grid-template: "teams" auto "with" auto "sheet" auto / minmax(0, 1fr); gap: 10px; }
+  .picker .team > div { gap: 5px; } .picker .card img { height: 78px; } .picker .card small { font-size: 11px; } .picker .card > span { font-size: 11px; letter-spacing: -0.03em; }
+  .picker .marks b { padding: 1px 5px; font-size: 11px; } #overlay.picker .sheet p { min-height: 0; }
+}

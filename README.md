@@ -12,11 +12,20 @@ Choose **1 on 1** or **5 on 5** above the buttons; online, the player who opens 
 One on one: first to 11. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.
 
-Five on five: full court, first to 21, 24 seconds to shoot. Fergs has four frogs and Duke Bear four bears, all played by the
-computer. Pass the way you are steering, and ask for the ball when you don't have it. Long passes hang in the air, often
-miss, and are easy to pick off. With two players, choose **Against each other** (Fergs against Duke Bear) or **Same team**:
-the second player is Hopper, beside Fergs, against five bears.
-Fergs' team scores in the basket on the right. Solo or on the same team, choose how good the bears are.
+Five on five: full court, first to 21, 24 seconds to shoot. Everybody first chooses who to be; the computer plays the rest.
+
+| | Team Green | Team Duke |
+| --- | --- | --- |
+| Point guard: fast, passes and steals | #3 Mini Fergs | #2 Lion |
+| Shooting guard: hits threes | #12 Target Bear | #14 Duke Bear |
+| Small forward: a bit of everything | #24 Cinnamon Bear | #21 Scarf Bear |
+| Power forward: strong inside, rebounds | #34 Hoppy | #1 Zion Bear |
+| Center: slow, but blocks, rebounds and is hard to move | #52 Poonda | #33 Bunny |
+
+The choosing screen shows how good each of them is at ten things. Two players on the same team play together, on different
+teams against each other. Click a teammate, or a place on the court, to pass there; on a phone, tap. Long passes hang in the
+air, often miss, and are easy to pick off. Team Green scores in the basket on the right. Solo or on the same team, choose how
+good the others are.
 
 A commentator calls the game with your browser's own speaking voice (how good it sounds depends on the browser and the
 computer) and in captions. The fans murmur, cheer, gasp and chant along with it.
@@ -55,10 +64,13 @@ play works.
 | | Fergs | Duke Bear | Solo and online |
 | --- | --- | --- | --- |
 | Move | W A S D | Arrow keys | W A S D or arrow keys |
-| Shoot, or jump on defence | Space | Enter | Space or mouse |
+| Shoot, or jump on defence | Space | Enter | Space; one on one also the mouse |
 | Dribble move, or steal | E | / | E |
-| Post up (hold); in five on five: pass, or ask for the ball | C | . | C |
+| Pass (five on five) | Click | Click | Click |
+| Post up (hold); in five on five: ask for the ball | C | . | C |
 | Sprint | Left Shift | Right Shift | Shift |
+
+With two at one keyboard the mouse passes for whoever has the ball, and in five on five the left half is player 1. C (or .) also passes, the way you are steering.
 
 Hold the shoot button and let go in the green; a quick tap is a pump fake. Close to the basket it is a dunk or a layup.
 For everybody: R instant replay, Q stop, H controls, P N B music, M mute, V commentary, G graphics quality.
@@ -72,6 +84,9 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/match.js` | the rules, the ball, and Duke Bear played by the computer (from the original game) |
 | `src/versus.js` | the same match with a player on either side |
 | `src/five.js` | five on five: passing, the full court, and the eight played by the computer |
+| `src/roster.js` | the two teams: names, numbers, positions, heights and ratings, and how much a rating changes |
+| `src/picker.js` | choosing a player; its pictures come from `tools/portraits.html` |
+| `src/players.js`, `src/plush.js` | the ten of five on five in their jerseys, and how plush stands, walks and throws. `tools/export_players.py` makes `public/models/five` from the original models |
 | `src/hoops.js` | what it looks and sounds like, the camera and the controls |
 | `src/net.js`, `server/rooms.js` | online play: the room opener's browser runs the match, the other sends its buttons |
 | `src/direct.js` | the direct line between the two browsers (WebRTC); the server only introduces them, and takes over where it is not possible. Uses Google's public STUN server |

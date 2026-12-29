@@ -24,7 +24,7 @@ const PADS = {
 };
 // what the menu says about the controls
 export const HELP = {
-  five: [['Stick', 'Move'], ['Pass', 'Pass the way the stick points. Without the ball: ask for it'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
+  five: [['Stick', 'Move'], ['Tap', 'Tap a teammate, or a place on the court, to pass there. Without the ball: ask for it'], ['Pass', 'Pass the way the stick points'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until out of breath']],
   hoops: [['Stick', 'Move'], ['Shoot', 'Hold, and let go in the green. Tap for a pump fake. Close to the basket: dunk or layup. Without the ball: jump to block'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until the bar under the score is empty'], ['Post up', 'Turn your back and push the other one to the basket. Then Shoot for a hook or a dunk, Move to roll off him'], ['Replay', 'See the last big play again']],
@@ -107,7 +107,9 @@ export function initTouch(canvas, { onSwitch = () => {} } = {}) {
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || !touch.kind) return;
     const left = e.clientX < innerWidth * 0.45 && ![...held.values()].some((f) => f.stick);
-    held.set(e.pointerId, left ? stick(e) : { move: looker(e), end() {} });
+    const f = left ? stick(e) : { move: looker(e), end() {} }, x = e.clientX, y = e.clientY, t = performance.now(), { move, end } = f; let still = true;
+    // a tap on the court, which passes in five on five
+    held.set(e.pointerId, { ...f, move(n) { if (Math.hypot(n.clientX - x, n.clientY - y) > 9) still = false; move(n); }, end() { end(); if (still && performance.now() - t < 260) input.clicks.push({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }); } });
   });
   window.addEventListener('pointermove', (e) => held.get(e.pointerId)?.move(e));
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => { held.get(e.pointerId)?.end(); held.delete(e.pointerId); });

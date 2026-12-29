@@ -1,5 +1,5 @@
-// The plush characters: Brown Bear and Gogo of the intro, and the residents who wait by the trees. Their bodies are .glb files and their fur is a
-// sample of the hair curves in the original .blend files (tools/export_characters.py). Every strand is
+// The plush characters: Brown Bear and Gogo of the intro, the residents who wait by the trees, and the players of five on five. Their bodies are .glb files and their fur is a
+// sample of the hair curves in the original .blend files (for the players, tools/export_players.py). Every strand is
 // drawn as one instance of a thin ribbon, bent along the strand and turned to face the camera.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -32,12 +32,11 @@ const files = {}, loading = {};
 export function loadPlush(names) {
   const base = `${import.meta.env.BASE_URL}models/`;
   const load = async (name) => {
-    const [gltf, low, fur] = await Promise.all([
+    const [gltf, fur] = await Promise.all([
       new GLTFLoader().loadAsync(`${base}${name}.glb`),
-      new GLTFLoader().loadAsync(`${base}${name}-low.glb`),
       fetch(`${base}${name}.fur`).then((r) => { if (!r.ok) throw new Error(`${name}.fur: ${r.status}`); return r.arrayBuffer(); }),
     ]);
-    files[name] = { scene: gltf.scene, low: low.scene, fur };
+    files[name] = { scene: gltf.scene, fur };
   };
   return Promise.all(names.map((name) => (loading[name] ??= load(name).catch((e) => { delete loading[name]; throw e; }))));
 }
@@ -55,8 +54,8 @@ function coatMaterial(coat) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0 });
   const u = {
     furWidth: { value: coat.width }, // in model units: uFur scales it with the character
-    furDark: { value: new THREE.Color().setRGB(...coat.colours[0]) },
-    furLight: { value: new THREE.Color().setRGB(...coat.colours[1]) },
+    furDark: { value: new THREE.Color().setRGB(...(coat.colours?.[0] ?? [0.64, 0.64, 0.64])) },
+    furLight: { value: new THREE.Color().setRGB(...(coat.colours?.[1] ?? [1.43, 1.43, 1.43])) },
   };
   m.userData.fur = u;
   m.onBeforeCompile = (s) => {
@@ -65,6 +64,7 @@ function coatMaterial(coat) {
       .replace('#include <common>', `#include <common>
         attribute vec3 p0, p1, p2, p3;
         attribute vec4 root; // surface normal, random
+        ${coat.tones ? 'attribute vec4 tone;' : ''}
         uniform float furWidth;
         uniform vec3 furDark, furLight;
         varying vec3 vFur;`)
@@ -77,7 +77,7 @@ function coatMaterial(coat) {
       .replace('#include <begin_vertex>', `
         vec3 transformed = fp;
         float along = fi / ${SEGMENTS}.0;
-        vFur = mix(furDark, furLight, clamp(along * 0.55 + root.w * 0.5 + 0.35, 0.0, 1.0)) * mix(0.42, 1.12, along);`)
+        vFur = mix(furDark, furLight, clamp(along * 0.55 + root.w * 0.5 + 0.35, 0.0, 1.0)) * mix(${coat.tones ? '0.74, 1.05' : '0.42, 1.12'}, along)${coat.tones ? ' * tone.rgb * tone.rgb' : ''};`)
       .replace('#include <project_vertex>', `
         vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
         vec3 side = cross(mvPosition.xyz, (modelViewMatrix * vec4(ft, 0.0)).xyz);
@@ -87,19 +87,20 @@ function coatMaterial(coat) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vFur;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFur;');
   };
-  m.customProgramCacheKey = () => 'plush-fur';
+  m.customProgramCacheKey = () => (coat.tones ? 'plush-fur-tones' : 'plush-fur');
   return m;
 }
 
 // Every coat of a character: [{ part, mesh }]
-function buildCoats(buf, bald = {}, part = 1, tint = null) {
+export function buildCoats(buf, bald = {}) {
   const n = new DataView(buf).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-  const share = { high: 1, medium: 0.7, low: 0.4 }[quality.level] * part; // fewer, wider strands
+  const share = { high: 1, medium: 0.7, low: 0.4 }[quality.level]; // fewer, wider strands
   let at = 4 + n;
   return header.map((c) => {
     let pts = new Int16Array(buf, at, c.count * 12); at += c.count * 24;
     let roots = new Int8Array(buf, at, c.count * 4); at += c.count * 4;
+    const tones = c.tones && new Uint8Array(buf, at, c.count * 4); if (tones) at += c.count * 4; // a colour for every strand
     let count = c.count;
     const hide = bald[c.part];
     if (hide) {
@@ -109,16 +110,15 @@ function buildCoats(buf, bald = {}, part = 1, tint = null) {
       keep.forEach((i, j) => { p.set(pts.subarray(i * 12, i * 12 + 12), j * 12); r.set(roots.subarray(i * 4, i * 4 + 4), j * 4); });
       pts = p; roots = r; count = keep.length;
     }
-    if (part < 1) { count = Math.round(count * share); pts = pts.slice(0, count * 12); roots = roots.slice(0, count * 4); }
     const g = new THREE.InstancedBufferGeometry(), rib = ribbon();
     g.setAttribute('position', rib.position);
     g.setIndex(rib.index);
     const ib = new THREE.InstancedInterleavedBuffer(pts, 12);
     for (let k = 0; k < 4; k++) g.setAttribute(`p${k}`, new THREE.InterleavedBufferAttribute(ib, 3, k * 3, true));
     g.setAttribute('root', new THREE.InstancedBufferAttribute(roots, 4, true));
-    g.instanceCount = part < 1 ? count : Math.round(count * share);
+    if (tones) g.setAttribute('tone', new THREE.InstancedBufferAttribute(tones, 4, true));
+    g.instanceCount = Math.round(count * share);
     const mesh = new THREE.Mesh(g, coatMaterial({ ...c, width: c.width / Math.sqrt(share) }));
-    if (tint) for (const u of ['furDark', 'furLight']) mesh.material.userData.fur[u].value.multiply(tint);
     mesh.position.fromArray(c.centre);
     mesh.scale.setScalar(c.half);
     mesh.frustumCulled = false; // the geometry is only one ribbon
@@ -127,21 +127,16 @@ function buildCoats(buf, bald = {}, part = 1, tint = null) {
   });
 }
 
-// `mate`: one of his team, of fewer triangles and strands, with a fur of another `tint`.
 // `height` in metres without a hat. userData: head, arms [their right, their left] and mouth, to animate.
-export function makePlush(name, height, mate = null) {
-  const cast = CAST[name], { scene, low, fur } = files[name], coats = [], tint = mate && new THREE.Color(mate.tint);
-  const g = new THREE.Group(), model = (mate ? low : scene).clone(true);
-  if (mate) { // the materials of the full model, by name
-    const full = {}, own = {}; scene.traverse((o) => { if (o.isMesh) full[o.material.name] = o.material; });
-    model.traverse((o) => { if (!o.isMesh) return; const n = o.material.name, m = full[n] || o.material; if (/mohair|velour/i.test(n)) { own[n] ??= m.clone(); own[n].color = m.color.clone().multiply(tint); o.material = own[n]; } else o.material = m; });
-  }
+export function makePlush(name, height) {
+  const cast = CAST[name], { scene, fur } = files[name], coats = [];
+  const g = new THREE.Group(), model = scene.clone(true);
   g.add(model);
   const part = (n) => { let f = null; model.traverse((o) => { if (!f && o.userData.name === n) f = o; }); if (!f) throw new Error(`${name} has no ${n}`); return f; };
   model.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   model.updateMatrixWorld(true);
   const s = height / new THREE.Box3().setFromObject(model).max.y;
-  for (const { part: p, mesh } of buildCoats(fur, cast.bald, mate ? 0.42 : 1, tint)) {
+  for (const { part: p, mesh } of buildCoats(fur, cast.bald)) {
     mesh.material.userData.fur.furWidth.value *= s; // widened in view space, so already in metres
     part(p).add(mesh);
     coats.push({ mesh, count: mesh.geometry.instanceCount, width: mesh.material.userData.fur.furWidth.value });
@@ -215,21 +210,21 @@ export function rigStanding(p) {
     const outer = new THREE.Group(), inner = new THREE.Group(), hold = new THREE.Group(), rest = new THREE.Vector3(...dir).normalize();
     outer.position.set(...at); hold.position.set(-at[0], -at[1], -at[2]); inner.quaternion.setFromUnitVectors(rest, UP_Y); outer.quaternion.setFromUnitVectors(UP_Y, rest);
     model.add(outer); outer.add(inner); inner.add(hold); for (const n of names) { const o = find(n); if (o) hold.add(o); }
-    return { outer, rest, dir: rest.clone(), long: 1 };
+    return { outer, rest, dir: rest.clone(), long: 1, len: 1.75, from: UP_Y };
   };
   const side = (n, s) => ({
     arm: joint([s * 0.72, 2.02, 0.05], [s * 1.1, -0.12, 0.6], [`Arm • paw ${n}`, `Gathered sleeve ${n}`, `Cuff roll ${n}`, `Cuff seam ${n}`]),
     leg: joint([s * 0.5, 0.72, 0.1], [s * 1.2, 0.08, 1.5], [`Boot • leg ${n}`, `Boot • plush rim ${n}`, `Sole • biscuit ${n}`]),
   });
   const L = side('L', -1), R = side('R', 1);
-  u.rig = { arms: [L.arm, R.arm], legs: [L.leg, R.leg] };
+  u.raise = RAISE; u.base = 0; u.rig = { arms: [L.arm, R.arm], legs: [L.leg, R.leg] };
 }
 const dirV = new THREE.Vector3();
 export function stand(p, k, step = 0, phase = 0) {
-  const u = p.userData; u.model.position.y += k * RAISE * u.scale;
+  const u = p.userData; u.model.position.y += (k * u.raise - u.base) * u.scale;
   u.rig.legs.forEach((l, i) => {
     const a = Math.sin(phase + i * Math.PI) * 0.6 * step; dirV.set((i ? 1 : -1) * 0.13, -Math.cos(a), Math.sin(a)).normalize();
-    l.dir.copy(l.rest).lerp(dirV, k).normalize(); l.outer.quaternion.setFromUnitVectors(UP_Y, l.dir);
+    l.dir.copy(l.rest).lerp(dirV, k).normalize(); l.outer.quaternion.setFromUnitVectors(l.from, l.dir);
   });
 }
 // arm 1 is on his left. `dir` in his own space (+Z ahead); `ease` 0 to 1: how much of the way it goes in this frame

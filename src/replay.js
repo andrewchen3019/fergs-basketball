@@ -30,7 +30,7 @@ export class Tape {
     while (i > 0 && f[i - 1].t > from && !f[i].cut) i--;
     if (mid !== null) while (j < f.length - 1 && f[j + 1].t < mid + AFTER && !f[j + 1].cut) j++;
     if (j - i < 8) return false;
-    this.i = i; this.end = j; this.first = f[i].t; this.now = f[i].t; this.mid = mid; this.far = k < 0 ? 0 : f[k].ball.u; this.eye = null; this.side = (f[Math.max(k, i)].F.v > 0 ? -1 : 1); this.on = true;
+    this.i = i; this.end = j; this.first = f[i].t; this.now = f[i].t; this.mid = mid; this.far = k < 0 ? 0 : f[k].ball.u; this.eye = null; this.side = ((f[Math.max(k, i)].five ? f[Math.max(k, i)].ball : f[Math.max(k, i)].F).v > 0 ? -1 : 1); this.on = true;
     const g = this.game; g.el.classList.add('taping'); g.ui.skip.textContent = touch.on ? '' : 'Space: skip'; this.note = g.note; g.draw('INSTANT REPLAY'); this.play(0); return true;
   }
   stop() {

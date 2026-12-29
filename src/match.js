@@ -84,7 +84,7 @@ export class Match {
   }
   // a body high enough to reach the glass stays on its own side of it
   offGlass(w) {
-    const p = this[w], [lo, hi] = BOARD[0], r = WIDE[kin(w)]; if (p.y + TALL[kin(w)] < lo[1] || p.y > hi[1] || Math.abs(p.v) > hi[2] + r) return;
+    const p = this[w], [lo, hi] = BOARD[0], r = WIDE[this.kin(w)]; if (p.y + TALL[this.kin(w)] < lo[1] || p.y > hi[1] || Math.abs(p.v) > hi[2] + r) return;
     if (p.u > (lo[0] + hi[0]) / 2) p.u = Math.max(p.u, hi[0] + r); else p.u = Math.min(p.u, lo[0] - r);
   }
   share() { const { F, D } = this; return F.slam ? 0 : D.slam ? 1 : F.post ? 0.1 : F.move ? 0.3 : this.has === 'D' ? this.level.shove : 0.7; }
@@ -100,6 +100,9 @@ export class Match {
       F.u += nu * k * f; F.v += nv * k * f; D.u -= nu * k * (1 - f); D.v -= nv * k * (1 - f);
     }
   }
+  // how he is built: like Fergs ('F') or like Duke Bear ('D'); and what he is better (above 1) or worse at than others: five.js
+  kin(who) { return who; }
+  trait() { return 1; }
   // who is in the way of `who`: with two players always the other one
   foe(who) { return other(who); }
   dist(p) { return Math.hypot(p.u, p.v); }
@@ -123,14 +126,14 @@ export class Match {
   // the ball leaves the hand of `who` for the rim, `off` metres too long and `side` metres too far left
   launch(who, off, side, lift = 0) {
     const p = this[who], b = this.ball, d = this.dist(p) || 1, du = -p.u / d, dv = -p.v / d;
-    if (kin(who) === 'F' || (this.versus && this.style === 'layup')) Object.assign(b, { u: p.u + du * 0.2, v: p.v + dv * 0.2, y: p.y + HAND[kin(who)] }); // Duke Bear's leaves from his hand
+    if (this.kin(who) === 'F' || (this.versus && this.style === 'layup')) Object.assign(b, { u: p.u + du * 0.2, v: p.v + dv * 0.2, y: p.y + HAND[this.kin(who)] }); // Duke Bear's leaves from his hand
     const tu = du * off - dv * side, tv = dv * off + du * side, top = Math.max(RIM_Y, b.y) + 0.85 + 0.13 * d + lift;
     b.vy = Math.sqrt(2 * G * (top - b.y)); const t = b.vy / G + Math.sqrt(2 * (top - RIM_Y) / G);
     b.vu = (tu - b.u) / t; b.vv = (tv - b.v) / t;
     this.shot = { who, points: this.points(who), touched: false, t: 0, style: who === 'F' || this.versus ? this.style : null }; this.has = null; this.charge = 0; this.F.post = false; if (this.versus) p.post = false; this.say('shoot', who);
     // blocked: the other one is up in the air right in front
     const o = this[this.foe(who)], alike = who === 'F' || this.versus;
-    if (this.apart() < (alike ? this.level.long : 1.5) && o.y > 0.22 && this.rnd() < (alike ? (this.style === 'layup' || this.style === 'floater' ? 0.22 : this.style === 'hook' ? 0.16 : this.style === 'fade' ? 0.42 : 0.5) * 2 * this.level.block * (this.dist(p) > 5 ? 0.55 : 1) : this.level.reject)) this.swat(who);
+    if (this.apart() < (alike ? this.level.long : 1.5) && o.y > 0.22 && this.rnd() < (alike ? (this.style === 'layup' || this.style === 'floater' ? 0.22 : this.style === 'hook' ? 0.16 : this.style === 'fade' ? 0.42 : 0.5) * 2 * this.level.block * (this.dist(p) > 5 ? 0.55 : 1) * this.trait(this.foe(who), 'block') : this.level.reject)) this.swat(who);
   }
   swat(who) {
     const p = this[who], d = this.dist(p) || 1, b = this.ball;
@@ -166,17 +169,17 @@ export class Match {
   turn(p, to, dt) { p.face += Math.atan2(Math.sin(to - p.face), Math.cos(to - p.face)) * Math.min(1, dt * 11); }
   // a leap to the rim, with the ball in hand
   soar(who, dt) {
-    const p = this[who], s = p.slam, o = this[this.foe(who)], L = Math.hypot(s.u, s.v) || 1, side = clamp(Math.atan2(s.v, s.u), -STEEP[kin(who)], STEEP[kin(who)]), off = kin(who) === 'D' ? HANG : 0.42, gu = Math.cos(side) * off, gv = Math.sin(side) * off;
-    s.t += dt / (FLIGHT[s.style] + (kin(who) === 'D' ? 0.12 : 0)); const k = Math.min(1, s.t);
+    const p = this[who], s = p.slam, o = this[this.foe(who)], L = Math.hypot(s.u, s.v) || 1, side = clamp(Math.atan2(s.v, s.u), -STEEP[this.kin(who)], STEEP[this.kin(who)]), off = this.kin(who) === 'D' ? HANG : 0.42, gu = Math.cos(side) * off, gv = Math.sin(side) * off;
+    s.t += dt / (FLIGHT[s.style] + (this.kin(who) === 'D' ? 0.12 : 0)); const k = Math.min(1, s.t);
     if (s.style === 'layup') { // past the side of the rim, and the ball laid up softly
       const a = clamp(Math.atan2(s.v, s.u) + s.side * 0.55, -1.3, 1.3), k2 = k * k * (3 - 2 * k); p.u = s.u + (Math.cos(a) * 0.95 - s.u) * k2; p.v = s.v + (Math.sin(a) * 0.95 - s.v) * k2; p.y = 1.05 * Math.sin(k * Math.PI * 0.62); p.face = Math.atan2(-p.v, -p.u);
-      if (k >= 0.8) { p.slam = null; p.vy = 0.4; p.vu *= 0.3; p.vv *= 0.3; const good = this.rnd() < 0.93 - 0.25 * this.contest(); this.carry(); this.launch(who, good ? 0 : 0.3, good ? 0 : (this.rnd() - 0.5) * 0.3); }
+      if (k >= 0.8) { p.slam = null; p.vy = 0.4; p.vu *= 0.3; p.vv *= 0.3; const good = this.rnd() < Math.min(0.97, (0.93 - 0.25 * this.contest()) * this.trait(who, 'inside')); this.carry(); this.launch(who, good ? 0 : 0.3, good ? 0 : (this.rnd() - 0.5) * 0.3); }
       return;
     }
     if (s.style === 'spin360') p.twist = Math.PI * 2 * Math.min(1, k / 0.8);
     const h = s.u < 0.5 ? Math.min(1, k / 0.5) : k; p.u = s.u + (gu - s.u) * h; p.v = s.v + (gv - s.v) * h; /* from behind the glass: under it first, then up */ p.y = 2.05 * Math.sin(k * Math.PI * 0.55); p.face = Math.atan2(-p.v, -p.u);
     if ((who === 'D' || this.versus) && !s.met && s.t > 0.25 && s.t < 0.9 && this.apart() < 1.5 && o.y > 0.2) { // the other one is up there with him
-      s.met = true; if (this.rnd() < this.level.reject * (this.versus && s.post ? 0.55 : 1)) { this.shot = { who, points: 2, touched: true, t: 0 }; Object.assign(this.ball, { u: p.u, v: p.v, y: p.y + 1.1 }); p.slam = null; this.swat(who); return; }
+      s.met = true; if (this.rnd() < this.level.reject * (this.versus && s.post ? 0.55 : 1) * this.trait(this.foe(who), 'block') / this.trait(who, 'inside')) { this.shot = { who, points: 2, touched: true, t: 0 }; Object.assign(this.ball, { u: p.u, v: p.v, y: p.y + 1.1 }); p.slam = null; this.swat(who); return; }
     }
     if (who === 'F' && !this.versus && !s.met && s.t > 0.45) { s.met = true; const up = this.rnd() < 0.84 * this.level.block * (s.post ? 0.55 : 1); if (this.apart() < this.level.long - 0.15 && up) { this.shot = { who, points: 2, touched: true, t: 0 }; Object.assign(this.ball, { u: p.u, v: p.v, y: p.y + 1.1 }); p.slam = null; o.vy = JUMP; o.y = 0.01; this.swat(who); return; } }
     if (s.t >= 1 && who === 'D' && this.rnd() < this.level.fumble) { // off the back of the rim, and away
@@ -345,7 +348,7 @@ export class Match {
   // dribbled, or held high for a shot
   hold() {
     const p = this[this.has], b = this.ball;
-    const kind = kin(this.has); if (kind === 'D' && p.slam) { // one arm: swung up beside his head, then over the rim and down
+    const kind = this.kin(this.has); if (kind === 'D' && p.slam) { // one arm: swung up beside his head, then over the rim and down
       const k = Math.min(1, p.slam.t), a = Math.min(1, k / 0.55), q = clamp((k - 0.5) / 0.38, 0, 1), w = q * q * (3 - 2 * q), f = p.face + p.twist, c = Math.cos(f), s = Math.sin(f), side = -0.36 * p.hand * (1 - w); let out = 0.42 * (1 - a) + 0.02 * a, up = 0.6 + 0.85 * a;
       if (p.slam.style === 'tomahawk') out -= 0.4 * Math.sin(a * Math.PI * 0.75); // cocked behind his head
       else if (p.slam.style === 'windmill') { const g = Math.PI * (0.4 - 1.4 * clamp(k / 0.62, 0, 1)); out = Math.sin(g) * 0.72; up = 0.73 - Math.cos(g) * 0.72; } // all the way round
@@ -409,4 +412,3 @@ export class Match {
   }
 }
 const F_ = (p) => !!p.slam;
-const kin = (who) => who[0]; // in five.js the others of a team are F1, D1 and so on, and are built like the first

@@ -88,7 +88,7 @@ const assets = {};
 
 export async function loadAssets(onProgress) {
   const base = import.meta.env.BASE_URL;
-  const files = { frog: 'models/minifergs.glb', frogLow: 'models/minifergs-low.glb' };
+  const files = { frog: 'models/minifergs.glb' };
   let done = 0;
   await Promise.all(Object.entries(files).map(async ([k, f]) => {
     const gltf = await loader.loadAsync(base + f);
@@ -115,20 +115,19 @@ function normalize(root, targetHeight, { alignAxis = 'y' } = {}) {
 }
 
 // Mini Fergs, height `h`, origin at the feet, facing +Z, wearing a Santa hat.
-// Limbs get pivots so we can make him waddle. `mate`: one of his team, of fewer triangles, { skin, hat }: his colours
-export function makeFergs(h = 1, mate = null) {
-  const root = (mate ? assets.frogLow : assets.frog).clone(true), full = {}; if (mate) assets.frog.traverse((o) => { if (o.isMesh) full[o.material.name] = o.material; });
+// Limbs get pivots so we can make him waddle. `shirt`: what he wears, in the model's own units
+export function makeFergs(h = 1, shirt = null) {
+  const root = assets.frog.clone(true);
   root.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
-      const src = full[o.material.name] || o.material;
+      const src = o.material;
       const m = new THREE.MeshPhysicalMaterial({
         color: src.color, map: src.map, normalMap: src.normalMap, vertexColors: src.vertexColors,
         roughness: Math.max(0.45, src.roughness ?? 0.5), metalness: 0,
         clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: new THREE.Color('#d8ffd0'), sheenRoughness: 0.6,
       });
-      if (mate && /apple/i.test(src.name)) m.color.multiply(new THREE.Color(mate.skin));
       addDetail(m, 0.7, 0.25);
       o.material = m;
     }
@@ -156,12 +155,13 @@ export function makeFergs(h = 1, mate = null) {
     pivot.attach(m);
     limbs[key] = pivot;
   }
+  if (shirt) root.add(shirt);
   // top of head for the hat
   const box = new THREE.Box3().setFromObject(root);
   const wrapper = normalize(root, h);
   const scale = h / (box.max.y - box.min.y);
   // (behind his eyes, which sit right on top)
-  const hat = makeSantaHat(0.3 * h, mate ? { velvet: mate.hat } : {});
+  const hat = makeSantaHat(0.3 * h, {});
   hat.position.set(0.01 * h, h * 0.925, -0.105 * h);
   hat.rotation.set(-0.42, 0, 0.14);
   wrapper.add(hat);

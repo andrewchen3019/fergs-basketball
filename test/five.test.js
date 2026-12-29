@@ -4,6 +4,7 @@ import { Five, FiveGhost, IDS, TEAM, LONG, GOAL, SHOT_CLOCK, teamOf, unpack } fr
 import { Buttons, Remote, Feed, pack } from '../src/net.js';
 import { Predictor } from '../src/predict.js';
 import { Caller } from '../src/caller.js';
+import { ROSTER, RATINGS, mates, trait } from '../src/roster.js';
 
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const STILL = { u: 0, v: 0, shoot: false, steal: false, post: false, sprint: false }, dt = 1 / 60;
@@ -70,8 +71,32 @@ test('over a connection the guest has the same game, sees his own steps at once,
 });
 
 test('the commentator has words for what happens, and lets the big things interrupt the small ones', () => {
-  const lines = [], c = new Caller(); c.caption = (t) => t && lines.push(t); c.on = true; const m = new Five(seeded(2), { people: [] }); c.begin(m); assert.match(lines[0], /Fergs|Hopper/);
+  const lines = [], c = new Caller(); c.caption = (t) => t && lines.push(t); c.on = true; const m = new Five(seeded(2), { people: [] }); c.begin(m); assert.ok(Object.values(ROSTER).some((p) => lines.some((l) => l.includes(p.name))), lines[0]);
   for (let i = 0; i < 60 * 400 && m.phase !== 'over'; i++) { m.update(dt, {}); c.tick(dt, m); for (const e of m.events) c.event(e, m); m.events.length = 0; }
   assert.ok(lines.length > 40, `${lines.length}`); for (const l of lines) assert.doesNotMatch(l, /undefined|null|NaN|\{|\}/, l); assert.ok(lines.some((l) => / to /.test(l)));
   c.hush(); c.speak('Over to Lily.', 0); assert.equal(c.speak('Rebound', 0), false); assert.equal(c.speak('Dunk!', 7), true);
+});
+
+test('the rosters: five a side, one for each position, with numbers of their own and ratings that fit the position', () => {
+  const list = (t) => mates(t).map((w) => `${ROSTER[w].pos} ${ROSTER[w].no} ${ROSTER[w].name}`);
+  assert.deepEqual(list('F'), ['PG 3 Mini Fergs', 'SG 12 Target Bear', 'SF 24 Cinnamon Bear', 'PF 34 Hoppy', 'C 52 Poonda']);
+  assert.deepEqual(list('D'), ['PG 2 Lion', 'SG 14 Duke Bear', 'SF 21 Scarf Bear', 'PF 1 Zion Bear', 'C 33 Bunny']);
+  for (const t of ['F', 'D']) {
+    const best = (k) => mates(t).reduce((a, b) => (ROSTER[b].skills[k] > ROSTER[a].skills[k] ? b : a)); assert.equal(best('speed'), t); assert.equal(best('pass'), t); assert.equal(best('three'), `${t}1`); assert.equal(best('block'), `${t}4`); assert.equal(best('rebound'), `${t}4`);
+    for (const w of mates(t)) for (const k in RATINGS) { const x = trait(w, k); assert.ok(x > 0.4 && x < 2, `${w} ${k} ${x}`); }
+  }
+});
+
+for (const w of ['F1', 'D4']) test(`${w}: a click passes to the teammate, or to the place, once`, () => {
+  const t = teamOf(w), mate = `${t}2`, near = `${t}3`;
+  const go = (pass) => { const m = new Five(seeded(6), { people: [w] }); free(m, w, { u: 12, v: 0 }); Object.assign(m[mate], { u: 9, v: 5 }); Object.assign(m[near], { u: 14, v: -5 }); m.events.length = 0; m.update(dt, { [w]: { ...STILL, pass } }); for (let i = 0; i < 20; i++) m.update(dt, { [w]: STILL }); return m.events.filter((e) => e[0] === 'pass' && e[1] === w); };
+  assert.deepEqual(go({ to: mate, u: 0, v: 0 }), [['pass', w, mate]]);
+  assert.deepEqual(go({ to: null, u: 15, v: -3 }), [['pass', w, near]]); // a place: for whoever is nearest to it
+  for (const bad of [{ to: w, u: NaN, v: 0 }, { to: t === 'F' ? 'D' : 'F', u: 'x', v: 0 }, { to: 'nobody' }]) assert.deepEqual(go(bad), []);
+});
+
+test("a guest's click arrives with the buttons, exactly once, though it lasts a single frame", () => {
+  const up = [], out = new Buttons({ send: (m) => up.push(JSON.parse(JSON.stringify(m))) }), far = new Remote(), got = [];
+  for (let i = 0; i < 120; i++) { out.send(dt, { ...STILL, pass: i === 30 || i === 70 ? { to: i === 30 ? 'D3' : null, u: 4, v: i / 10 } : null }); if (i % 3 === 0) while (up.length) far.push(up.shift()); const b = far.take(dt); if (b.pass) got.push(b.pass); }
+  assert.deepEqual(got, [{ to: 'D3', u: 4, v: 3 }, { to: null, u: 4, v: 7 }]);
 });

@@ -1,7 +1,8 @@
 // The commentator. He sees the same events as the scoreboard, picks what is worth a word, and says it with the voice of
 // the browser (speech synthesis) and in a line at the bottom of the screen.
+import { TEAMS, namesFor } from './roster.js';
+
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-export const NAMES = { F: 'Fergs', F1: 'Hopper', F2: 'Lily', F3: 'Tad', F4: 'Croaker', D: 'Duke Bear', D1: 'Honey', D2: 'Biscuit', D3: 'Grizz', D4: 'Maple' };
 const NUMBER = ['nothing', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three'];
 const num = (n) => NUMBER[n] ?? String(n);
 const KEY = 'fergs-commentary';
@@ -23,8 +24,8 @@ const LINES = {
   loose: ['Loose ball! {a} comes up with it.', '{a} gets to it first!'], astray: ['The pass gets away!', 'Oh, that pass is off the mark!', 'Bad pass!'],
   pass: ['{a} finds {b}.', 'Over to {b}.', '{a} to {b}.', 'Swings it to {b}.'], drive: ['{a}, driving...', '{a} looks to attack.'],
   late: ['Shot clock winding down!', 'They need to get a shot up!'], clock: ['Shot clock violation!', 'They ran out of time!'], out: ['Out of bounds.'],
-  tie: ['We are all tied up at {n}!'], lead: ['{t} take the lead, {s}!'], run: ['{t} are on fire! That is {n} straight points!'], score: ['{s}.', 'It is {s}.'], close: ['One basket could win it for {t}!'],
-  over: ['That is it! {t} win it, {s}! What a game!', 'It is all over! {t} win, {s}!'], quiet: ['You can feel the noise in this building.', 'These fans never sit down.', 'Great defense so far.', 'What an atmosphere here tonight.'],
+  tie: ['We are all tied up at {n}!'], lead: ['{t} takes the lead, {s}!'], run: ['{t} is on fire! That is {n} straight points!'], score: ['{s}.', 'It is {s}.'], close: ['One basket could win it for {t}!'],
+  over: ['That is it! {t} wins it, {s}! What a game!', 'It is all over! {t} wins, {s}!'], quiet: ['You can feel the noise in this building.', 'These fans never sit down.', 'Great defense so far.', 'What an atmosphere here tonight.'],
 };
 const RANK = { over: 9, tip: 8, dunk: 7, three: 7, block: 7, ankles: 7, steal: 6, layup: 5, two: 5, clock: 5, second: 3, astray: 4, loose: 4, late: 3, rebound: 2, long: 3, up: 1, out: 2, pass: 0, drive: 0, quiet: 0 };
 
@@ -56,9 +57,9 @@ export class Caller {
     } catch { /* the caption is there */ }
     return true;
   }
-  team(w, five) { return five ? (w === 'F' ? 'The Frogs' : 'The Bears') : NAMES[w]; }
+  team(w, five) { return five ? TEAMS[w].name : namesFor(false)[w]; }
   tally(s) { const [a, b] = s.F >= s.D ? [s.F, s.D] : [s.D, s.F]; return `${num(a)} to ${num(b)}`; }
-  begin(m) { this.hush(); this.reset(); this.speak(this.line('tip', { a: NAMES[m.has] || 'Fergs' }), RANK.tip); }
+  begin(m) { this.hush(); this.reset(); this.speak(this.line('tip', { a: namesFor(m.five)[m.has] || 'Fergs' }), RANK.tip); }
 
   tick(dt, m) {
     this.now += dt; this.idle += dt; if (this.now > this.until + 0.8) { this.rank = -1; this.caption(''); }
@@ -67,7 +68,7 @@ export class Caller {
   }
   // m: the match as it is right after
   event(e, m) {
-    const [what, a, b, dunk, style] = e, five = !!m.five, s = m.score, say = (kind, o, hot = 0) => this.speak(this.line(kind, o), RANK[kind] ?? 5, hot);
+    const [what, a, b, dunk, style] = e, five = !!m.five, NAMES = namesFor(five), s = m.score, say = (kind, o, hot = 0) => this.speak(this.line(kind, o), RANK[kind] ?? 5, hot);
     if (what === 'score') this.scored(a, b, dunk, style, m);
     else if (what === 'block') say('block', { a: NAMES[a] }, 0.9); else if (what === 'steal') say('steal', { a: NAMES[a] }, 0.6);
     else if (what === 'ankles') say('ankles', { a: NAMES[a] || 'Fergs', b: five ? 'his man' : NAMES[a === 'D' ? 'F' : 'D'] }, 0.9);
@@ -77,16 +78,15 @@ export class Caller {
     else if (what === 'caught') { if (Math.random() < 0.4) say('pass', { a: NAMES[this.passer] || 'Out', b: NAMES[a] }); } else if (what === 'pass') this.passer = a;
     else if (what === 'move') { if (Math.random() < 0.3) say('drive', { a: NAMES[b || 'F'] }); }
     else if (what === 'clock') say('clock', {}, 0.3); else if (what === 'out') say('out');
-    else if (what === 'over') this.speak(this.line('over', { t: this.team(a, five).replace(/^The/, 'the').replace(/^the/, five ? 'The' : 'the'), s: this.tally(s) }).replace(/win\b/, five ? 'win' : 'wins'), RANK.over, 1);
+    else if (what === 'over') this.speak(this.line('over', { t: this.team(a, five), s: this.tally(s) }), RANK.over, 1);
   }
   scored(a, points, dunk, style, m) {
-    const five = !!m.five, t = a[0], o = t === 'F' ? 'D' : 'F', s = m.score, was = { ...s, [t]: s[t] - points }, name = NAMES[a], goal = m.goal ?? 11;
+    const five = !!m.five, t = a[0], o = t === 'F' ? 'D' : 'F', s = m.score, was = { ...s, [t]: s[t] - points }, name = namesFor(five)[a], goal = m.goal ?? 11;
     if (this.straight.t === t) this.straight.n += points; else this.straight = { t, n: points };
     const kind = dunk && ['windmill', 'spin360', 'tomahawk', 'frog'].includes(style) ? style : dunk ? 'dunk' : style === 'layup' ? 'layup' : points === 3 && style !== 'step' ? 'three' : ['fade', 'step', 'hook', 'floater'].includes(style) ? style : 'two';
-    let more = ''; const T = this.team(t, five), one = !five;
+    let more = ''; const T = this.team(t, five);
     if (s[t] >= goal) more = ''; else if (s.F === s.D) more = this.line('tie', { n: num(s.F) }); else if (was[t] <= was[o] && s[t] > s[o] && s.F + s.D > 4) more = this.line('lead', { t: T, s: this.tally(s) });
-    else if (this.straight.n >= 7) { more = this.line('run', { t: T, n: num(this.straight.n) }); this.straight.n = 0; } else if (!this.closed && s[t] >= goal - 2) { this.closed = true; more = this.line('close', { t: T.replace('The', 'the') }); } else if (Math.random() < 0.4) more = this.line('score', { s: `${this.tally(s)}, ${s[t] >= s[o] ? T : this.team(o, five)}` });
-    if (one) more = more.replace(' take ', ' takes ').replace(' are on', ' is on');
+    else if (this.straight.n >= 7) { more = this.line('run', { t: T, n: num(this.straight.n) }); this.straight.n = 0; } else if (!this.closed && s[t] >= goal - 2) { this.closed = true; more = this.line('close', { t: T }); } else if (Math.random() < 0.4) more = this.line('score', { s: `${this.tally(s)}, ${s[t] >= s[o] ? T : this.team(o, five)}` });
     this.speak(`${this.line(kind, { a: name })} ${more}`.trim(), dunk || points === 3 ? 7 : 6, dunk ? 1 : points === 3 ? 0.8 : 0.4);
   }
 }
