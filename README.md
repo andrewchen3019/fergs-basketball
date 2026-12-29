@@ -25,7 +25,9 @@ Five on five: full court, first to 21, 24 seconds to shoot. Everybody first choo
 | Center: slow, but blocks, rebounds and is hard to move | #52 Poonda | #33 Bunny |
 
 The choosing screen shows how good each of them is at ten things. Two players on the same team play together, on different
-teams against each other. Look at a teammate, or at a place on the court, and click to pass there; on a phone, tap them. Long passes hang in the
+teams against each other. Look at a teammate, or at a place on the court, and click to pass there; on a phone, tap them. After a basket or
+when the ball goes out, the other team throws it in from behind the line within five seconds; when that is you, you walk
+there by yourself, and click a teammate. Long passes hang in the
 air, often miss, and are easy to pick off. Solo or on the same team, choose how
 good the others are.
 

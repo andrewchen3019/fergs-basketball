@@ -16,12 +16,12 @@ test('ten bots play whole games: to 21, on the court, with baskets of every kind
     const m = new Five(seeded(g + 1), { first: g % 2 ? 'D' : 'F', people: [] }); let k = 0;
     for (; m.phase !== 'over' && k < 60 * 1500; k++) {
       m.update(dt, {}); assert.equal(m.side, 'F'); assert.ok(m.clock <= SHOT_CLOCK);
-      for (const w of IDS) { const p = m[w]; assert.ok(Number.isFinite(p.u + p.v + p.y + p.face) && p.u > -1.4 && p.u < LONG + 1.4 && Math.abs(p.v) < 7.5, `${w} ${p.u} ${p.v}`); }
+      for (const w of IDS) { const p = m[w]; assert.ok(Number.isFinite(p.u + p.v + p.y + p.face) && (p.out ? p.u > -2.1 && p.u < LONG + 2.1 && Math.abs(p.v) < 8.1 : p.u > -1.4 && p.u < LONG + 1.4 && Math.abs(p.v) < 7.5), `${w} ${p.u} ${p.v}`); }
       for (const e of m.events) { seen[e[0]] = (seen[e[0]] || 0) + 1; if (e[0] === 'score') { seen[`${teamOf(e[1])}${e[2]}`] = 1; assert.ok(Math.abs(m.ball.u - (teamOf(e[1]) === 'F' ? 0 : LONG)) < 0.5, 'in the right basket'); } } m.events.length = 0;
     }
     assert.equal(m.phase, 'over'); assert.ok(m.score[m.winner] >= GOAL); wins[m.winner]++;
   }
-  for (const k of ['pass', 'caught', 'steal', 'block', 'catch', 'move', 'leap', 'gather', 'F2', 'F3', 'D2', 'D3']) assert.ok(seen[k] > 0, k);
+  for (const k of ['pass', 'caught', 'steal', 'block', 'catch', 'move', 'leap', 'gather', 'inbound', 'F2', 'F3', 'D2', 'D3']) assert.ok(seen[k] > 0, k);
   assert.ok(wins.F > 1 && wins.D > 1, JSON.stringify(wins));
 });
 
@@ -121,4 +121,26 @@ test('they look after the ball: few possessions end in a steal or a lost pass, a
     }
   }
   assert.ok(lost / ends < 0.2, `${lost} of ${ends}`); assert.ok(passes / ends > 1.2, `${passes} passes in ${ends}`);
+});
+
+const until = (m, inp, ok, secs = 12) => { for (let i = 0; i < secs * 60 && !ok(); i++) m.update(dt, inp); assert.ok(ok(), `${m.phase} ${m.has}`); };
+for (const [w, by] of [['F3', 'D'], ['D3', 'F']]) test(`${w}: after a basket of the others he walks behind the line, throws the ball in with a click, and steps back on the court`, () => {
+  const t = teamOf(w), m = new Five(seeded(11), { people: [w] }), inp = { [w]: { ...STILL, u: t === 'F' ? -1 : 1, shoot: true, steal: true } }; free(m, by, { u: by === 'F' ? 3 : LONG - 3, v: 0 }); Object.assign(m[w], { u: by === 'F' ? 2 : LONG - 2, v: 2 });
+  m.frame(by); m.shot = { who: by, points: 2, touched: true, t: 0 }; m.has = null; Object.assign(m.ball, { u: 0, v: 0.1, y: 2.9, vu: 0, vv: 0, vy: -4 }); m.basket(false); m.frame('F');
+  until(m, inp, () => m.phase === 'inbound'); assert.equal(m.has, w); assert.ok(by === 'F' ? m[w].u < -1.9 : m[w].u > LONG + 1.9, `${m[w].u}`); const at = m[w].u, clock = m.clock; assert.equal(clock, SHOT_CLOCK);
+  for (let i = 0; i < 60; i++) m.update(dt, inp); assert.equal(m.phase, 'inbound'); assert.equal(m[w].u, at); assert.equal(m.clock, clock); assert.equal(m.charge, 0); // he stays there, cannot shoot, and the shot clock waits
+  m.events.length = 0; m.update(dt, { [w]: { ...STILL, pass: { to: t, u: 0, v: 0 } } }); assert.deepEqual(m.events.find((e) => e[0] === 'pass'), ['pass', w, t]); assert.equal(m.phase, 'play');
+  until(m, { [w]: STILL }, () => m.has); assert.equal(teamOf(m.has), t); until(m, { [w]: STILL }, () => !m[w].out, 2);
+});
+
+test('who does not throw the ball in within five seconds loses it, and out of bounds means a throw-in from there', () => {
+  const m = new Five(seeded(12), { people: ['F2'] }); free(m, 'D1', { u: 9, v: 6 }); Object.assign(m.F2, { u: 9, v: 6.8 }); m.lastTouch = 'D'; m.has = null; Object.assign(m.ball, { u: 9, v: 7.8, y: 0.5, vu: 0, vv: 0 }); m.award('F');
+  until(m, { F2: STILL }, () => m.phase === 'inbound'); assert.equal(m.has, 'F2'); assert.ok(m.F2.v > 7.62 && Math.abs(m.F2.u - 9) < 0.1); m.events.length = 0; let secs = 0;
+  while (m.phase === 'inbound' && secs < 9) { m.update(dt, { F2: STILL }); secs += dt; } assert.ok(Math.abs(secs - 5) < 0.1, `${secs}`); assert.ok(m.events.some((e) => e[0] === 'slow' && e[1] === 'F2')); until(m, { F2: STILL }, () => m.phase === 'inbound'); assert.equal(teamOf(m.has), 'D'); assert.equal(m.F2.duty, false);
+});
+
+test('a throw-in at the end of a connection: the guest sees himself where the host has him, and the time that is left', () => {
+  const host = new Five(seeded(13), { people: ['F', 'D3'] }), guest = new Five(), feed = new Feed(0.045), pred = new Predictor(FiveGhost, 'D3'); free(host, 'F', { u: 3, v: 0 }); Object.assign(host.D3, { u: 2, v: 2 }); host.has = null; Object.assign(host.ball, { u: -2, v: 3 }); host.award('D'); let clock = 0, seen = 0, inp = { ...STILL, u: 1 };
+  for (let i = 0; i < 60 * 5; i++) { pred.note(clock, dt, { ...inp, held: 0 }); host.update(dt, { F: STILL, D3: inp }); clock += dt; feed.push({ at: clock, match: unpack(pack(host.state())), events: [], live: true, ack: clock }); if (!feed.advance(dt, guest).at) continue; pred.apply(dt, guest, feed.last); if (guest.phase === 'inbound') { seen++; assert.equal(guest.inb.w, 'D3'); assert.ok(guest.inb.t <= 5); if (seen > 30) assert.ok(Math.hypot(guest.D3.u - host.D3.u, guest.D3.v - host.D3.v) < 0.1); } }
+  assert.ok(seen > 100, `${seen}`);
 });

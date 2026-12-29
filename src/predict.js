@@ -35,7 +35,7 @@ export class Predictor {
   // m: the match as the feed shows it; last: the newest message from the host
   apply(dt, m, last) {
     const { past, me } = this, newest = past[past.length - 1], s = last.match, now = newest ? newest.at + newest.dt : 0;
-    const on = !!newest && last.live && s.phase === m.phase && this.Kind.moving.has(s.phase) && !s[me].slam && !m[me].slam && now - last.ack < LONG;
+    const on = !!newest && last.live && s.phase === m.phase && this.Kind.moving.has(s.phase) && !s[me].slam && !m[me].slam && !s[me].duty && now - last.ack < LONG;
     const feed = m[me], was = this.ghost; let jump = null; // where he would be had nothing new come in
     if (on) {
       if (was) { was.step(newest.dt, newest.inp); jump = was[me]; }

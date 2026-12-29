@@ -51,7 +51,7 @@ export const COURT = { back: -1.575, front: 12.4, side: 7.62 };
 export const other = (w) => (w === 'F' ? 'D' : 'F');
 export const G = 9.8;
 const STEP = 1 / 240, HAND = { F: 1.12, D: 1.42 }, HANG = 0.56, FALL = 14;
-export const JUMP = 5.4;
+export const JUMP = 5.4, DRIBBLE = 6.4; // how fast the ball is dribbled
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Fergs' dribble moves [seconds, speed, chance to put Duke Bear on the floor], and his ways to the rim: seconds in the air
 export const MOVES = { cross: [0.28, 6.6, 0.24], behind: [0.3, 5.4, 0.2], spin: [0.46, 5.2, 0.16], back: [0.26, 6.2, 0.18] };
@@ -100,6 +100,8 @@ export class Match {
       F.u += nu * k * f; F.v += nv * k * f; D.u -= nu * k * (1 - f); D.v -= nv * k * (1 - f);
     }
   }
+  // how fast everybody is on their feet: below 1 they are heavier, and the game is more deliberate
+  get tempo() { return 0.88; }
   // how he is built: like Fergs ('F') or like Duke Bear ('D'); and what he is better (above 1) or worse at than others: five.js
   kin(who) { return who; }
   trait() { return 1; }
@@ -162,7 +164,7 @@ export class Match {
   }
   body(p, dt, wu, wv, speed) {
     if (p.stun > 0) { p.stun -= dt; wu = wv = 0; }
-    const k = Math.min(1, (p.y > 0 ? 2.5 : p === this.D ? this.level.quick : 11) * dt); p.vu += (wu * speed - p.vu) * k; p.vv += (wv * speed - p.vv) * k;
+    const pace = this.tempo; speed *= pace; const k = Math.min(1, (p.y > 0 ? 2.5 : (p === this.D ? this.level.quick : 11) * pace) * dt); p.vu += (wu * speed - p.vu) * k; p.vv += (wv * speed - p.vv) * k;
     p.u += p.vu * dt; p.v += p.vv * dt;
     if (p.y > 0 || p.vy > 0) { p.vy -= FALL * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = p.vy = 0; this.say('land', p === this.F ? 'F' : 'D'); } }
   }
@@ -194,7 +196,7 @@ export class Match {
     if (F.slam) { this.soar('F', dt); return; }
     let len = Math.hypot(inp.u, inp.v), wu = inp.u, wv = inp.v; if (len > 1) { wu /= len; wv /= len; len = 1; }
     if (F.move) { this.trick(dt); return; }
-    const r = this.dist(F) || 1, in_ = -(F.vu * F.u + F.vv * F.v) / r; // how fast he is going at the basket
+    const r = this.dist(F) || 1, in_ = -(F.vu * F.u + F.vv * F.v) / r / this.tempo; // how fast he is going at the basket
     if (this.charge && this.style === 'fade' && F.y > 0) { F.vu = F.u / r * 2.1; F.vv = F.v / r * 2.1; }
     // back to the basket: he leans on Duke Bear and shoves him towards the rim
     const post = mine && !!inp.post && !this.clear && !this.charge && F.y === 0 && F.stun <= 0; if (post && !F.post) this.say('post'); if (mine) F.post = post || (!!this.charge && F.post); const push = post && this.leaning();
@@ -239,7 +241,7 @@ export class Match {
   start(wu, wv, len) {
     const { F, D } = this, r = this.dist(F) || 1, iu = -F.u / r, iv = -F.v / r, ahead = len > 0.1 ? wu * iu + wv * iv : 0, across = len > 0.1 ? wv * iu - wu * iv : 0;
     const roll = F.post && this.leaning(); F.post = false; // out of the post he rolls off Duke Bear's back
-    const name = roll ? 'spin' : len <= 0.1 ? 'behind' : ahead < -0.6 ? 'back' : ahead > 0.75 ? 'spin' : 'cross', side = Math.abs(across) > 0.3 ? Math.sign(across) : F.hand, [secs, speed, floor] = MOVES[name];
+    const name = roll ? 'spin' : len <= 0.1 ? 'behind' : ahead < -0.6 ? 'back' : ahead > 0.75 ? 'spin' : 'cross', side = Math.abs(across) > 0.3 ? Math.sign(across) : F.hand, [secs, quick, floor] = MOVES[name], speed = quick * this.tempo;
     // straight at the basket he goes round whichever side of Duke Bear is open
     const past = roll && Math.abs(across) > 0.3 ? side : name === 'spin' ? Math.sign(-((D.v - F.v) * iu - (D.u - F.u) * iv)) || side : side, f = { cross: 0.45, behind: 0.15, spin: 0.8, back: -1 }[name], q = name === 'back' ? 0 : Math.sqrt(1 - f * f) * past;
     F.move = { name, t: 0, secs, u: (iu * f - iv * q) * speed, v: (iv * f + iu * q) * speed, side: past, from: F.hand }; if (name !== 'back') F.hand = -F.hand; this.moveT = secs + 0.4; this.say('move', name);
@@ -358,8 +360,8 @@ export class Match {
     if (kind === 'F' && (p.slam || p.move)) { this.show(p, b); return; }
     if (this.versus && p.move) { this.showBear(p, b); return; }
     const up = kind === 'F' ? this.charge > 0 || F_(p) : p.wind > 0 || F_(p), c = Math.cos(p.face + p.twist), s = Math.sin(p.face + p.twist);
-    const still = this.phase === 'check', h = up ? HAND[kind] : 0.62, swing = p.move && kind === 'D' && p.move.name === 'cross' ? Math.cos(p.move.t / p.move.secs * Math.PI * 2) : 1, bounce = up || still ? 0 : Math.abs(Math.sin(this.time * 7.5)), side = still ? 0 : up ? (kind === 'D' ? -0.33 * p.hand : 0) : -0.34 * p.hand * (kind === 'F' ? 1 : swing), out = kind === 'D' ? (up ? 0.3 : 0.52) : up ? 0.1 : 0.4;
-    if (!up && !still) { const n = Math.floor(this.time * 7.5 / Math.PI); if (n !== this.beat) { this.beat = n; this.say('dribble', this.has); } }
+    const still = this.phase === 'check' || this.phase === 'inbound', h = up ? HAND[kind] : 0.62, swing = p.move && kind === 'D' && p.move.name === 'cross' ? Math.cos(p.move.t / p.move.secs * Math.PI * 2) : 1, bounce = up || still ? 0 : Math.abs(Math.sin(this.time * DRIBBLE)), side = still ? 0 : up ? (kind === 'D' ? -0.33 * p.hand : 0) : -0.34 * p.hand * (kind === 'F' ? 1 : swing), out = kind === 'D' ? (up ? 0.3 : 0.52) : up ? 0.1 : 0.4;
+    if (!up && !still) { const n = Math.floor(this.time * DRIBBLE / Math.PI); if (n !== this.beat) { this.beat = n; this.say('dribble', this.has); } }
     b.u = p.u + c * out - s * side; b.v = p.v + s * out + c * side; b.y = up || still ? p.y + (still ? 0.6 : h) : BALL_R + (h - BALL_R) * bounce; b.vu = b.vv = b.vy = 0;
   }
   // the ball during Fergs' moves; `arm` is the angle of the ball arm, 0 down, a quarter turn ahead, a half turn up

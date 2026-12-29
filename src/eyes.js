@@ -21,6 +21,7 @@ export class Eyes {
   // what somebody whose head turns by itself looks at
   goal(w, m) {
     const P = m[w], rim = { u: this.game.five && teamOf(w) === 'D' ? LONG : 0, v: 0, y: 3.05 }, up = m.has === w && (m.charge > 0 || P.slam);
+    if (P.duty) return { u: P.u + (LONG / 2 - P.u) * 0.5, v: P.v * 0.2, y: 1.1 }; // to throw the ball in he looks at the court
     if (up) return rim; if (m.has === w) return { ...rim, y: 1.2 };
     return m.has ? { u: m[m.has].u, v: m[m.has].v, y: m[m.has].y + 0.8 } : m.ball;
   }
@@ -31,7 +32,7 @@ export class Eyes {
       const h = this.head(w), P = m[w], mine = free && (input.pointerLocked || touch.on), dx = mine ? input.mouseDX : 0, dy = mine ? input.mouseDY : 0; h.still = dx || dy ? 0 : h.still + dt;
       h.a = round(h.a + dx * TURN); h.p = clamp(h.p - dy * TURN, -UP, UP); h.fell += ((P.down > 0.35 ? 1 : 0) - h.fell) * (1 - Math.exp(-dt * 9));
       const g = this.goal(w, m), du = g.u - P.u, dv = g.v - P.v, d = Math.hypot(du, dv), shot = m.has === w && (m.charge > 0 || P.slam), jump = !h.seen || fresh || Math.hypot(P.u - h.seen.u, P.v - h.seen.v) > 3; h.seen = { u: P.u, v: P.v };
-      const own = !mine || (touch.on ? h.still > HANDS_OFF : false) || (shot && h.still > 0.2); if (!own && !jump) continue; // a shot is looked after, unless he looks elsewhere
+      const own = !mine || (touch.on ? h.still > HANDS_OFF : false) || (shot && h.still > 0.2) || (P.duty && (m.phase !== 'inbound' || m.inb?.t > 4.5) && h.still > 0.2); if (!own && !jump) continue; // a shot is looked after, unless he looks elsewhere
       const k = jump ? 1 : 1 - Math.exp(-dt * (shot ? 7 : 4.5)); if (d > 0.7) h.a = round(h.a + round(Math.atan2(dv, du) - h.a) * k);
       h.p += (clamp(Math.atan2(g.y - P.y - this.height(w), Math.max(d, 0.7)), -0.55, shot ? 1.1 : 0.5) - 0.05 - h.p) * k;
     }

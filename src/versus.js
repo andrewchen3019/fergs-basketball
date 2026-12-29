@@ -71,7 +71,7 @@ export class Versus extends Match {
     if (p.slam) { this.soar(who, dt); return; }
     let len = Math.hypot(inp.u, inp.v), wu = inp.u, wv = inp.v; if (len > 1) { wu /= len; wv /= len; len = 1; }
     if (p.move) { this.trick(who, dt); return; }
-    const r = this.dist(p) || 1, in_ = -(p.vu * p.u + p.vv * p.v) / r; // how fast he is going at the basket
+    const r = this.dist(p) || 1, in_ = -(p.vu * p.u + p.vv * p.v) / r / this.tempo; // how fast he is going at the basket
     if (mine && this.charge && this.style === 'fade' && p.y > 0) { p.vu = p.u / r * 2.1; p.vv = p.v / r * 2.1; }
     const charge = mine ? this.charge : 0, post = mine && !!inp.post && !this.clear && !charge && p.y === 0 && p.stun <= 0; if (post && !p.post) this.say('post', who);
     p.post = mine && (post || (!!charge && p.post)); const push = post && this.leaning(who);
@@ -122,7 +122,7 @@ export class Versus extends Match {
   start(who, wu, wv, len) {
     const p = this[who], o = this[this.foe(who)], r = this.dist(p) || 1, iu = -p.u / r, iv = -p.v / r, ahead = len > 0.1 ? wu * iu + wv * iv : 0, across = len > 0.1 ? wv * iu - wu * iv : 0;
     const roll = p.post && this.leaning(who); p.post = false;
-    const name = roll ? 'spin' : len <= 0.1 ? 'behind' : ahead < -0.6 ? 'back' : ahead > 0.75 ? 'spin' : 'cross', side = Math.abs(across) > 0.3 ? Math.sign(across) : p.hand, [secs, speed, floor] = MOVES[name];
+    const name = roll ? 'spin' : len <= 0.1 ? 'behind' : ahead < -0.6 ? 'back' : ahead > 0.75 ? 'spin' : 'cross', side = Math.abs(across) > 0.3 ? Math.sign(across) : p.hand, [secs, quick, floor] = MOVES[name], speed = quick * this.tempo;
     const past = roll && Math.abs(across) > 0.3 ? side : name === 'spin' ? Math.sign(-((o.v - p.v) * iu - (o.u - p.u) * iv)) || side : side, f = { cross: 0.45, behind: 0.15, spin: 0.8, back: -1 }[name], q = name === 'back' ? 0 : Math.sqrt(1 - f * f) * past;
     p.move = { name, t: 0, secs, u: (iu * f - iv * q) * speed, v: (iv * f + iu * q) * speed, side: past, from: p.hand }; if (name !== 'back') p.hand = -p.hand; this.moveT = secs + 0.4; this.say('move', name, who);
     if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * p.fresh * this.trait(who, 'handle')) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3);
