@@ -16,11 +16,11 @@ export const ROSTER = {
   F2: { name: 'Cinnamon Bear', no: 24, pos: 'SF', model: 'cinnamonbear', height: 1.34, skills: rate(78, 68, 78, 76, 62, 68, 66, 58, 54, 56), about: 'A bit of everything, and long legs.' },
   F3: { name: 'Hoppy', no: 34, pos: 'PF', model: 'hoppy', height: 1.38, skills: rate(68, 42, 62, 80, 48, 46, 48, 88, 78, 74), about: 'Nobody jumps higher for a rebound.' },
   F4: { name: 'Poonda', no: 52, pos: 'C', model: 'poonda', height: 1.46, skills: rate(46, 22, 54, 94, 58, 36, 34, 92, 88, 98), about: 'Will not be moved from under the basket.' },
-  D: { name: 'Lion', no: 2, pos: 'PG', model: 'lion', height: 1.22, skills: rate(88, 78, 74, 54, 94, 88, 74, 32, 22, 21), about: 'Sees every pass before it is there.' },
+  D: { name: 'Lion', no: 2, pos: 'PG', model: 'lion', height: 1.22, skills: rate(90, 80, 74, 54, 94, 88, 74, 32, 22, 21), about: 'Sees every pass before it is there.' },
   D1: { name: 'Duke Bear', no: 14, pos: 'SG', model: 'dukebear', height: 1.32, skills: rate(80, 90, 88, 58, 64, 72, 60, 36, 32, 40), about: 'Smooth from mid-range, and at home here.' },
   D2: { name: 'Scarf Bear', no: 21, pos: 'SF', model: 'scarfbear', height: 1.36, skills: rate(74, 76, 74, 70, 70, 66, 72, 56, 50, 56), about: 'Cool in defence, and good with the ball.' },
   D3: { name: 'Zion Bear', no: 1, pos: 'PF', model: 'zionbear', height: 1.4, skills: rate(72, 34, 58, 96, 44, 52, 44, 78, 70, 86), about: 'All power on the way to the rim.' },
-  D4: { name: 'Bunny', no: 33, pos: 'C', model: 'bunny', height: 1.5, skills: rate(54, 28, 58, 90, 60, 38, 36, 90, 97, 71), about: 'The tallest, and swats everything away.' },
+  D4: { name: 'Bunny', no: 33, pos: 'C', model: 'bunny', height: 1.5, skills: rate(54, 28, 58, 90, 60, 38, 36, 90, 97, 88), about: 'The tallest, and swats everything away.' },
 };
 export const teamOf = (w) => w[0];
 export const mates = (t) => Object.keys(ROSTER).filter((w) => teamOf(w) === t);

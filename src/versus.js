@@ -111,9 +111,12 @@ export class Versus extends Match {
     if (inp.shoot && p.armed && p.y === 0 && p.stun <= 0) { p.vy = JUMP; p.y = 0.01; p.armed = false; this.say('jump', who); }
     if (inp.steal && this.has && this.has === this.foe(who) && p.stealT <= 0 && p.stun <= 0 && !o.slam) {
       p.stealT = 0.85; this.say('reach', who);
-      if (this.apart() < 1.35 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1) * this.trait(who, 'steal') / this.trait(this.has, 'handle')) this.rob(who); else p.stun = 0.35;
+      if (this.apart() < 1.35 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1) * this.trait(who, 'steal') / this.trait(this.has, 'handle') * this.loosely(who)) this.rob(who); else p.stun = 0.35;
     }
   }
+
+  // how easily the ball comes out of a hand, compared with the one-on-one
+  loosely() { return 1; }
 
   // the dribble moves, as in Match.start and Match.trick
   start(who, wu, wv, len) {

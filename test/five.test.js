@@ -110,3 +110,15 @@ for (const w of ['F1', 'D2']) test(`${w}: his body follows the way he looks, at 
     assert.ok(near(ghost[w].face, look), `${ghost[w].face} ${look}`); if (!host[w].slam) assert.ok(near(host[w].face, look), `${host[w].face} ${look}`);
   }
 });
+
+test('they look after the ball: few possessions end in a steal or a lost pass, and yet they pass it round', () => {
+  let ends = 0, lost = 0, passes = 0;
+  for (let g = 1; g <= 20; g++) {
+    const m = new Five(seeded(g * 31), { first: g % 2 ? 'D' : 'F', people: [] }); let team = null, shot = false;
+    for (let k = 0; m.phase !== 'over' && k < 60 * 1500; k++) {
+      m.update(dt, {}); for (const e of m.events) { if (['shoot', 'score', 'block', 'rim'].includes(e[0])) shot = true; if (e[0] === 'pass') passes++; } m.events.length = 0;
+      if (m.has && teamOf(m.has) !== team) { if (team) { ends++; if (!shot) lost++; } team = teamOf(m.has); } if (m.has && m.phase === 'play' && !m[m.has].slam) shot = false;
+    }
+  }
+  assert.ok(lost / ends < 0.2, `${lost} of ${ends}`); assert.ok(passes / ends > 1.2, `${passes} passes in ${ends}`);
+});
