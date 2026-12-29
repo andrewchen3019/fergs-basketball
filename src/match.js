@@ -137,7 +137,7 @@ export class Match {
   }
   swat(who) {
     const p = this[who], d = this.dist(p) || 1, b = this.ball;
-    Object.assign(b, { vu: p.u / d * 2.6 + this.rnd() - 0.5, vv: p.v / d * 2.6 + (this.rnd() - 0.5) * 4, vy: 2.2 }); this.shot.touched = true; this.has = null; this.say('block', this.foe(who));
+    Object.assign(b, { vu: p.u / d * 3.9 + this.rnd() - 0.5, vv: p.v / d * 3.9 + (this.rnd() - 0.5) * 5, vy: 2.6 }); this.shot.touched = true; this.has = null; this.say('block', this.foe(who));
   }
   slam(who, style = 'two') { const p = this[who]; if (who === 'D') { p.move = null; p.twist = 0; p.post = false; } p.slam = { post: p.post, t: 0, u: p.u, v: p.v, met: false, style, side: Math.sign(p.vv || this.rnd() - 0.5) }; if (who === 'F' || this.versus) { this.style = style; p.move = null; p.twist = 0; p.post = false; } this.charge = 0; this.say('leap', who); }
 
