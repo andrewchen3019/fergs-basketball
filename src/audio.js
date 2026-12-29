@@ -316,6 +316,11 @@ export const audio = {
   swing() { play('cloth', { vol: 0.35, rate: 1.7 }); play('step_wood', { vol: 0.25, rate: 1.3, vary: 0.1 }); },
   swish(at) { play('cloth', { at, vol: 0.9, rate: 1.5, ref: 5, far: 60, wet: 1.2 }); },
   crowd(at, joy) { for (let i = 0; i < 7; i++) play('roar', { at: { x: at.x - 14 + i * 4, y: at.y + 2, z: at.z + (i % 2 ? 13 : -13) }, vol: 0.16 + joy * 0.14, rate: 1.35 + i * 0.09, cut: 2600, ref: 8, far: 80, vary: 0.1, delay: i * 0.035, walls: 0 }); [784, 988, 1175].forEach((f, i) => glock(f, 0.1 + i * 0.09, 0.22 * joy)); },
+  // the referee: two high notes that beat against each other, and the pea in it
+  whistle() {
+    if (!ctx) return; const t = ctx.currentTime, g = gain(0), trill = ctx.createOscillator(), depth = gain(0.35), body = gain(0.65); trill.frequency.value = 38; trill.connect(depth).connect(body.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.02); g.gain.setValueAtTime(0.1, t + 0.42); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.6);
+    body.connect(g).connect(world); trill.start(t); trill.stop(t + 0.62); for (const f of [2350, 2920]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.05); o.connect(body); o.start(t); o.stop(t + 0.62); }
+  },
   buzzer() { play('horn', { vol: 0.35, rate: 0.7 }); },
   click() { play('click', { vol: 0.4 }); },
 

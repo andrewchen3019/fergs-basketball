@@ -27,7 +27,9 @@ Five on five: full court, first to 21, 24 seconds to shoot. Everybody first choo
 The choosing screen shows how good each of them is at ten things. Two players on the same team play together, on different
 teams against each other. Look at a teammate, or at a place on the court, and click to pass there; on a phone, tap them. After a basket or
 when the ball goes out, the other team throws it in from behind the line within five seconds; when that is you, you walk
-there by yourself, and click a teammate. Long passes hang in the
+there by yourself, and click a teammate. Nobody runs through anybody: whoever runs into
+somebody is stopped, and at a full sprint somebody falls, which may be a foul. So may jumping into a shooter (then there are
+free throws) or missing the ball when you reach for it. Long passes hang in the
 air, often miss, and are easy to pick off. Solo or on the same team, choose how
 good the others are.
 
@@ -92,6 +94,7 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | --- | --- |
 | `src/match.js` | the rules, the ball, and Duke Bear played by the computer (from the original game) |
 | `src/versus.js` | the same match with a player on either side |
+| `src/brains.js`, `src/contact.js`, `src/floor.js` | how the computer plays five on five; collisions, fouls and free throws; the court and the teams |
 | `src/five.js` | five on five: passing, the full court, and the eight played by the computer |
 | `src/roster.js` | the two teams: names, numbers, positions, heights and ratings, and how much a rating changes |
 | `src/picker.js` | choosing a player; its pictures come from `tools/portraits.html` |

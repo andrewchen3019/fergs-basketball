@@ -23,11 +23,11 @@ const LINES = {
   long: ['{a} from deep...', '{a} lets it fly...', '{a}, for three...'], up: ['{a} pulls up...', '{a} shoots...'],
   loose: ['Loose ball! {a} comes up with it.', '{a} gets to it first!'], astray: ['The pass gets away!', 'Oh, that pass is off the mark!', 'Bad pass!'],
   pass: ['{a} finds {b}.', 'Over to {b}.', '{a} to {b}.', 'Swings it to {b}.'], drive: ['{a}, driving...', '{a} looks to attack.'],
-  late: ['Shot clock winding down!', 'They need to get a shot up!'], clock: ['Shot clock violation!', 'They ran out of time!'], out: ['Out of bounds.'], inbound: ['{a} to throw it in.', '{a} looks for somebody open.', '{a} with the inbound pass.'], slow: ['Five seconds! They could not get it in!', 'Too long! That is a five second violation!'],
+  late: ['Shot clock winding down!', 'They need to get a shot up!'], clock: ['Shot clock violation!', 'They ran out of time!'], out: ['Out of bounds.'], inbound: ['{a} to throw it in.', '{a} looks for somebody open.', '{a} with the inbound pass.'], foul: ['Foul on {a}.', 'The whistle blows. That is on {a}.', '{a} is called for the foul.'], shooting: ['{b} is fouled by {a}, and goes to the line!', 'Contact by {a}! {b} will shoot free throws.'], charge: ['Offensive foul! {a} ran right over {b}!', 'That is a charge on {a}!'], ftgood: ['The free throw is good.', '{a} makes it.', 'Right through, from the line.'], slow: ['Five seconds! They could not get it in!', 'Too long! That is a five second violation!'],
   tie: ['We are all tied up at {n}!'], lead: ['{t} takes the lead, {s}!'], run: ['{t} is on fire! That is {n} straight points!'], score: ['{s}.', 'It is {s}.'], close: ['One basket could win it for {t}!'],
   over: ['That is it! {t} wins it, {s}! What a game!', 'It is all over! {t} wins, {s}!'], quiet: ['You can feel the noise in this building.', 'These fans never sit down.', 'Great defense so far.', 'What an atmosphere here tonight.'],
 };
-const RANK = { over: 9, tip: 8, dunk: 7, three: 7, block: 7, ankles: 7, steal: 6, layup: 5, two: 5, clock: 5, second: 3, slow: 5, inbound: 1, astray: 4, loose: 4, late: 3, rebound: 2, long: 3, up: 1, out: 2, pass: 0, drive: 0, quiet: 0 };
+const RANK = { over: 9, tip: 8, dunk: 7, three: 7, block: 7, ankles: 7, steal: 6, layup: 5, two: 5, clock: 5, second: 3, slow: 5, foul: 6, shooting: 7, charge: 7, ftgood: 4, inbound: 1, astray: 4, loose: 4, late: 3, rebound: 2, long: 3, up: 1, out: 2, pass: 0, drive: 0, quiet: 0 };
 
 export class Caller {
   constructor({ muted = () => false, onTalk = () => {} } = {}) {
@@ -69,7 +69,9 @@ export class Caller {
   // m: the match as it is right after
   event(e, m) {
     const [what, a, b, dunk, style] = e, five = !!m.five, NAMES = namesFor(five), s = m.score, say = (kind, o, hot = 0) => this.speak(this.line(kind, o), RANK[kind] ?? 5, hot);
-    if (what === 'score') this.scored(a, b, dunk, style, m);
+    if (what === 'score' && style === 'free' && s[a[0]] < (m.goal ?? 11)) say('ftgood', { a: NAMES[a] });
+    else if (what === 'foul') say(b && dunk === 'shooting' ? 'shooting' : dunk === 'charge' ? 'charge' : 'foul', { a: NAMES[a], b: NAMES[b] }, 0.5);
+    else if (what === 'score') this.scored(a, b, dunk, style, m);
     else if (what === 'block') say('block', { a: NAMES[a] }, 0.9); else if (what === 'steal') say('steal', { a: NAMES[a] }, 0.6);
     else if (what === 'ankles') say('ankles', { a: NAMES[a] || 'Fergs', b: five ? 'his man' : NAMES[a === 'D' ? 'F' : 'D'] }, 0.9);
     else if (what === 'catch') { if (five && b) say('second', { a: NAMES[a] }, 0.4); else if (Math.random() < 0.6) say('rebound', { a: NAMES[a] }); }
