@@ -83,7 +83,8 @@ basket too. When the ball is out of sight, a sign at the edge says on which side
 
 With two at one keyboard the mouse passes for whoever has the ball, in their half of the screen. In five on five the left half is player 1. C (or .) also passes, the way you are steering.
 
-Hold the shoot button and let go in the green; a quick tap is a pump fake. Close to the basket it is a dunk or a layup.
+Hold the shoot button and let go in the green; a quick tap is a pump fake. The ball goes
+where you look, so look at the basket; from far behind the arc even a perfect release seldom goes in. The green is small on free throws. Close to the basket it is a dunk or a layup.
 For everybody: R instant replay, Q stop, H controls, P N B music, M mute, V commentary, G graphics quality.
 
 Some keyboards cannot report many keys at once. If presses go missing with two at one keyboard, plug in a second one.

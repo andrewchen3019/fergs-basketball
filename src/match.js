@@ -144,7 +144,8 @@ export class Match {
 
   // the ball leaves the hand of `who` for the rim, `off` metres too long and `side` metres too far left
   launch(who, off, side, lift = 0) {
-    const p = this[who], b = this.ball, d = this.dist(p) || 1, du = -p.u / d, dv = -p.v / d;
+    const p = this[who], b = this.ball, d = this.dist(p) || 1, du = -p.u / d, dv = -p.v / d, wild = Math.max(0, d - 8.8) * 0.13;
+    if (wild) { off += (this.rnd() + this.rnd() - 1) * 2 * wild; side += (this.rnd() + this.rnd() - 1) * wild; } // from far behind the arc nobody can be sure, however well he lets go
     if (this.kin(who) === 'F' || (this.versus && this.style === 'layup')) Object.assign(b, { u: p.u + du * 0.2, v: p.v + dv * 0.2, y: p.y + HAND[this.kin(who)] }); // Duke Bear's leaves from his hand
     const tu = du * off - dv * side, tv = dv * off + du * side, top = Math.max(RIM_Y, b.y) + 0.85 + 0.13 * d + lift;
     b.vy = Math.sqrt(2 * G * (top - b.y)); const t = b.vy / G + Math.sqrt(2 * (top - RIM_Y) / G);
@@ -154,6 +155,15 @@ export class Match {
     const o = this[this.foe(who)], alike = who === 'F' || this.versus;
     if (this.apart() < (alike ? this.level.long : 1.5) && o.y > 0.22 && this.rnd() < (alike ? (this.style === 'layup' || this.style === 'floater' ? 0.22 : this.style === 'hook' ? 0.16 : this.style === 'fade' ? 0.42 : 0.5) * 2 * this.level.block * (this.dist(p) > 5 ? 0.55 : 1) * this.trait(this.foe(who), 'block') : this.level.reject)) this.swat(who);
   }
+  // where a badly timed shot goes: too early falls short; too late flies long, and wide as well, or the backboard would bring it down into the basket every time
+  missed(e, miss, r) {
+    const off = Math.sign(e) * Math.min(0.75, 0.15 + miss * 1.7 + 0.05 * clamp(r - 7.9, 0, 3)), wide = clamp((off - 0.3) / 0.15, 0, 1);
+    return [off, (this.rnd() - 0.5) * 0.16 + (this.rnd() < 0.5 ? -1 : 1) * wide * (0.36 + this.rnd() * 0.2)];
+  }
+  // is he looking somewhere else than at the basket? (the computer's players have no `look` when they shoot)
+  elsewhere(p, inp) { if (inp.look == null || this.phase === 'free') return false; const a = Math.atan2(-p.v, -p.u) - inp.look; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.1; }
+  // a ball let go while looking away from the basket goes where he looks, and not far
+  toss(who, look) { this.launch(who, 0, 0); if (!this.shot || this.shot.touched) return; Object.assign(this.ball, { vu: Math.cos(look) * 4.4, vv: Math.sin(look) * 4.4, vy: 2.6 }); }
   swat(who) {
     const p = this[who], d = this.dist(p) || 1, b = this.ball;
     Object.assign(b, { vu: p.u / d * 3.9 + this.rnd() - 0.5, vv: p.v / d * 3.9 + (this.rnd() - 0.5) * 5, vy: 2.6 }); this.shot.touched = true; this.has = null; this.say('block', this.foe(who));
@@ -220,7 +230,7 @@ export class Match {
     F.sprint = !!inp.sprint && !post && !this.charge && !this.winded && len > 0.3 && F.y === 0 && F.stun <= 0; const dash = F.sprint ? DASH : 1;
     this.breath = clamp(this.breath + (F.sprint ? -dt / TIRE : dt / REST), 0, 1); if (!this.breath) this.winded = true; else if (this.breath > 0.3) this.winded = false;
     this.body(F, dt, wu, wv, post ? (push ? this.level.push : 2.9) : this.charge ? (this.style === 'floater' ? 2.6 : 1.3) : (mine ? 4.9 : 5.1) * dash);
-    this.turn(F, this.charge ? Math.atan2(-F.v, -F.u) : inp.look != null ? inp.look : post ? Math.atan2(F.v, F.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-F.v, -F.u) : Math.atan2(D.v - F.v, D.u - F.u), dt);
+    this.turn(F, this.charge && !this.elsewhere(F, inp) ? Math.atan2(-F.v, -F.u) : inp.look != null ? inp.look : post ? Math.atan2(F.v, F.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-F.v, -F.u) : Math.atan2(D.v - F.v, D.u - F.u), dt);
     if (mine) {
       if (inp.steal && !this.charge && this.moveT <= 0 && F.y === 0 && F.stun <= 0) { this.start(wu, wv, len); return; }
       if (this.clear) { if (inp.shoot && this.armed) { this.armed = false; this.say('clear'); } return; }
@@ -237,9 +247,10 @@ export class Match {
       }
       if (this.charge && (!inp.shoot || this.charge >= 1)) {
         const e = this.charge - IDEAL, w = this.window(), miss = Math.abs(e) - w; this.armed = false; this.hopped = false; this.last = miss <= 0 ? 'good' : e < 0 ? 'early' : 'late';
-        this.say('release', this.last);
-        if (miss <= 0) this.launch('F', (this.rnd() - 0.5) * 0.05, (this.rnd() - 0.5) * 0.05, this.style === 'floater' || this.style === 'hook' ? 0.6 : 0);
-        else this.launch('F', Math.sign(e) * Math.min(0.75, 0.15 + miss * 1.7 + 0.05 * clamp(this.dist(F) - 7.9, 0, 3)), (this.rnd() - 0.5) * 0.16);
+        const away = this.elsewhere(F, inp); this.say('release', away ? 'away' : this.last);
+        if (away) this.toss('F', inp.look);
+        else if (miss <= 0) this.launch('F', (this.rnd() - 0.5) * 0.05, (this.rnd() - 0.5) * 0.05, this.style === 'floater' || this.style === 'hook' ? 0.6 : 0);
+        else this.launch('F', ...this.missed(e, miss, this.dist(F)));
       }
       return;
     }

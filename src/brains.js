@@ -163,7 +163,7 @@ export class Brains extends Versus {
   letGo(a, dt) { if (!a.shot) a.shot = { at: IDEAL }; if (this.charge >= a.shot.at) { a.shot = null; return { ...REST }; } if ((a.shot.t = (a.shot.t || 0) + dt) > 1.4) a.shot = null; return { ...REST, shoot: true }; }
   atLine(w, a, dt) {
     if (this.charge || a.shot) return this.letGo(a, dt); if (a.t > 0) return { ...REST };
-    const good = this.rnd() < clamp(0.74 * this.trait(w, 'mid') ** 0.6 * this.skill[teamOf(w)].aim ** 0.4, 0.4, 0.93); a.shot = { at: good ? IDEAL - 0.008 : IDEAL + 0.17 }; return { ...REST, shoot: true };
+    const good = this.rnd() < clamp(0.66 * this.trait(w, 'mid') ** 0.6 * this.skill[teamOf(w)].aim ** 0.4, 0.4, 0.93); a.shot = { at: good ? IDEAL - 0.008 : IDEAL + 0.17 }; return { ...REST, shoot: true };
   }
   look(w, a, secs) { a.mode = 'look'; a.t = secs * this.skill[teamOf(w)].think; a.seen = this.time; }
   handle(w, p, a, dt) {

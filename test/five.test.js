@@ -186,3 +186,18 @@ test('they give each other room, keep their eyes on the ball, leave nobody alone
   }
   assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 2 && fouls / G < 9, `${fouls / G} fouls`); assert.ok(shots > 0);
 });
+
+for (const w of ['F', 'D1']) test(`${w}: a perfect release from the other end hardly ever goes in, and never while he looks at his own basket`, () => {
+  const t = teamOf(w), made = (d, away, frames = 32, N = 40) => {
+    let good = 0; for (let s = 1; s <= N; s++) {
+      const m = new Five(seeded(s * 7919), { people: [w] }); free(m, w, { u: d, v: 0.5 }); alone(m, w); if (d > 15) for (const o of IDS) if (o !== w) m[o].u = LONG / 2; const look = (t === 'F') !== away ? Math.PI : 0; let e = null, in_ = false;
+      for (let i = 0; i < 240 && !in_ && !(i > 70 && (m.has || m.shot?.touched && m.ball.y < 2)); i++) { m.update(dt, { [w]: { ...STILL, look, shoot: i > 2 && i <= 2 + frames } }); for (const x of m.events) { if (x[0] === 'release') e = x; if (x[0] === 'score') in_ = true; } m.events.length = 0; } assert.equal(e[1] === 'away', away); if (in_) good++;
+    } return good / N;
+  }, few = (most, ...a) => { const k = made(...a); assert.ok(k <= most, `${a}: ${k}`); };
+  assert.ok(made(7, false) > 0.9); few(0.15, 18, false); few(0.1, 23, false); for (const d of [5, 18, 23]) few(0, d, true, 32, 15);
+  for (const d of [4.2, 7, 9, 18, 23]) for (const k of [44, 58]) few(0.2, d, false, k, 20); // held too long: no help from the backboard
+});
+
+test('the green is much smaller on a free throw than on the same shot in play', () => {
+  const m = new Five(seeded(5), { people: ['F'] }); free(m, 'F', { u: 4.2, v: 0 }); alone(m, 'F'); const w = m.window(); m.phase = 'free'; assert.ok(m.window() < w * 0.5 && m.window() >= 0.026);
+});

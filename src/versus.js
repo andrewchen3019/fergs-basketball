@@ -78,7 +78,7 @@ export class Versus extends Match {
     p.sprint = !!inp.sprint && !post && !charge && !p.winded && len > 0.3 && p.y === 0 && p.stun <= 0; const dash = p.sprint ? DASH : 1;
     p.breath = clamp(p.breath + (p.sprint ? -dt / TIRE : dt / REST), 0, 1); if (!p.breath) p.winded = true; else if (p.breath > 0.3) p.winded = false;
     this.body(p, dt, wu, wv, post ? (push ? this.level.push : 2.9) : charge ? (this.style === 'floater' ? 2.6 : 1.3) : (mine ? 4.9 : 5.1) * dash * this.trait(who, 'speed'));
-    this.turn(p, charge ? Math.atan2(-p.v, -p.u) : inp.look != null ? inp.look : post ? Math.atan2(p.v, p.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-p.v, -p.u) : Math.atan2(o.v - p.v, o.u - p.u), dt);
+    this.turn(p, charge && !this.elsewhere(p, inp) ? Math.atan2(-p.v, -p.u) : inp.look != null ? inp.look : post ? Math.atan2(p.v, p.u) : len > 0.1 ? Math.atan2(wv, wu) : mine ? Math.atan2(-p.v, -p.u) : Math.atan2(o.v - p.v, o.u - p.u), dt);
     if (mine) this.attack(who, dt, inp, { r, in_, wu, wv, len }); else this.defend(who, inp);
   }
 
@@ -100,9 +100,10 @@ export class Versus extends Match {
     if (!inp.shoot && this.charge < 0.2 && p.y === 0) { this.charge = 0; p.armed = false; p.post = false; this.say('fake', who); return; } // only a tap: a pump fake
     if (!inp.shoot || this.charge >= 1) {
       const e = this.charge - IDEAL, w = this.window(), miss = Math.abs(e) - w; p.armed = false; this.hopped = false; this.last = miss <= 0 ? 'good' : e < 0 ? 'early' : 'late';
-      this.say('release', this.last, who);
-      if (miss <= 0) this.launch(who, (this.rnd() - 0.5) * 0.05, (this.rnd() - 0.5) * 0.05, this.style === 'floater' || this.style === 'hook' ? 0.6 : 0);
-      else this.launch(who, Math.sign(e) * Math.min(0.75, 0.15 + miss * 1.7 + 0.05 * clamp(r - 7.9, 0, 3)), (this.rnd() - 0.5) * 0.16);
+      const away = this.elsewhere(p, inp); this.say('release', away ? 'away' : this.last, who);
+      if (away) this.toss(who, inp.look);
+      else if (miss <= 0) this.launch(who, (this.rnd() - 0.5) * 0.05, (this.rnd() - 0.5) * 0.05, this.style === 'floater' || this.style === 'hook' ? 0.6 : 0);
+      else this.launch(who, ...this.missed(e, miss, r));
     }
   }
   // without the ball: jump to block or rebound, or reach for it

@@ -55,7 +55,7 @@ export class Five extends Contact {
   }
   apart() { const w = this.actor || this.has || 'F'; return gap(this[w], this[this.foe(w)]); }
   contest() { if (!this.has || this.phase === 'free') return 0; const was = this.actor; this.actor = this.has; const c = super.contest(); this.actor = was; return c; }
-  window() { return this.as(teamOf(this.has || 'F'), () => super.window()); }
+  window() { const w = this.as(teamOf(this.has || 'F'), () => super.window()); return this.phase === 'free' ? Math.max(0.026, w * 0.32) : w; } // free throws leave no room for a careless one
   say(...e) { if ((e[0] === 'land' || e[0] === 'jump') && !this.people.includes(this.actor)) return; if (e[0] === 'land') e[1] = this.actor; this.events.push(e); }
   points(w) { return this.phase === 'free' ? 1 : this.dist(this[w]) > ARC || Math.abs(this[w].v) > 6.6 ? 3 : 2; }
 

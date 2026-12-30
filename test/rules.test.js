@@ -21,8 +21,8 @@ function bot(m, w, rnd) {
   } else if (m.has) { const d = Math.hypot(o.u, o.v) || 1; to(o.u - o.u / d, o.v - o.v / d); i.shoot = m.charge > 0.3 && rnd() < 0.05; i.steal = rnd() < 0.01; } else { const l = m.landing(); to(l.u, l.v); }
   return i;
 }
-function game(seed, look = () => {}) {
-  const rnd = seeded(seed), m = new Versus(rnd); let n = 0;
+function game(seed, look = () => {}, first = 'F') {
+  const rnd = seeded(seed), m = new Versus(rnd); let n = 0; m.check(first);
   for (; m.phase !== 'over' && n < 60 * 60 * 20; n++) { m.update(DT, { F: bot(m, 'F', rnd), D: bot(m, 'D', rnd) }); look(m); m.events.length = 0; }
   assert.equal(m.phase, 'over', 'a game ends'); return m;
 }
@@ -34,7 +34,7 @@ test('bots finish games, everything stays finite and on the court, and neither s
       for (const e of g.events) { const k = e[0]; seen[k] = (seen[k] || 0) + 1; if (k === 'score') { const st = `${e[1]}:${e[4]}`; seen[st] = (seen[st] || 0) + 1; } if (['steal', 'block', 'ankles', 'post'].includes(k)) { const q = `${k}:${e.at(-1)}`; seen[q] = (seen[q] || 0) + 1; } }
       for (const p of [g.F, g.D]) { assert.ok([p.u, p.v, p.y, p.face].every(Number.isFinite)); assert.ok(p.u >= COURT.back && p.u <= COURT.front && Math.abs(p.v) <= COURT.side); }
       assert.ok([g.ball.u, g.ball.v, g.ball.y, g.charge].every(Number.isFinite));
-    });
+    }, s % 2 ? 'F' : 'D'); // the first ball is worth something, so they take turns
     assert.ok(m.score[m.winner] >= WIN); wins[m.winner]++;
   }
   if (process.env.SHOW) console.log(wins, seen);
