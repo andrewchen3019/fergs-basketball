@@ -58,8 +58,7 @@ you off; after four fouls of a team, every further one gives the others two free
 your teammates. The others remember how you play: they come closer to somebody who lives from threes, sag off and help against one who
 always drives, lean to the side he likes, stop jumping at fakes and go past one who keeps reaching; more so on the harder levels.
 
-Two commentators call the game with your browser's own speaking voices, and in captions (how good they sound, and whether there are
-two different ones, depends on the browser and the computer). One calls the play, the other explains it: the steal, the pass or the move
+Two commentators call the game, in recorded voices made with [ElevenLabs](https://elevenlabs.io), and in captions. One calls the play, the other explains it: the steal, the pass or the move
 behind a basket, what a player is good at, and how he is doing, with numbers. They praise and criticize, you most of all, and they get
 harsher with somebody who keeps taking the same bad shot. V turns them off.
 
@@ -146,9 +145,20 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/direct.js` | the direct line between the two browsers (WebRTC); the server only introduces them, and takes over where it is not possible. Uses Google's public STUN server |
 | `src/predict.js` | shows the guest their own moves at once instead of after the trip to the host and back |
 | `src/story.js`, `src/caller.js`, `src/lines.js` | what happened in the game and to whom; the commentators; what they can say |
+| `src/booth.js`, `public/commentary/` | puts the commentators' recordings together to whole lines; the recordings. Where one is missing, the browser's own voice reads the line |
 | `src/replay.js`, `src/clip.js` | the instant replay, and which moments it shows |
 | `src/lessons.js` | the tutorial |
 | `src/fans.js` | the voices, claps and chants of the crowd, made in the browser without recordings |
 | `src/arena/` | the stadium and the crowd |
+
+### Changing what the commentators say
+
+Edit `src/lines.js`, then record what is new (needs `ffmpeg` and an ElevenLabs API key; `--dry` only shows what it would cost):
+
+```bash
+ELEVENLABS_API_KEY=your-key node tools/gen_commentary.mjs --budget 1000
+```
+
+The key is only needed for recording, never for playing. `npm test` fails while a recording is missing.
 
 `npm test` checks the rules, the rooms and the connection. Sound credits are in `public/sounds/CREDITS.md`.

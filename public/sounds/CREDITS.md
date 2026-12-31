@@ -108,3 +108,6 @@ The exception is `pull_up.mp3`, made by `tools/gen_pull_up.py` with the speech s
 | Clock | derjuli | 426221 |
 | Footsteps on concrete | callumgrgbrrgbrvb | 431902 |
 | Cork pop.wav | mfearnley | 434143 |
+
+The commentators in `public/commentary` are synthetic voices, made with [ElevenLabs](https://elevenlabs.io) (Eleven v4) by
+`tools/gen_commentary.mjs`. What was made on ElevenLabs' free plan is for non-commercial use, with this credit.

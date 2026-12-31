@@ -56,7 +56,7 @@ export class Hoops {
     this.kind = null; // 'solo', 'duel' (one keyboard), 'host' or 'guest' (online); null: nobody is playing
     this.me = 'F'; this.onEnd = this.onLeave = this.onGrab = () => {}; /* onGrab: the mouse is wanted for looking round */ // told when a game is stopped, and when a player would like to stop one
     this.ratings = kept(); this.five = false; this.lead = 'F'; this.second = 'D'; /* who the first and the second player are */ this.skill = 'normal';
-    this.caller = new Caller({ muted: () => audio.muted, onTalk: (on) => audio.duck(on) }); this.chantT = 20;
+    this.caller = new Caller({ booth: audio.booth, muted: () => audio.muted, onTalk: (on) => audio.duck(on) }); this.chantT = 20;
     this.group = new THREE.Group(); court.scene.add(this.group);
     this.home = this.at(12.75, 0, 0); // the middle of the court
     this.bear = makePlush('dukebear', TALL); rigStanding(this.bear); this.group.add(this.bear);

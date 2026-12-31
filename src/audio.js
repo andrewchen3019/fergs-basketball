@@ -7,6 +7,7 @@ import SOUNDS from './sounds.json';
 import { ROOMS, impulse, roomSounds } from './acoustics.js';
 import { jukebox } from './music.js';
 import { makeFans } from './fans.js';
+import { Booth } from './booth.js';
 
 let ctx = null;
 // the busses: `out` is the open air, muffled indoors; `room` the tone of the room; `sfx` everything close by
@@ -232,6 +233,9 @@ const GLOCK = 787.7; // what the recorded note sounds at, in Hz
 const glock = (freq, delay = 0, vol = 0.3, o = {}) => play('glock', { rate: freq / GLOCK, vol: vol * rand(0.85, 1.1), delay, vary: 0, wet: 0.7, ...o });
 // the crowd's voices (see fans.js)
 const fans = makeFans(() => (ensure() && ctx.state === 'running' ? [ctx, world, send] : null));
+// the commentators (see booth.js), past the room: they sit at a microphone
+let desk = null;
+const booth = new Booth(() => { if (!ensure() || ctx.state !== 'running') return null; if (!desk) { desk = gain(1.15); desk.connect(master); } return [ctx, desk]; }, `${import.meta.env.BASE_URL}commentary/`);
 const box = jukebox(() => (ensure() ? [ctx, music] : null));
 
 // how a surface sounds underfoot: [recording, loudness, speed] layers
@@ -250,8 +254,9 @@ export const audio = {
   play, // for the scenes' own sounds
   around,
   fans,
+  booth,
   // the music makes room for the commentator
-  duck(on) { if (music) ease(music.gain, on ? 0.45 : 1, on ? 0.1 : 0.5); },
+  duck(on) { if (!music) return; ease(music.gain, on ? 0.4 : 1, on ? 0.1 : 0.5); if (S) ease(world.gain, on ? 0.72 : 1, on ? 0.12 : 0.5); },
 
   // -------------------------------------------------------------- places
   // Where the listener is and which way they look. `forward` need not be level.
