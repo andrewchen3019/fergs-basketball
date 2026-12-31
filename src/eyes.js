@@ -29,7 +29,7 @@ export class Eyes {
     if (P.duty) return { u: P.u + (LONG / 2 - P.u) * 0.5, v: P.v * 0.2, y: 1.1 }; // to throw the ball in he looks at the court
     if (up) return rim; if (this.track === 'ball' && m.has !== w) return m.has ? { u: m[m.has].u, v: m[m.has].v, y: m[m.has].y + 0.8 } : m.ball;
     if (this.track) { const t = m.has || m.shot?.who, far = this.game.five && (t ? teamOf(t) : m.team || teamOf(w)) === 'D'; return { u: far ? LONG : 0, v: 0, y: m.has === w ? 1.2 : 1.8 }; } // where the play goes
-    if (m.has === w) return { ...rim, y: 1.2 };
+    if (m.has === w) return { ...rim, y: 1.2 }; const man = P.stance && this.game.five ? this.game.man(w) : null; if (man) return { u: m[man].u, v: m[man].v, y: m[man].y + 0.8 }; // down in his stance he watches his man
     return m.has ? { u: m[m.has].u, v: m[m.has].v, y: m[m.has].y + 0.8 } : m.ball;
   }
   // free: does the mouse or a thumb turn this head?
@@ -40,7 +40,7 @@ export class Eyes {
       h.a = round(h.a + dx * TURN); h.p = clamp(h.p - dy * TURN, this.down, UP); h.fell += ((P.down > 0.35 ? 1 : 0) - h.fell) * (1 - Math.exp(-dt * 9));
       const V = -(P.vu * P.u + P.vv * P.v) / (Math.hypot(P.u, P.v) || 1), run = Math.hypot(P.vu, P.vv); h.wide = (h.wide || 0) + ((m.has === w && !m.charge && (P.sprint || P.burst > 0 || P.slam) && (run > 3 || V > 3 || P.slam) ? 9 : 0) - (h.wide || 0)) * (1 - Math.exp(-dt * 4)); // he sees more of the court on a drive
       const g = this.goal(w, m), du = g.u - P.u, dv = g.v - P.v, d = Math.hypot(du, dv), shot = m.has === w && (m.charge > 0 || P.slam), jump = !h.seen || fresh || Math.hypot(P.u - h.seen.u, P.v - h.seen.v) > 3; h.seen = { u: P.u, v: P.v };
-      const own = !mine || (!!this.track && !dx && !dy) || (touch.on ? h.still > HANDS_OFF : false) || (shot && h.still > 0.2) || (((P.duty && (m.phase !== 'inbound' || m.inb?.t > 4.5)) || (m.phase === 'free' && m.has === w)) && h.still > 0.2); if (!own && !jump) continue; // a shot is looked after, unless he looks elsewhere
+      const own = !mine || (!!this.track && !dx && !dy) || (P.stance && h.still > 0.3) || (touch.on ? h.still > HANDS_OFF : false) || (shot && h.still > 0.2) || (((P.duty && (m.phase !== 'inbound' || m.inb?.t > 4.5)) || (m.phase === 'free' && m.has === w)) && h.still > 0.2); if (!own && !jump) continue; // a shot is looked after, unless he looks elsewhere
       const k = jump ? 1 : 1 - Math.exp(-dt * (shot ? 7 : 4.5)); if (d > 0.7) h.a = round(h.a + round(Math.atan2(dv, du) - h.a) * k);
       h.p += (clamp(Math.atan2(g.y - P.y - this.height(w), Math.max(d, 0.7)), this.down, shot ? 1.1 : 0.5) - 0.05 - h.p) * k;
     }

@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 
 // keys that always work
-export const COMMON_CONTROLS = [['P', 'Music on / off'], ['N B', 'Next / previous song'], ['M', 'Mute'], ['G', 'Graphics quality'], ['V', 'Commentary on / off'], ['H', 'Show / hide the controls']];
+export const COMMON_CONTROLS = [['P', 'Music on / off'], ['N B', 'Next / previous song'], ['M', 'Mute'], ['G', 'Graphics quality'], ['V', 'Commentary on / off'], ['L', 'Automatic replays on / off'], ['H', 'Show / hide the controls']];
 const fold = (id) => { const on = $(id).classList.toggle('open'); $(id).querySelector('button').setAttribute('aria-expanded', on); };
 {
   const b = $('hud-controls').querySelector('button');
@@ -55,7 +55,7 @@ export const ui = {
   home(on) {
     $('home').classList.toggle('hidden', !on);
     if (!on) return;
-    for (const k of ['duel', 'online', 'solo']) $(`home-${k}`).onclick = on[k];
+    for (const k of ['duel', 'online', 'solo', 'learn']) $(`home-${k}`).onclick = on[k];
     $('home-duel').focus({ preventScroll: true });
   },
   // The music player in the corner; `box` is audio.jukebox

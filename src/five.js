@@ -8,6 +8,7 @@ import { player, COURT, ARC, BALL_R, G } from './match.js';
 import { ROSTER, teamOf, trait } from './roster.js';
 import { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, LINE, REST, clamp, gap, rival, big } from './floor.js';
 
+export { BONUS } from './contact.js';
 export { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, teamOf };
 const START = { PG: [10.6, 0], SG: [6.6, 5], SF: [6.6, -5], PF: [2, -5], C: [2.4, 2.8] };
 const RUNNING = new Set(['play', 'scored', 'dead', 'inbound', 'foul', 'free']); // everybody may move
@@ -25,6 +26,8 @@ export class Five extends Contact {
   trait(w, k) { return trait(w, k); }
   // a person has it easier against weaker opponents
   ease(w) { return this.people.includes(w) ? clamp(1 / this.skill[rival(teamOf(w))].aim, 0.95, 1.25) : 1; }
+  mark(w) { return this.man?.[w] ?? this.men[w]; }
+  helps(w) { return this.people.includes(w) ? clamp(2 - this.skill[rival(teamOf(w))].aim * 1.2, 0.5, 1) : 0; }
   led(w) { return this.people.includes(w); }
   zip(p) { const w = this.actor; return w && this[w] === p ? trait(w, 'speed') ** 3 * (big(w) ? 0.85 : 1.05) : 1; }
   foes(w) { return TEAM[rival(teamOf(w))]; }
@@ -33,7 +36,7 @@ export class Five extends Contact {
 
   // the start: the first team has the ball near the middle
   tip(first) {
-    this.side = 'F'; Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, pass: null, shot: null, clear: null, call: null, ai: {}, men: {}, menT: 0, menOf: null, play: null, free: null, places: null, late: null, fouls: {}, taker: null, inb: null, grace: 0, from: null, lastTouch: first });
+    this.side = 'F'; Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, pass: null, shot: null, clear: null, call: null, ai: {}, men: {}, menT: 0, menOf: null, play: null, free: null, places: null, late: null, fouls: {}, team5: { F: 0, D: 0 }, taker: null, inb: null, grace: 0, from: null, lastTouch: first });
     for (const w of IDS) { Object.assign(this[w], player(), { armed: false, held: 0, base: 0, pressed: false, asked: false, stealT: 0, fresh: 1, breath: 1, winded: false, sprint: false, post: false, fade: false, arm: 0, duty: false, out: false, bump: 0, burst: 0, hit: null }); this.ai[w] = { t: 0, on: true, mode: 'off' }; }
     this.frame(first);
     TEAM[first].forEach((w, i) => { const s = START[ROSTER[w].pos]; Object.assign(this[w], { u: s[0] + (i ? 1.5 : 0), v: s[1] * 0.85, face: Math.PI }); });
@@ -236,7 +239,7 @@ export class Five extends Contact {
   state() {
     const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace, set } = this, cut = (x) => Math.round(x * 100) / 100;
     const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t), p.slam.side, p.slam.how || 0] : 0, p.move ? p.move.name : 0, p.swipe ? [p.swipe.kind, cut(p.swipe.u), cut(p.swipe.v), cut(p.swipe.y)] : 0]; });
-    return { people, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
+    return { people, team5: this.team5, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
   }
 }
 const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down', 'stun', 'sprint', 'wind', 'fade', 'stance', 'hands', 'box'];

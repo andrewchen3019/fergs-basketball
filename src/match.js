@@ -73,7 +73,7 @@ const FLIGHT = { two: 0.55, tomahawk: 0.55, windmill: 0.68, spin360: 0.7, frog: 
 const EUROSTEP = 0.42; // seconds: a step to one side, then a long one to the other
 // The glass with its frame, its mount and the clock on top, as boxes [from, to] of u, y, v
 export const BOARD = [[[-0.46, 2.78, -0.94], [-0.35, 3.99, 0.94]], [[-0.82, 3.14, -0.26], [-0.42, 3.66, 0.26]], [[-0.61, 4.04, -0.41], [-0.4, 4.52, 0.41]]];
-const GATHER = 0.2, STANCE = 0.95, HANDS_UP = 0.62; // seconds of gathering before a dunk or a layup; how fast one is in a defensive stance (he cannot sprint in it, but is quick to change direction), and with his hands up
+const GATHER = 0.2, HOME = 25.5 /* in five on five the basket he defends is at the other end (LONG) */, STANCE = 0.95, HANDS_UP = 0.62; // seconds of gathering before a dunk or a layup; how fast one is in a defensive stance (he cannot sprint in it, but is quick to change direction), and with his hands up
 const GIRTH = 0.74, TALL = { F: 1.02, D: 1.1 }, WIDE = { F: 0.25, D: 0.4 }; // how near they get to each other, and the size of each one
 const STEEP = { F: 1.05, D: 0.85 }; // how far round the side of the rim, in radians, a dunk can end
 export const player = () => ({ twist: 0, move: null, hand: 1, down: 0, u: 0, v: 0, y: 0, vu: 0, vv: 0, vy: 0, face: 0, stun: 0, slam: null, wind: 0, stance: false, hands: false, box: false, burst: 0 });
@@ -340,7 +340,7 @@ export class Match {
     if (s.t >= 1) { p.slam = null; p.twist = 0; p.vy = 0; p.vu = p.vv = 0; this.shot = { who, points: 2, touched: true, t: 0, style: s.style }; this.has = null; Object.assign(this.ball, { u: 0, v: 0, y: RIM_Y - 0.05, vu: 0, vv: 0, vy: -5 }); this.basket(true); }
   }
 
-  fergs(dt, inp) {
+  fergs(dt, inp) { inp = this.shadow('F', inp);
     const { F, D } = this, mine = this.has === 'F'; this.stealT -= dt; this.moveT -= dt; this.stepped -= dt; this.fresh = Math.min(1, this.fresh + dt * 0.12); D.down = Math.max(0, D.down - dt);
     F.steer = { u: inp.u, v: inp.v }; if (F.slam) { this.soar('F', dt); return; }
     let len = Math.hypot(inp.u, inp.v), wu = inp.u, wv = inp.v; if (len > 1) { wu /= len; wv /= len; len = 1; }
@@ -381,6 +381,17 @@ export class Match {
     }
   }
 
+  // whom `who` guards, and how much of the footwork his stance does for him, 0 to 1
+  mark(who) { return this.foe(who); }
+  helps() { return clamp(this.level.green, 0.5, 1); }
+  // Down in his stance he slides along with his man by himself, to between him and the basket. Steering still counts, and
+  // steering away from there is left to him alone
+  shadow(who, inp) {
+    const p = this[who], h = this.has, k = this.helps(who); if (!(inp.stance ?? inp.post) || !k || !h || h[0] === who[0] || this.phase !== 'play' || p.y > 0 || p.stun > 0) return inp;
+    const o = this.mark(who), q = this[o]; if (!q || o[0] === who[0] || q.duty) return inp; const home = this.five ? HOME : 0, ru = home - q.u, rv = -q.v, r = Math.hypot(ru, rv) || 1, off = o === h ? Math.min(1, r * 0.6) : Math.min(2.2, r * 0.45);
+    const du = q.u + q.vu * 0.12 + ru / r * off - p.u, dv = q.v + q.vv * 0.12 + rv / r * off - p.v, e = Math.hypot(du, dv); if (e > 4) return inp; const a = Math.min(1, e * 2.5) / (e || 1), l = Math.hypot(inp.u, inp.v), s = l < 0.2 ? k : inp.u * du + inp.v * dv < -0.3 * l * e ? 0 : 0.6 * k;
+    return { ...inp, u: inp.u * (l < 0.2 ? 0 : 1 - s) + du * a * s, v: inp.v * (l < 0.2 ? 0 : 1 - s) + dv * a * s };
+  }
   // Without the ball: a stance, hands up, or, when a shot is in the air, his body between the other one and the basket
   guards(who, inp) {
     const p = this[who], mine = this.has === who, down = p.y === 0 && p.stun <= 0 && !mine, loose = !this.has && !!this.shot, low = down && !!(inp.stance ?? inp.post);

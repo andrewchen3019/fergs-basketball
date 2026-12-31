@@ -6,7 +6,8 @@ import { COURT } from './match.js';
 import { ROSTER, teamOf } from './roster.js';
 import { LONG, TEAM, IDS, ROOM, EDGE, LINE, clamp, gap, rival } from './floor.js';
 
-const HARD = 5, HARDER = 5.7; // metres per second at which somebody falls: a person's full sprint; the computer's players take more care
+export const BONUS = 4; // so many fouls a team has to give: after that the other one shoots two free throws for every foul
+const HARD = 5.4, HARDER = 6; // metres per second at which somebody falls: a person's full sprint; the computer's players take more care
 const LINE_AT = 4.2; // the free throw line
 const LANE = [[1.0, 2.75, 0], [1.0, -2.75, 0], [2.0, 2.75, 1], [2.0, -2.75, 1], [3.0, 2.75, 0]]; // along the lane: [u, v, is it for the shooter's team?]
 
@@ -41,28 +42,28 @@ export class Contact extends Brains {
   // two of them ran into each other as hard as they could; x, y: how fast each was
   crashInto(a, b, x, y, nu, nv) {
     const hit = x > y ? b : a, by = x > y ? a : b, s = x > y ? -1 : 1, /* it is the faster one who ran into the other, however heavy they are */ p = this[hit], q = this[by], h = this.has;
-    if (h && by !== h && this.rnd() < 0.5) { Object.assign(q, { vu: q.vu * 0.1, vv: q.vv * 0.1, move: null, twist: 0, bump: 0.5 }); q.stun = Math.max(q.stun, 0.4); return; } // a defender's hard knock is not always worth a whistle: he bounces off
+    // Most hard knocks are not worth a whistle: he bounces off, and they play on. The one with the ball is only to blame when the other one stood there first
+    const set = Math.hypot(p.vu, p.vv) < 1.6, call = h === by ? (set ? 0.4 : 0) : h === hit ? 0.25 : 0.12;
+    if (this.rnd() >= call) { Object.assign(q, { vu: q.vu * 0.1, vv: q.vv * 0.1, move: null, twist: 0, bump: 0.5 }); q.stun = Math.max(q.stun, h === by ? 0.2 : 0.4); this.say('bump', hit, by); return; }
     Object.assign(p, { vu: s * nu * 2.4, vv: s * nv * 2.4, down: 1.5, stun: 1.6, move: null, twist: 0 }); q.vu *= 0.1; q.vv *= 0.1; q.stun = Math.max(q.stun, 0.4); q.move = null; q.twist = 0; q.bump = 0.5; this.say('crash', hit, by);
-    if (h === hit || h === by) { // the one with the ball and one who guards him: whose fault is it?
-      const d = h === a ? b : a, own = h === a ? y : x; if (own > 1.3) this.foul(d, h, 'block'); else this.foul(h, d, 'charge');
-    } else if (this.rnd() < 0.3) this.foul(by, hit, 'push');
+    this.foul(by, hit, h === by ? 'charge' : h === hit ? 'block' : 'push');
   }
   // a shooter, and somebody who has jumped at him
   brush(a, b) {
     const up = (w) => { const p = this[w]; return p.slam || (p.y > 0.12 && ((this.has === w && this.charge > 0) || (this.shot?.who === w && this.shot.t < 0.3))); }, on = up(a) ? a : up(b) ? b : null; if (!on || this.late) return; const by = on === a ? b : a, p = this[on], q = this[by];
-    if (q.y < 0.12 || q.hit === on) return; q.hit = on; const c = Math.hypot(q.vu - p.vu, q.vv - p.vv); if (this.rnd() > ((p.slam ? 0.2 : 0.1) + clamp(c - 1.5, 0, 3) * 0.07) * (q.swipe?.good ? 0.3 : 1) / Math.max(1, this.trait(by, 'block'), this.trait(by, 'strength'))) return; // a good shot blocker goes up straight
+    if (q.y < 0.12 || q.hit === on) return; q.hit = on; const c = Math.hypot(q.vu - p.vu, q.vv - p.vv); if (this.rnd() > ((p.slam ? 0.11 : 0.05) + clamp(c - 1.8, 0, 3) * 0.045) * (q.swipe?.good ? 0.3 : 1) / Math.max(1, this.trait(by, 'block'), this.trait(by, 'strength'))) return; // a good shot blocker goes up straight
     const n = this.points(on); if (this.shot || (p.slam && this.rnd() < 0.45)) { this.late = { by, on, n, t: 0 }; q.stun = 0.4; return; } // he gets the shot off: first see whether it goes in
     this.foul(by, on, 'shooting', p.slam ? 2 : n);
   }
   // hitting the arm instead of the ball
-  slap(w, on) { if (this.phase === 'play' && this.has === on && !this[on].slam && this.rnd() < (this.charge ? 0.22 : 0.05)) this.foul(w, on, this.charge ? 'shooting' : 'reach', this.charge ? this.points(on) : 0); }
+  slap(w, on) { if (this.phase === 'play' && this.has === on && !this[on].slam && this.rnd() < (this.charge ? 0.09 : 0.02)) this.foul(w, on, this.charge ? 'shooting' : 'reach', this.charge ? this.points(on) : 0); }
 
   foul(by, on, kind, shots = 0) {
-    const t = teamOf(on), p = this[on]; this.fouls[by] = (this.fouls[by] || 0) + 1; this.late = null; this.phase = 'foul'; this.wait = 1.7; this.call = null; this.spot = { u: this.ball.u, v: this.ball.v };
+    const t = teamOf(on), p = this[on], bonus = ++this.team5[teamOf(by)] > BONUS; this.fouls[by] = (this.fouls[by] || 0) + 1; if (!shots && bonus) shots = 2; this.late = null; this.phase = 'foul'; this.wait = 1.7; this.call = null; this.spot = { u: this.ball.u, v: this.ball.v };
     if (kind === 'shooting' && this.has === on) Object.assign(p, { down: 1.3, stun: 1.4 });
     for (const w of IDS) { const o = this[w]; if (o.slam) { o.vy = 0; } Object.assign(o, { slam: null, move: null, twist: 0, wind: 0, post: false }); if (o.y > 0 && !o.vy) o.vy = -0.01; }
     const b = this.ball; if (this.has) Object.assign(b, { vu: 0, vv: 0, vy: 0 }); Object.assign(this, { has: null, shot: null, pass: null, charge: 0, hopped: false, inb: null, taker: null });
-    this.free = shots ? { who: on, left: shots, of: shots, t: 0, gap: 0 } : null; this.next = t; this.say('foul', by, on, kind, shots);
+    this.free = shots ? { who: on, left: shots, of: shots, t: 0, gap: 0 } : null; this.next = t; this.say('foul', by, on, kind, shots, bonus);
   }
   // a foul was called while the shot was in the air
   settle(good) { const l = this.late; if (!l) return; this.foul(l.by, l.on, 'shooting', good ? 1 : l.n); }

@@ -148,12 +148,12 @@ test('a throw-in at the end of a connection: the guest sees himself where the ho
 
 const alone = (m, ...keep) => { let i = 0; for (const o of IDS) if (!keep.includes(o)) Object.assign(m[o], { u: 23.8 - (i % 3), v: -6 + i++ * 1.4, vu: 0, vv: 0, stun: 99 }); };
 for (const w of ['F', 'D2']) test(`${w}: does not get through a wall of defenders, and is slow after running into one`, () => {
-  const t = teamOf(w), foes = TEAM[t === 'F' ? 'D' : 'F'].slice(0, 4), dir = t === 'F' ? -1 : 1, run = (wall, sprint) => {
-    const m = new Five(seeded(3), { people: [w] }); free(m, w, { u: 16.75, v: 0 }); alone(m, w); m.team = t; if (wall) foes.forEach((o, i) => Object.assign(m[o], { u: 12.75, v: sprint ? i * 0.74 : (i - 1.5) * 0.74, stun: 99 })); const spots = foes.map((o) => ({ ...m[o] })); let slow = 99;
+  const t = teamOf(w), foes = TEAM[t === 'F' ? 'D' : 'F'].slice(0, 4), dir = t === 'F' ? -1 : 1, run = (wall, sprint, seed = 3) => {
+    const m = new Five(seeded(seed), { people: [w] }); free(m, w, { u: 16.75, v: 0 }); alone(m, w); m.team = t; if (wall) foes.forEach((o, i) => Object.assign(m[o], { u: 12.75, v: sprint ? i * 0.74 : (i - 1.5) * 0.74, stun: 99 })); const spots = foes.map((o) => ({ ...m[o] })); let slow = 99;
     for (let i = 0; i < 96 && m.phase === 'play'; i++) { m.update(dt, { [w]: { ...STILL, u: dir, sprint } }); if (i > 40) slow = Math.min(slow, Math.hypot(m[w].vu, m[w].vv)); } return { far: (m[w].u - 12.75) * dir, slow, moved: Math.max(...foes.map((o, i) => Math.hypot(m[o].u - spots[i].u, m[o].v - spots[i].v))), m };
   };
   const open = run(false, false), shut = run(true, false); assert.ok(open.far > 0.8, `${open.far}`); assert.ok(shut.far < -0.2, `he got to ${shut.far}`); assert.ok(shut.slow < 1); assert.ok(shut.moved < 0.6, `they were pushed ${shut.moved} m`); assert.equal(shut.m.events.filter((e) => e[0] === 'foul').length, 0, 'a run is no foul');
-  const hard = run(true, true); assert.ok(hard.m.events.some((e) => e[0] === 'crash')); assert.deepEqual(hard.m.events.find((e) => e[0] === 'foul').slice(1, 4).filter((x) => x !== hard.m.events.find((e) => e[0] === 'foul')[2]), [w, 'charge']); // at a full sprint somebody falls, and it is his fault
+let falls = 0; for (let s = 1; s <= 40; s++) { const { m } = run(true, true, s * 7919), f = m.events.find((e) => e[0] === 'foul'); if (f) { falls++; assert.ok(m.events.some((e) => e[0] === 'crash')); assert.equal(f[1], w); assert.equal(f[3], 'charge'); } else assert.ok(!m.events.some((e) => e[0] === 'crash'), 'nobody falls without a whistle'); } if (w === 'F') assert.ok(falls > 6 && falls < 28, `${falls} of 40`); else assert.ok(falls < 28, `${falls} of 40`); // at a full sprint somebody may fall, and then it is his fault; more often he bounces off, and the heavy ones are too slow for it
 });
 
 for (const w of ['F1', 'D4']) test(`${w}: fouled in the air he shoots free throws from the line, and after the last one play goes on`, () => {
@@ -184,7 +184,7 @@ test('they give each other room, keep their eyes on the ball, leave nobody alone
       let near = 9; for (const d of TEAM[t === 'F' ? 'D' : 'F']) { const p = m[d], a = Math.atan2(h.v - p.v, h.u - p.u) - p.face; if (Math.cos(a) < -0.2) back++; all++; near = Math.min(near, Math.hypot(p.u - h.u, p.v - h.v)); } if (near > 2.6) open++;
     } assert.equal(m.phase, 'over');
   }
-  assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 2 && fouls / G < 9, `${fouls / G} fouls`); assert.ok(shots > 0);
+  assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 0.2 && fouls / G < 4, `${fouls / G} fouls`); assert.ok(shots > 0);
 });
 
 for (const w of ['F', 'D1']) test(`${w}: a perfect release from the other end hardly ever goes in, and never while he looks at his own basket`, () => {

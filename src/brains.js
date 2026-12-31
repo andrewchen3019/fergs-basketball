@@ -257,14 +257,14 @@ export class Brains extends Versus {
   // two of them at a time: when somebody else is in a better place to stop the one with the ball
   match(dt = 0) {
     const t = this.team || 'F'; if (this.menOf !== t) {
-      this.menOf = t; const pairs = []; for (const d of TEAM[rival(t)]) for (const a of TEAM[t]) pairs.push([gap(this[d], this[a]) * 0.5 - (ROSTER[d].pos === ROSTER[a].pos ? 3 : big(d) === big(a) ? 1 : 0), d, a]);
+      this.menOf = t; const pairs = []; for (const d of TEAM[rival(t)]) for (const a of TEAM[t]) pairs.push([gap(this[d], this[a]) * 0.5 - (ROSTER[d].pos === ROSTER[a].pos ? (this.people.includes(d) ? 99 /* a person always has the same man */ : 3) : big(d) === big(a) ? 1 : 0), d, a]);
       pairs.sort((x, y) => x[0] - y[0]); const men = {}, taken = new Set(); for (const [, d, a] of pairs) if (!men[d] && !taken.has(a)) { men[d] = a; taken.add(a); } this.men = men; this.menT = 0.5; return;
     }
     if ((this.menT -= dt) > 0) return; this.menT = 0.12; const h = this.has; if (!h || teamOf(h) !== t || this.phase !== 'play') return;
-    const q = this[h], rim = { u: t === 'F' ? 0 : LONG, v: 0 }, r = gap(q, rim), all = TEAM[rival(t)], on = all.find((d) => this.men[d] === h); if (r > 13) return;
+    const q = this[h], rim = { u: t === 'F' ? 0 : LONG, v: 0 }, r = gap(q, rim), all = TEAM[rival(t)], on = all.find((d) => this.men[d] === h); if (r > 13 || !on || this.people.includes(on)) return;
     const how = (d) => { const p = this[d]; return gap(p, q) + (gap(p, rim) < r + 0.25 ? 0 : 1.6) + (p.down > 0 || p.stun > 0.4 ? 3 : 0); }, was = how(on);
-    const near = all.filter((d) => d !== on).map((d) => [how(d) + (this.people.includes(d) ? (gap(this[d], q) < 1.7 ? -0.6 : 9) : 0), d]).sort((x, y) => x[0] - y[0])[0]; // a person goes where he likes: he has the ball when he is there
-    if (near && (was > 2.1 && near[0] < was - 0.8 || (this.people.includes(near[1]) && near[0] < was - 0.2))) { const o = this.men[near[1]]; this.men[near[1]] = h; this.men[on] = o; this.menT = 0.9; this.ai[near[1]].on = this.ai[on].on = true; for (const d of [near[1], on]) if (this.people.includes(d)) this.say('switch', d, this.men[d], null); }
+    const near = all.filter((d) => d !== on && !this.people.includes(d)).map((d) => [how(d), d]).sort((x, y) => x[0] - y[0])[0]; // a person keeps his man, until he asks for another one: he shall know whom to guard
+    if (near && was > 2.1 && near[0] < was - 0.8) { const o = this.men[near[1]]; this.men[near[1]] = h; this.men[on] = o; this.menT = 0.9; this.ai[near[1]].on = this.ai[on].on = true; }
   }
   // how much bot `w` makes of a habit of `o`
   knows(w, o, what) { return this.people.includes(o) ? this.habits.get(o, what, this.time, this.skill[teamOf(w)].wits) : 0; }

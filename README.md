@@ -52,12 +52,22 @@ free throws) or missing the ball when you reach for it. Long passes hang in the
 air, often miss, and are easy to pick off. Solo or on the same team, choose how
 good the others are.
 
-Your man has a red ring at his feet, and the little court shows everybody on the half where the ball is, with the numbers that pass to
+You guard the player of your own position until you switch. He has an arrow with "YOUR MAN" over his head, orange when he has the ball,
+and a label under the score says who and where he is. In the stance you slide along with him by yourself. Most hard knocks only bounce
+you off; after four fouls of a team, every further one gives the others two free throws (five on five). Your man also has a red ring at his feet, and the little court shows everybody on the half where the ball is, with the numbers that pass to
 your teammates. The others remember how you play: they come closer to somebody who lives from threes, sag off and help against one who
 always drives, lean to the side he likes, stop jumping at fakes and go past one who keeps reaching; more so on the harder levels.
 
-A commentator calls the game with your browser's own speaking voice (how good it sounds depends on the browser and the
-computer) and in captions. The fans murmur, cheer, gasp and chant along with it.
+Two commentators call the game with your browser's own speaking voices, and in captions (how good they sound, and whether there are
+two different ones, depends on the browser and the computer). One calls the play, the other explains it: the steal, the pass or the move
+behind a basket, what a player is good at, and how he is doing, with numbers. They praise and criticize, you most of all, and they get
+harsher with somebody who keeps taking the same bad shot. V turns them off.
+
+After an interesting basket (a dunk, a steal or a pass that led to it, a move that beat somebody, one that ties the game...) the replay
+starts by itself, from the play that led to it. Space skips it, L turns automatic replays off, and R still asks for one at any time.
+
+**New here?** *Tutorial* on the start screen teaches the moves one at a time, alone against Duke Bear and then with a team. Any step can
+be skipped.
 
 ## Run it
 
@@ -113,7 +123,7 @@ With two at one keyboard the mouse passes for whoever has the ball, in their hal
 
 Hold the shoot button and let go in the green; a quick tap is a pump fake. The ball goes
 where you look, so look at the basket; from far behind the arc even a perfect release seldom goes in. Keep the button held in the air at your own basket for a tip-in or a putback dunk. The green is small on free throws. Close to the basket it is a dunk or a layup.
-For everybody: R instant replay, Q stop, H controls, T view from behind or through your own eyes, X keep looking at the ball or the basket, P N B music, M mute, V commentary, G graphics quality.
+For everybody: R instant replay, Q stop, H controls, T view from behind or through your own eyes, X keep looking at the ball or the basket, P N B music, M mute, V commentary, L automatic replays, G graphics quality.
 
 Some keyboards cannot report many keys at once. If presses go missing with two at one keyboard, plug in a second one.
 
@@ -135,7 +145,9 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/net.js`, `server/rooms.js` | online play: the room opener's browser runs the match, the other sends its buttons |
 | `src/direct.js` | the direct line between the two browsers (WebRTC); the server only introduces them, and takes over where it is not possible. Uses Google's public STUN server |
 | `src/predict.js` | shows the guest their own moves at once instead of after the trip to the host and back |
-| `src/caller.js` | the commentator |
+| `src/story.js`, `src/caller.js`, `src/lines.js` | what happened in the game and to whom; the commentators; what they can say |
+| `src/replay.js`, `src/clip.js` | the instant replay, and which moments it shows |
+| `src/lessons.js` | the tutorial |
 | `src/fans.js` | the voices, claps and chants of the crowd, made in the browser without recordings |
 | `src/arena/` | the stadium and the crowd |
 

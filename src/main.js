@@ -36,7 +36,7 @@ function home() {
   if (document.pointerLockElement) document.exitPointerLock();
   link?.close(); link = picker = null;
   ui.hideOverlay(); ui.showHUD(false);
-  ui.home({ duel: () => pick('duel'), online: () => online(), solo: () => pick('solo') });
+  ui.home({ duel: () => pick('duel'), online: () => online(), solo: () => pick('solo'), learn: () => learn() });
   mode(five); audio.startMusic('home');
   document.getElementById('home-duel').classList.toggle('hidden', touch.on); // it takes a keyboard
 }
@@ -52,6 +52,17 @@ function begin(kind, on, picks) {
   court.startSound(); audio.startMusic('play');
   court.hoops.start(kind, link, on, picks); grab();
 }
+// the tutorial: first alone against Duke Bear, then with a team
+function learn(part = 1) {
+  audio.unlock(); court.hoops.caller.wake(); if (phone) fillScreen(); ui.home(null); ui.hideOverlay(); if (part === 2) ui.overlay('Tutorial', '<p>The teams are coming\u2026</p>');
+  (part === 2 ? loadSquad() : Promise.resolve()).then(() => { ui.hideOverlay(); ui.showHUD(true); court.startSound(); audio.startMusic('play'); court.hoops.start('solo', null, part === 2, ['F'], part); grab(); }, () => { ui.overlay('Tutorial', '<p>The other players could not be loaded.</p>', [{ label: 'Home', onClick: home }]); });
+}
+function learned(part) {
+  if (document.pointerLockElement) document.exitPointerLock(); const h = court.hoops, go = (f) => () => { ui.hideOverlay(); h.stop(); f(); };
+  if (part === 1) ui.overlay('Nice work!', '<p>Those are the moves. Part two shows how to play with a team: passes, screens, and whom to guard.</p>', [{ label: 'Five on five', first: true, onClick: go(() => learn(2)) }, { label: 'Play against Duke Bear', secondary: true, onClick: go(() => begin('solo', false)) }, { label: 'Home', secondary: true, onClick: go(home) }], 'menu');
+  else ui.overlay('You are ready!', '<p>Try it on Easy first. The controls are always there with H.</p>', [{ label: 'Play five on five', first: true, onClick: go(() => pick('solo', true)) }, { label: 'Home', secondary: true, onClick: go(home) }], 'menu');
+}
+const replays = () => { const h = court.hoops; h.auto = !h.auto; try { localStorage.setItem('fergs-replays', h.auto ? 'on' : 'off'); } catch { /* not kept */ } return h.auto; };
 function online() {
   ui.home(null);
   ui.overlay('Play online', '<p>Open a room and send the code to a friend, or enter the code you were sent.</p><input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">', [
@@ -90,6 +101,7 @@ function menu() {
     { label: 'Stop playing', secondary: true, onClick: () => { ui.hideOverlay(); court.hoops.stop(); } },
     { label: audio.muted ? 'Sound: off' : 'Sound: on', secondary: true, onClick: () => { if (audio.toggleMute()) court.hoops.caller.hush(); again(); } },
     { label: court.hoops.caller.on ? 'Commentary: on' : 'Commentary: off', secondary: true, onClick: () => { court.hoops.caller.toggle(); again(); } },
+    { label: court.hoops.auto ? 'Replays: automatic' : 'Replays: off', secondary: true, onClick: () => { replays(); again(); } },
     ...(box.songs.length ? [{ label: box.on ? 'Music: on' : 'Music: off', secondary: true, onClick: () => { box.toggle(); again(); } }] : []),
     { label: `Graphics: ${quality.level}`, secondary: true, onClick: () => { quality.cycle(); again(); } },
     ...(canFill() ? [{ label: document.fullscreenElement ? 'Leave full screen' : 'Full screen', secondary: true, onClick: async () => { await fillScreen(!document.fullscreenElement); again(); } }] : []),
@@ -117,7 +129,7 @@ async function boot() {
   } catch (e) {
     console.error(e); ui.overlay('Fergs Basketball', '<p>The game could not be loaded.</p>', [{ label: 'Try again', onClick: () => location.reload() }]); return;
   }
-  court.hoops.onGrab = grab; court.hoops.onEnd = home; court.hoops.onLeave = confirmLeave;
+  court.hoops.onGrab = grab; court.hoops.onLesson = learned; court.hoops.onEnd = home; court.hoops.onLeave = confirmLeave;
   home();
   const room = params.get('room'); // a link to a room: one tap, which also lets the browser play sound
   if (room && /^[a-z]{4}$/i.test(room)) {
@@ -147,6 +159,7 @@ ui.onMenu(menu);
 function keys() {
   if (input.justPressed('KeyM')) { const off = audio.toggleMute(); if (off) court.hoops.caller.hush(); ui.toast(off ? 'Muted' : 'Sound on', 1000); }
   if (input.justPressed('KeyV')) ui.toast(court.hoops.caller.toggle() ? 'Commentary on' : 'Commentary off', 1000);
+  if (input.justPressed('KeyL') && court) ui.toast(replays() ? 'Automatic replays on' : 'Automatic replays off', 1000);
   if (input.justPressed('KeyG')) quality.cycle();
   if (input.justPressed('KeyH')) ui.toggleControls();
   const box = audio.jukebox; if (!box.songs.length || !box.started) return;
