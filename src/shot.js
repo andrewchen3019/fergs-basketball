@@ -1,0 +1,27 @@
+// How good a shot is, apart from how well it is timed. `odds`: the chance of a perfect release to go in, from where he is,
+// how well he is guarded, whether he is on the move, how tired he is and how well he shoots. The timing then keeps all of
+// that chance (in the green), a part of it (just beside the green) or nothing. match.js asks, hoops.js shows it to the player.
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const HOW = { fade: ['Fadeaway', 0.93, 1], step: ['Step-back', 0.95, 0.85], hook: ['Hook', 0.92, 1], floater: ['Floater', 0.9, 1], layup: ['Layup', 1, 1], tip: ['Tip-in', 0.68, 1] }; // name, what it costs of the odds, and of the green
+export const NEAR = 0.05; // so far beside the green there is still a chance
+
+// r: metres from the basket; three: is it one? cover, move, breath: 0 to 1; caught: straight after a pass; able: his trait
+export function shotOf({ r, three, style, cover, move, breath, caught, able }) {
+  const [name, cost, narrow] = HOW[style] || [caught && move < 0.35 ? 'Catch-and-shoot' : move > 0.35 ? 'Moving' : 'Set', 1, 1], close = r < 2.6;
+  const parts = {
+    cover: 1 - (close ? 0.6 : three ? 0.62 : 0.54) * cover,
+    distance: (close ? 0.98 : three ? 0.94 : 0.96) * Math.exp(-((Math.max(0, r - 8.4) / 1.9) ** 2)),
+    move: HOW[style] ? cost : 1 - 0.16 * move,
+    tired: 0.86 + 0.14 * breath,
+    able: able ** 0.6,
+  };
+  const odds = clamp(Object.values(parts).reduce((a, b) => a * b, caught ? 1.05 : 1), 0.02, 0.98), noun = three ? 'three' : close ? 'shot' : 'jumper';
+  // the green: narrower for all that makes a shot hard
+  const green = (1 - 0.48 * cover) * (0.72 + 0.28 * breath) * (HOW[style] ? narrow : 1 - 0.25 * move) * (caught ? 1.2 : 1);
+  const worst = Object.keys(parts).filter((k) => k !== 'able').sort((a, b) => parts[a] - parts[b])[0];
+  return { odds, green, name: ['Layup', 'Tip-in', 'Floater', 'Hook'].includes(name) ? name : `${name} ${noun}`, why: parts[worst] < 0.9 ? worst : null };
+}
+// how much of the odds is left. miss: how far beside the green he let go
+export const kept = (miss) => (miss <= 0 ? 1 : 0.6 * Math.max(0, 1 - miss / NEAR));
+export const feet = (r) => Math.round(r * 3.28084);

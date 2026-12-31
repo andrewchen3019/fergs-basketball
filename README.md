@@ -7,11 +7,20 @@ Fergs against Duke Bear, one-on-one or five-on-five on Coach K Court in Cameron 
 - **Play online**: one player opens a room and sends the link or the four-letter code to the other. Works on phones too
 - **Solo**: the original game against the computer, with its difficulty levels
 
-You see the game through your player's eyes. With two at one keyboard the screen is split, one half for each.
+You see the game through your player's eyes, or, after pressing T, from behind. With two at one keyboard the screen is split, one half for each.
 
 Choose **1 on 1** or **5 on 5** above the buttons; online, the player who opens the room decides.
 
 A steal or a block counts only when the hand touches the ball: you see the arm go out for it, and an arm that comes too late or goes past leaves its owner off balance for a moment.
+
+How good a shot is and how well you let it go are two things. Distance, how closely you are guarded, whether you are on the move, your
+breath and your player's skill make the chance; letting go in the green keeps all of it, just beside the green a part, and further off
+nothing. The green is wider when the shot is a good one. After each shot a card shows what it was and what it lacked.
+
+Whoever stands in the way of a drive stops it: get him off balance with a dribble move, a pump fake or a screen, and burst past.
+A dunk or layup begins with a short gather, when it can be blocked. On defense, stay low (hold C) and put your hands up
+(hold the right mouse button or F) when he shoots; a missed steal or a jump at a fake leaves you beaten. Rebounds go to whoever has position,
+has boxed out (hold C while the shot is up), jumps at the right moment, and is tall and strong.
 
 One on one: first to 11. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.
@@ -34,6 +43,10 @@ somebody is stopped, and at a full sprint somebody falls, which may be a foul. S
 free throws) or missing the ball when you reach for it. Long passes hang in the
 air, often miss, and are easy to pick off. Solo or on the same team, choose how
 good the others are.
+
+Your man has a red ring at his feet, and the little court shows everybody on the half where the ball is, with the numbers that pass to
+your teammates. The others remember how you play: they come closer to somebody who lives from threes, sag off and help against one who
+always drives, lean to the side he likes, stop jumping at fakes and go past one who keeps reaching; more so on the harder levels.
 
 A commentator calls the game with your browser's own speaking voice (how good it sounds depends on the browser and the
 computer) and in captions. The fans murmur, cheer, gasp and chant along with it.
@@ -75,8 +88,10 @@ play works.
 | Move; W or up is the way you look | W A S D | Arrow keys | W A S D or arrow keys |
 | Shoot, or jump on defence | Space | Enter | Space; one on one also the mouse |
 | Dribble move, or steal | E | / | E |
-| Pass (five on five) | Click in your half | Click in your half | Click |
+| Pass (five on five) | Click in your half, or 1 to 5 | Click in your half, or 1 to 5 | Click, or 1 to 5 |
 | Post up (hold); in five on five: ask for the ball | C | . | C |
+| On defense, hold: stance; while a shot is up: box out | C | . | C |
+| On defense, hold: hands up; in five on five with the ball: call for a screen | F | ' | Right mouse button or F |
 | Sprint | Left Shift | Right Shift | Shift |
 
 Click once to let the mouse look around, and press Esc to get it back. Where no mouse is used you turn to the basket when you
@@ -86,8 +101,8 @@ basket too. When the ball is out of sight, a sign at the edge says on which side
 With two at one keyboard the mouse passes for whoever has the ball, in their half of the screen. In five on five the left half is player 1. C (or .) also passes, the way you are steering.
 
 Hold the shoot button and let go in the green; a quick tap is a pump fake. The ball goes
-where you look, so look at the basket; from far behind the arc even a perfect release seldom goes in. The green is small on free throws. Close to the basket it is a dunk or a layup.
-For everybody: R instant replay, Q stop, H controls, P N B music, M mute, V commentary, G graphics quality.
+where you look, so look at the basket; from far behind the arc even a perfect release seldom goes in. Keep the button held in the air at your own basket for a tip-in or a putback dunk. The green is small on free throws. Close to the basket it is a dunk or a layup.
+For everybody: R instant replay, Q stop, H controls, T view from behind or through your own eyes, X keep looking at the ball or the basket, P N B music, M mute, V commentary, G graphics quality.
 
 Some keyboards cannot report many keys at once. If presses go missing with two at one keyboard, plug in a second one.
 

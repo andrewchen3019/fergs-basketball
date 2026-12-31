@@ -48,7 +48,7 @@ export class Buttons {
     const at = this.clock; this.clock += dt;
     if (inp.shoot) this.held = this.was.shoot ? this.held + dt : 0;
     if (inp.steal) this.steals++; if (inp.pass) { this.passes++; this.aim = { to: inp.pass.to, u: round(inp.pass.u), v: round(inp.pass.v) }; } if (skip) this.skips++; if (replay) this.replays++;
-    const m = { u: round(inp.u), v: round(inp.v), look: inp.look == null ? null : round(inp.look), shoot: inp.shoot, post: inp.post, sprint: inp.sprint, steals: this.steals, skips: this.skips, replays: this.replays, passes: this.passes, aim: this.aim }, w = this.was;
+    const m = { u: round(inp.u), v: round(inp.v), look: inp.look == null ? null : round(inp.look), shoot: inp.shoot, post: inp.post, sprint: inp.sprint, hands: !!inp.hands, steals: this.steals, skips: this.skips, replays: this.replays, passes: this.passes, aim: this.aim }, w = this.was;
     this.next -= dt; if (this.next > 0 && Object.keys(m).every((k) => m[k] === w[k])) return at;
     this.was = m; this.next = 0.05; this.link.send({ t: 'i', ...m, held: round(this.held), at: round(at) }); return at;
   }
@@ -62,8 +62,8 @@ export class Remote {
     const a = this.now, num = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0)); let b = a, fresh = false;
     while (this.queue.length) {
       const m = this.queue.shift(); fresh = true;
-      b = { u: num(m.u, -1, 1), v: num(m.v, -1, 1), look: typeof m.look === 'number' ? num(m.look, -7, 7) : null, shoot: !!m.shoot, post: !!m.post, sprint: !!m.sprint, held: num(m.held, 0, 60), at: num(m.at, 0, 1e9), steals: num(m.steals, 0, 1e9), skips: num(m.skips, 0, 1e9), replays: num(m.replays, 0, 1e9), passes: num(m.passes, 0, 1e9), aim: m.aim && { to: typeof m.aim.to === 'string' ? m.aim.to : null, u: num(m.aim.u, -9, 99), v: num(m.aim.v, -99, 99) } };
-      if (b.shoot !== a.shoot || b.post !== a.post || b.passes > a.passes) break;
+      b = { u: num(m.u, -1, 1), v: num(m.v, -1, 1), look: typeof m.look === 'number' ? num(m.look, -7, 7) : null, shoot: !!m.shoot, post: !!m.post, sprint: !!m.sprint, hands: !!m.hands, held: num(m.held, 0, 60), at: num(m.at, 0, 1e9), steals: num(m.steals, 0, 1e9), skips: num(m.skips, 0, 1e9), replays: num(m.replays, 0, 1e9), passes: num(m.passes, 0, 1e9), aim: m.aim && { to: typeof m.aim.to === 'string' ? m.aim.to : null, u: num(m.aim.u, -9, 99), v: num(m.aim.v, -99, 99) } };
+      if (b.shoot !== a.shoot || b.post !== a.post || b.hands !== a.hands || b.passes > a.passes) break;
     }
     if (!fresh) b = { ...a, held: a.held + (a.shoot ? dt : 0) };
     this.ack = (fresh ? b.at : this.ack) + dt; this.now = b; return { ...b, steal: b.steals > a.steals, pass: b.passes > a.passes ? b.aim : null, skip: b.skips > a.skips, replay: b.replays > a.replays };

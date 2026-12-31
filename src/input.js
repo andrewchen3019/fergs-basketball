@@ -6,6 +6,7 @@ export const input = {
   mouseDY: 0,
   dragging: false,
   firing: false, // left button held while the mouse is locked
+  raising: false, // the same with the right button
   wheel: 0,
   clicks: [], // {x, y} in normalized device coords
   mouse: null, // where the pointer is, in the same way; null before it has moved
@@ -30,18 +31,21 @@ export const input = {
 export function initInput(canvas) {
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return; // the arrows move a slider, and letters are typed
-    if (['Space', 'Slash', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (['Space', 'Slash', 'Quote', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (!input.keys.has(e.code)) input.pressed.add(e.code);
     input.keys.add(e.code);
   });
   window.addEventListener('keyup', (e) => input.keys.delete(e.code));
-  window.addEventListener('blur', () => input.keys.clear());
+  window.addEventListener('blur', () => { input.keys.clear(); input.raising = false; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 2) { input.raising = input.pointerLocked; return; }
     input.dragging = true;
     if (e.button === 0) { input.firing = input.pointerLocked; if (input.pointerLocked) input.clicks.push({ x: 0, y: 0 }); /* where he looks */ else if (!input.grabs()) input.clicks.push({ x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 }); } // the press that locks the mouse isn't a shot
   });
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 2) { input.raising = false; return; }
     input.dragging = false;
     input.firing = false;
   });
@@ -55,6 +59,6 @@ export function initInput(canvas) {
   canvas.addEventListener('wheel', (e) => { input.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
   document.addEventListener('pointerlockchange', () => {
     input.pointerLocked = document.pointerLockElement === canvas;
-    if (!input.pointerLocked) input.firing = false;
+    if (!input.pointerLocked) input.firing = input.raising = false;
   });
 }

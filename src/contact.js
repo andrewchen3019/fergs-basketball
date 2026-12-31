@@ -26,7 +26,7 @@ export class Contact extends Brains {
       const nu = d > 1e-3 ? du / d : 0, nv = d > 1e-3 ? dv / d : 1, fast = (o, s) => (o.slam ? 0 : Math.max(0, s * (o.vu * nu + o.vv * nv))), x = fast(p, -1), y = fast(q, 1); // how fast each of them runs into the other
       if (!n && x + y > this.limit(a, b, x > y ? a : b) && teamOf(a) !== teamOf(b) && this.phase === 'play' && !p.slam && !q.slam && !(p.down > 0) && !(q.down > 0) && p.y < 0.1 && q.y < 0.1) { this.crashInto(a, b, x, y, nu, nv); if (this.phase !== 'play') return; }
       // it is the one who runs that gives way; one in flight, or on his way to throw the ball in, does not
-      const firm = (w, o) => (o.slam || o.duty ? 40 : 1) * this.trait(w, 'strength'), k = firm(a, p), l = firm(b, q), f = (x + 0.3) * l / ((x + 0.3) * l + (y + 0.3) * k), push = Math.min(ROOM - d, n ? 1 : dt * 9);
+      const h = this.has, firm = (w, o) => (o.slam || o.duty ? 40 : o.box ? 2.4 : h && w !== h && (o.stance || o.hands || (w === this.foe(h) && this.as(teamOf(h), () => this.walled(h, w)))) ? 2 : 1) * this.trait(w, 'strength'), k = firm(a, p), l = firm(b, q), f = (x + 0.3) * l / ((x + 0.3) * l + (y + 0.3) * k), push = Math.min(ROOM - d, n ? 1 : dt * 9);
       if (!only || a === only) { p.u += nu * push * f; p.v += nv * push * f; } if (!only || b === only) { q.u -= nu * push * (1 - f); q.v -= nv * push * (1 - f); }
       if (n) continue;
       // what he had of speed towards the other one is gone, he drags along the side of him, and needs a moment to get going again

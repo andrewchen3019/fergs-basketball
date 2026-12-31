@@ -23,9 +23,9 @@ export class Brains extends Versus {
   // how much room somebody has
   room(w) { let d = 9; for (const o of TEAM[rival(teamOf(w))]) d = Math.min(d, gap(this[o], this[w])); return d; }
   // the chance of a bot to make a shot from where he is
-  odds(w) {
-    const r = this.dist(this[w]), base = r < 2.3 ? 0.8 : r < 5 ? 0.54 : r < 7.4 ? 0.44 : 0.44 - (r - 7.4) * 0.2;
-    return clamp(base * this.trait(w, r < 2.3 ? 'inside' : r > ARC ? 'three' : 'mid') * this.skill[teamOf(w)].aim * (1 - 0.55 * clamp((2.3 - this.room(w)) / 1.5, 0, 1)), 0, 0.93);
+  odds(w, cover = clamp(this.cover(w) * 1.4, 0, 0.95) /* they will have a hand up by then */, kind = '') {
+    const r = this.dist(this[w]), base = kind === 'Tip-in' ? 0.55 : r < 2.3 ? 0.84 : r < 5 ? 0.6 : r < 7.4 ? 0.53 : 0.53 - (r - 7.4) * 0.2;
+    return clamp(base * this.trait(w, r < 2.3 ? 'inside' : r > ARC ? 'three' : 'mid') * this.skill[teamOf(w)].aim * (1 - (r < 2.3 ? 0.5 : 0.52) * cover) * (this[w].got > this.time - 1.6 && r > 5 && kind !== 'Tip-in' ? 1.06 : 1), 0, 0.93);
   }
   value(w) { return this.odds(w) * this.points(w); }
   // what a drive to the basket is worth from here: less with somebody in front, and less for each who can help
@@ -80,15 +80,15 @@ export class Brains extends Versus {
   crash(w, p, a, dt) {
     const t = teamOf(w), b = this.ball, l = this.landing(1.3), own = t === teamOf(this.shot.who), rank = TEAM[t].filter((o) => gap(this[o], l) < gap(p, l)).length, soon = this.shot.touched || l.t < 0.45;
     if (!own && !soon) { // between his man and the basket, his back against him, until the ball comes off
-      const m = this[this.men[w]] || p, rim = { u: LONG, v: 0 }, d = gap(m, rim) || 1; if (d < 7) return this.walk(w, m.u + (rim.u - m.u) / d * 0.8, m.v - m.v / d * 0.8, { stop: 0.1, start: 0.15, back: 9 });
+      const m = this[this.men[w]] || p, rim = { u: LONG, v: 0 }, d = gap(m, rim) || 1; if (d < 7) return { ...this.walk(w, m.u + (rim.u - m.u) / d * 0.8, m.v - m.v / d * 0.8, { stop: 0.1, start: 0.15, back: 9 }), stance: gap(p, m) < 1.5 };
       return this.walk(w, LONG - 3.5, clamp(p.v, -2, 2), { back: 9 });
     }
     if (own && !big(w) && rank > 0 && ROSTER[w].pos !== 'SF') return this.walk(w, 9.5, clamp(p.v * 0.6, -3, 3), { back: 12, pace: 0.8 }); // the guards see to it that nobody runs away
     if (rank < 2 || (own && big(w))) {
-      const i = this.go(p, l.u, l.v, 0.15, true); i.look = toward(p, b); if (this.shot.touched && b.vy < 0 && b.y > 1.5 && b.y < 2.7 && gap(p, b) < 1 && p.armed && this.rnd() < 6 * dt) i.shoot = true; return i;
+      const i = this.go(p, l.u, l.v, 0.15, true); i.look = toward(p, b); if (own && p.y > 0 && p.pressed) { i.shoot = true; return i; } /* up already: he tips it in if he can */ if (this.shot.touched && b.vy < 0 && b.y > 1.5 && b.y < 2.7 && gap(p, b) < 1 && p.armed && this.rnd() < 6 * dt) i.shoot = true; return i;
     }
     if (own) return this.walk(w, p.u, p.v);
-    const m = this[this.men[w]] || p, d = gap(m, l) || 1; return this.walk(w, m.u + (l.u - m.u) / d * 0.8, m.v + (l.v - m.v) / d * 0.8, { stop: 0.1, start: 0.2, back: 9 }); // he keeps his man away from it
+    const m = this[this.men[w]] || p, d = gap(m, l) || 1; return { ...this.walk(w, m.u + (l.u - m.u) / d * 0.8, m.v + (l.v - m.v) / d * 0.8, { stop: 0.1, start: 0.2, back: 9 }), stance: gap(p, m) < 1.5 }; // he keeps his man away from it
   }
 
   // ------------------------------------------------------------------ throwing in
@@ -120,6 +120,8 @@ export class Brains extends Versus {
     if (P.for !== h && P === this.play) { P.for = h; P.t2 = 0; this.space(P, h); } // somebody else has it now: they make room for him
     // the one with the ball has come to where another one stands: that one goes elsewhere
     const c = Object.keys(P.spots).some((w) => gap(P.spots[w], p) < 2.4 && this.dist(this[w]) < 11); P.crowd = c ? (P.crowd || 0) + dt : 0; if (P.crowd > 0.5) { P.crowd = 0; this.space(P, h); }
+    // he goes to the basket: the others move to where he can find them behind the arc
+    if (r < 5 && !P.kick && this.phase === 'play' && -(p.vu * p.u + p.vv * p.v) / (r || 1) > 1.8) { P.kick = true; this.space(P, h); } else if (r > 6.5) P.kick = false;
   }
   callPlay(t, h) {
     const was = this.play?.name, bots = TEAM[t].filter((w) => w !== h && !this.people.includes(w)), own = this.people.includes(h); let name = PLAYS[Math.floor(this.rnd() * PLAYS.length)]; if (name === was) name = PLAYS[Math.floor(this.rnd() * PLAYS.length)];
@@ -127,12 +129,17 @@ export class Brains extends Versus {
     if (name === 'pick' && bigs.length && !(own && this.rnd() < 0.4)) { const w = near(bigs); P.jobs[w] = 'screen'; P.side = this[h].v > 2 ? -1 : this[h].v < -2 ? 1 : P.side; } else if (name === 'post' && bigs.length) { const w = bigs[Math.floor(this.rnd() * bigs.length)]; P.jobs[w] = 'post'; P.side = this[h].v >= 0 ? 1 : -1; } else if (name === 'cut' && small.length) { const w = small[Math.floor(this.rnd() * small.length)]; P.jobs[w] = 'cut'; } else P.name = 'iso';
     this.space(P, h);
   }
+  // a person wants a screen: the nearest big one comes, or whoever is near. On which side? Where he pushes the stick, else towards the middle
+  callScreen(h, i = REST) {
+    const t = teamOf(h), p = this[h], bots = TEAM[t].filter((w) => w !== h && !this.people.includes(w) && !this[w].duty && !(this[w].down > 0)), bigs = bots.filter((w) => big(w) && gap(this[w], p) < 11), near = (l) => l.sort((a, b) => gap(this[a], p) - gap(this[b], p))[0], w = near(bigs) || near(bots); if (!w || this.dist(p) > 12) return;
+    const r = this.dist(p) || 1, x = (i.u * p.v - i.v * p.u) / r, P = this.play = { team: t, name: 'pick', t: 0, jobs: { [w]: 'screen' }, spots: this.play?.spots || {}, over: false, for: h, set: false, side: Math.abs(x) > 0.3 ? Math.sign(x) : p.v > 0 ? -1 : 1, asked: true }; this.space(P, h); this.say('screen', w, h);
+  }
   // a place of his own for everybody who has no job, far from the ball and from each other
   space(P, h) {
     const p = this[h], t = P.team, free = TEAM[t].filter((w) => w !== h && !this.people.includes(w) && !P.jobs[w]), busy = [p, ...this.people.filter((w) => w !== h && teamOf(w) === t).map((w) => this[w])], old = P.spots; P.spots = {};
     const low = Object.values(P.jobs).includes('post') ? null : { u: 1.5, v: p.v >= 0 ? -3.6 : 3.6 }, left = WIDE.filter((s) => busy.every((b) => gap(b, s) > 3.2)); // low: beside the basket on the far side
     const centre = low && free.find((w) => ROSTER[w].pos === 'C') || (low && free.find(big)); if (centre) { P.spots[centre] = low; free.splice(free.indexOf(centre), 1); }
-    const pairs = free.flatMap((w) => left.map((s) => [gap(this[w], s) - (old[w] === s ? 3 : 0) + (big(w) && s.u > 7 ? 2 : 0), w, s])).sort((a, b) => a[0] - b[0]); for (const [, w, s] of pairs) if (!P.spots[w] && !Object.values(P.spots).includes(s)) P.spots[w] = s;
+    const pairs = free.flatMap((w) => left.map((s) => [gap(this[w], s) - (old[w] === s ? 3 : 0) + (big(w) && s.u > 7 ? 2 : 0) - (P.kick && s.u < 1 ? 1.5 : 0) + (ROSTER[w].pos === 'SG' && s.u > 7 ? 1.5 : 0) - (ROSTER[w].pos === 'PG' && s.u > 7 ? 1.5 : 0), w, s])).sort((a, b) => a[0] - b[0]); for (const [, w, s] of pairs) if (!P.spots[w] && !Object.values(P.spots).includes(s)) P.spots[w] = s;
     for (const w of free) P.spots[w] ??= { u: 9.8, v: this[w].v >= 0 ? 4.2 : -4.2 };
   }
   support(w, p, a, dt) {
@@ -142,7 +149,7 @@ export class Brains extends Versus {
     const q = this[h], job = P.jobs[w];
     if (job === 'screen') { // beside whoever guards the ball, and there he stands like a wall
       const o = this[this.foe(h)], r = this.dist(q) || 1, k = P.side, u = o.u - (-q.v / r) * -k * 0.8, v = o.v - (q.u / r) * -k * 0.8 * -1, d = Math.hypot(u - p.u, v - p.v);
-      if (P.set) { P.since = (P.since || 0) + dt; if (P.since > 0.55 || this.dist(q) < this.dist(p) - 0.2) { P.jobs[w] = 'roll'; a.on = true; } return { ...REST, look: toward(p, o) }; }
+      if (P.set) { P.since = (P.since || 0) + dt; if (P.since > (P.asked ? 2.6 : 0.55) || (this.dist(q) < this.dist(p) - 0.2)) { P.jobs[w] = 'roll'; a.on = true; } return { ...REST, look: toward(p, o) }; }
       if (d < 0.4 && this.has) P.set = true; if (P.t > 4) { delete P.jobs[w]; this.space(P, h); } return this.walk(w, u, v, { fast: true, stop: 0.12, start: 0.3, eye: o });
     }
     if (job === 'roll' || job === 'cut') { // hard to the basket, his hands ready
@@ -154,12 +161,12 @@ export class Brains extends Versus {
     if (job === 'post') return this.walk(w, 2.3, P.side * 2.6, { stop: 0.25, start: 0.7 });
     const s = P.spots[w]; if (!s) return this.walk(w, p.u, p.v); const d = gap(p, s), far = this.dist(p) > this.dist(this.ball) + 4;
     // somebody guards him too closely, and looks only at the ball: behind his back to the basket
-    if (P.name !== 'bring' && d < 1 && !Object.values(P.jobs).some((j) => j === 'cut' || j === 'roll') && this.has && this.dist(q) > 5 && !big(w) && (a.back = (a.back || 0) + dt) > 3) { a.back = this.rnd() * 1.5; if (this.room(w) < 1.3 && this.lane(p, RIM) > 0.5) P.jobs[w] = 'cut'; }
+    if (P.name !== 'bring' && d < 1 && !Object.values(P.jobs).some((j) => j === 'cut' || j === 'roll') && this.has && this.dist(q) > 5 && !big(w) && (a.back = (a.back || 0) + dt) > 1.8) { a.back = this.rnd() * 1.5; if ((this.room(w) < 1.3 || this.lane(q, p) < 0.3 /* his man stands in the way of the pass */) && this.lane(p, RIM) > 0.5) P.jobs[w] = 'cut'; }
     return this.walk(w, s.u, s.v, { stop: 0.35, start: 1.3, fast: far, pace: d > 2.5 ? 1 : 0.7 });
   }
 
   // ------------------------------------------------------------------ with the ball
-  shootNow(w, a) { const good = this.rnd() < this.odds(w), e = 0.13 + this.rnd() * 0.12; a.shot = { at: good ? IDEAL - 0.008 : IDEAL + (this.rnd() < 0.5 ? -e : e) }; return { ...REST, shoot: true }; } // on time, or not quite
+  shootNow(w, a) { a.shot = { at: IDEAL - 0.008 }; return { ...REST, shoot: true }; }
   letGo(a, dt) { if (!a.shot) a.shot = { at: IDEAL }; if (this.charge >= a.shot.at) { a.shot = null; return { ...REST }; } if ((a.shot.t = (a.shot.t || 0) + dt) > 1.4) a.shot = null; return { ...REST, shoot: true }; }
   atLine(w, a, dt) {
     if (this.charge || a.shot) return this.letGo(a, dt); if (a.t > 0) return { ...REST };
@@ -174,6 +181,7 @@ export class Brains extends Versus {
     const mine = this.people.find((q) => q === this.call?.w && teamOf(q) === teamOf(w)); if (mine && a.mode !== 'throw' && gap(p, this[mine]) < 12 && this.lane(p, this[mine]) > 0.35) { a.mode = 'throw'; a.to = mine; a.t = 0.15; }
     if (away && r > 3 && a.mode !== 'go' && a.mode !== 'throw') { a.mode = 'go'; a.time = 0; a.way = 0; } // nobody before him: he runs
 
+    const m = this.misser; if (m && teamOf(m) !== teamOf(w) && this.time - this.missedAt < 0.3 && gap(this[m], p) < 1.6 && r < 9.6 && this.grace <= 0) { this.misser = null; a.mode = 'go'; a.time = a.stuck = a.tries = 0; a.way = 0; a.look2 = 0.3; p.burst = 0.5; } // somebody reached for it and missed: past him
     if (a.mode === 'throw') { // he turns to the other one first
       const q = this[a.to]; if (a.t > 0) return { ...REST, look: toward(p, q) }; if (this.lane(p, q) > (late ? 0.25 : 0.4)) { this.throwTo(w, a.to); a.mode = 'off'; return { ...REST }; } this.look(w, a, 0.4);
     }
@@ -191,8 +199,10 @@ export class Brains extends Versus {
     if (a.t > 0) { const n = Math.floor((this.time - a.seen) / 0.42) % (mates.length + 1), q = mates[(n + w.length) % mates.length]; return { ...REST, look: n === 0 ? rim : rim + clamp(Math.atan2(Math.sin(toward(p, this[q]) - rim), Math.cos(toward(p, this[q]) - rim)), -1.1, 1.1) }; }
     return this.decide(w, p, a, { r, late, o });
   }
+  // what each of them would rather do: a shooter looks for the open three, a big one for the basket, and a point guard for the others
+  likes(w, r) { const pos = ROSTER[w].pos, three = this.points(w) === 3; return pos === 'PG' ? (three ? -0.2 : -0.08) : pos === 'SG' ? (three && this.room(w) > 1.7 ? 0.06 : 0) : big(w) ? (r < 3.4 ? 0.12 : three ? -0.35 : 0) : three ? -0.15 : 0; }
   decide(w, p, a, { r, late, o }) {
-    const gone = SHOT_CLOCK - this.clock, room = this.room(w), bar = late ? 0.15 : 1.16 - 0.033 * gone, own = r < 8.7 ? this.value(w) : 0, { best, top } = this.mate(w), run = this.drive(w), P = this.play; a.lay = this.rnd() < 0.45;
+    const gone = SHOT_CLOCK - this.clock, room = this.room(w), bar = late ? 0.15 : 1.16 - 0.033 * gone, own = r < 8.7 ? this.value(w) + this.likes(w, r) : 0, { best, top } = this.mate(w), run = this.drive(w), P = this.play; a.lay = this.rnd() < 0.45;
     const quick = a.quick && own > 0.92; a.quick = false; if (quick) return this.shootNow(w, a);
     if (own > bar && r > 2 && own > top - 0.15 && own > run - 0.1 && this.grace <= 0) return this.shootNow(w, a);
     if (best && this.lane(p, this[best]) > 0.45 && this.grace < 0.6 && (top > Math.max(own, run) + 0.12 && top > bar - 0.12 || (this.people.includes(best) && !this.touched) || late && top > 0.7)) { a.mode = 'throw'; a.to = best; a.t = 0.14; return { ...REST }; }
@@ -246,14 +256,20 @@ export class Brains extends Versus {
     const near = all.filter((d) => d !== on).map((d) => [how(d) + (this.people.includes(d) ? (gap(this[d], q) < 1.7 ? -0.6 : 9) : 0), d]).sort((x, y) => x[0] - y[0])[0]; // a person goes where he likes: he has the ball when he is there
     if (near && (was > 2.1 && near[0] < was - 0.8 || (this.people.includes(near[1]) && near[0] < was - 0.2))) { const o = this.men[near[1]]; this.men[near[1]] = h; this.men[on] = o; this.menT = 0.9; this.ai[near[1]].on = this.ai[on].on = true; }
   }
+  // how much bot `w` makes of a habit of `o`
+  knows(w, o, what) { return this.people.includes(o) ? this.habits.get(o, what, this.time, this.skill[teamOf(w)].wits) : 0; }
+  // a pump fake: whoever stands before him may go up for it, unless he has seen too many of them
+  faked(o) {
+    const d = this.foe(o), p = this[d]; if (!this.people.includes(o)) return; if (!this.people.includes(d) && gap(p, this[o]) < 2.2 && p.y === 0 && p.stun <= 0 && this.rnd() < 0.6 * (this[o].fresh ?? 1) * (1 - 0.75 * this.knows(d, o, 'fake'))) this.ai[d].bite = 0.06 + this.rnd() * 0.08; this.habits.did(o, 'fake', this.time); this[o].fresh *= 0.6;
+  }
   guard(w, p, a, dt) {
     const sk = this.skill[teamOf(w)], h = this.has, m = this[this.men[w]] || this[TEAM[rival(teamOf(w))][0]], b = h ? this[h] : this.pass && !this.pass.loose ? { u: this.pass.u, v: this.pass.v } : this.ball, home = { u: LONG, v: 0 }, on = h && this.men[w] === h, next = this.pass && this.men[w] === this.pass.to, d = gap(m, home) || 1, mine = gap(p, home);
     const eye = h ? this[h] : this.ball; let u, v, o = {};
     if (on || next) { // in his way, an arm's length off, and a moment behind what he does
       const lag = 1 - Math.exp(-dt / (0.1 * sk.think)); if (a.man !== m) { a.man = m; a.mu = m.u; a.mv = m.v; } a.mu += (m.u + m.vu * 0.18 - a.mu) * lag; a.mv += (m.v + m.vv * 0.18 - a.mv) * lag;
-      const e = { u: a.mu, v: a.mv }, l = gap(e, home) || 1, off = m.duty ? 1.5 : this.charge ? 0.8 : l > 10 ? 2.2 : l > 7.8 ? 1.35 : 1, k = Math.min(off, l * 0.8) / l; u = e.u + (home.u - e.u) * k; v = e.v + (home.v - e.v) * k; o = { stop: 0.1, start: 0.22, fast: true, back: mine > d + 1 ? 2.5 : 9 };
+      const e = { u: a.mu, v: a.mv }, l = gap(e, home) || 1, off = m.duty ? 1.5 : this.charge ? 0.8 : (l > 10 ? 2.2 : l > 7.8 ? 1.35 : 1) * (1 - (l > 5.5 && l < 10 ? 0.3 * this.knows(w, this.men[w], 'three') : 0) + (l > 3 ? 0.25 * this.knows(w, this.men[w], 'paint') : 0)), k = Math.min(off, l * 0.8) / l, s = this.knows(w, this.men[w], 'side') * 0.35 * clamp((l - 2) / 2, 0, 1); u = e.u + (home.u - e.u) * k - (home.v - e.v) / l * s; v = e.v + (home.v - e.v) * k + (home.u - e.u) / l * s; o = { stop: 0.1, start: 0.22, fast: true, back: mine > d + 1 ? 2.5 : 9 };
     } else { // between his man and the basket, the further off the ball is the deeper, and always where he sees both
-      a.man = null; const far = gap(m, b), k = clamp((far - 2.3) * 0.42, 0.9, 4), f = Math.min(k, d * 0.75) / d; u = m.u + (home.u - m.u) * f; v = m.v + (home.v - m.v) * f; const s = clamp(far * 0.03, 0.05, 0.22); u += (b.u - u) * s * 0.4; v += (b.v - v) * s;
+      a.man = null; const far = gap(m, b), k = clamp((far - 2.3) * 0.42 * (1 + 0.35 * (h ? this.knows(w, h, 'paint') : 0) - 0.4 * this.knows(w, this.men[w], 'three')), 0.9, 4), f = Math.min(k, d * 0.75) / d; u = m.u + (home.u - m.u) * f; v = m.v + (home.v - m.v) * f; const s = clamp(far * 0.03, 0.05, 0.22); u += (b.u - u) * s * 0.4; v += (b.v - v) * s;
       if (d < 4.2) { const l = far || 1; u = m.u + (b.u - m.u) / l * 0.75; v = m.v + (b.v - m.v) / l * 0.75; } // one who waits under the basket: in front of him, in the way of the pass
       if (h) { // the ball comes through: whoever is nearest to the basket steps in its way
         const q = this[h], l = gap(q, home), first = TEAM[teamOf(w)].find((x) => this.men[x] === h), beaten = first && (gap(this[first], home) > l + 0.1 || this[first].down > 0) && l < 8;
@@ -264,8 +280,9 @@ export class Brains extends Versus {
     if (u < LONG - 11.5) { u = LONG - 9.5; v *= 0.6; } // he does not chase them over the whole court
     const i = this.walk(w, u, v, { ...o, eye }); if (on && !i.sprint && h && !this[h].duty) i.sprint = gap(p, { u, v }) > 0.55 && p.breath > 0.1;
     if (h && this.phase === 'play') {
-      const q = this[h], near = gap(p, q);
-      if ((this.charge > 0.12 || q.slam) && near < 2) { if (a.seen2 !== h) { a.seen2 = h; a.leap = this.rnd() < (q.slam ? 0.3 : 0.62) * sk.jump * Math.min(1.25, this.trait(w, 'block')) ? 0.05 + this.rnd() * 0.22 : 9; } if ((a.leap -= dt) <= 0) { i.shoot = true; a.leap = 9; } } else if (!this.charge && !q.slam) a.seen2 = null;
+      const q = this[h], near = gap(p, q); if (on && near < 1.9 && !i.sprint) i.stance = true; if (this.charge > 0.05 && near < 2.2 && p.y === 0) i.hands = true;
+      if (a.bite > 0 && (a.bite -= dt) <= 0) { i.shoot = true; i.hands = false; }
+      if ((this.charge > 0.12 || q.slam) && near < 2) { if (a.seen2 !== h) { a.seen2 = h; a.leap = this.rnd() < (q.slam ? 0.3 : 0.62) * sk.jump * Math.min(1.25, this.trait(w, 'block')) * (1 - 0.45 * this.knows(w, h, 'fake')) ? 0.05 + this.rnd() * 0.22 : 9; } if ((a.leap -= dt) <= 0) { i.shoot = true; a.leap = 9; } } else if (!this.charge && !q.slam) a.seen2 = null;
       if (near < 1.25 && !this.charge && this.rnd() < 0.08 * sk.hands * this.trait(w, 'steal') * dt) i.steal = true;
     }
     return i;
