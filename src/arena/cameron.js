@@ -22,7 +22,7 @@ const wood = () => surface('oakgrain', { color: new THREE.Color(1.5, 1.02, 0.5),
 const bench = () => surface('oakgrain', { color: new THREE.Color(1.15, 0.9, 0.56), roughness: 0.6, emissive: '#5a3a18', emissiveIntensity: 0.04 });
 // long narrow strips of maple, the same all over the floor
 const strips = (g, w, h, k) => { g.fillStyle = '#d6b27a'; g.fillRect(0, 0, w, h); for (let y = 0, j = 0; y < h; y += k / 12, j++) for (let x = -((j * 97) % (k * 2.2)); x < w; x += k * 2.2) { const q = Math.sin(x * 12.9 + j * 78.2) * 43758.5; g.fillStyle = `rgba(${q - Math.floor(q) > 0.5 ? '255,232,185' : '130,85,35'},${0.03 + 0.1 * Math.abs(q % 1)})`; g.fillRect(x, y, k * 2.18, k / 13.6); } };
-const maple = () => { const t = canvas(1024, 512, (g) => strips(g, 1024, 512, 60)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 1024, 60 / 512); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.3, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.07 }); };
+const maple = () => { const t = canvas(1024, 512, (g) => strips(g, 1024, 512, 60)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 1024, 60 / 512); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.52, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.07 }); };
 // the lamps hang over the court: how much of their light gets this far
 const glowAt = (x, y, z) => { const d = Math.hypot(Math.max(0, Math.abs(x - CX) - 12), Math.max(0, Math.abs(z - CZ) - 6)); return Math.max(0.2, 1.05 - d * 0.042 - Math.max(0, y - 2) * 0.035); };
 
@@ -63,7 +63,7 @@ function bowl(B, T, S) {
   const conc = lit('#7d786b', 0.05, 0.9), blue = lit(BLUE, 0.16, 0.6), oak = wood(), plank = bench(), pale = lit('#c9c0a6', 0.07, 0.8), up = [0, 1, 0], seats = [];
   // ------------------------------------ the floor and the court painted on it
   const F = ring(0); const mp = maple(); for (let i = 1; i < 7; i++) face(T, mp, [F[0], F[i], F[i + 1]].map(([x, z]) => [x, 0.03, z]), up, [F[0], F[i], F[i + 1]]);
-  const cw = 34, ch = 19.6, court = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: courtArt(cw, ch), roughness: 0.3, emissive: '#ffffff', emissiveIntensity: 0.07 }));
+  const cw = 34, ch = 19.6, court = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: courtArt(cw, ch), roughness: 0.52, emissive: '#ffffff', emissiveIntensity: 0.07 }));
   court.material.emissiveMap = court.material.map; court.position.set(CX, 0.045, CZ); court.receiveShadow = true; court.userData.keep = true; S.add(court);
   // ------------------------------------ the upper stand
   for (let k = 0; k < ROWS; k++) {
@@ -258,8 +258,8 @@ function steel(B, T, S) {
   for (let i = 0; i < 9; i++) for (const q of [-1, 1]) { const x = CX - 36 + i * 8; for (const [a, b] of [[2, 9.8], [9.8, 16.6]]) if (i % 2 === (a > 5 ? 1 : 0)) { bar([x + 0.2, sky(a) - 0.35, CZ + q * a], [x + 7.8, sky(b) - 0.35, CZ + q * b], 0.055); bar([x + 0.2, sky(b) - 0.35, CZ + q * b], [x + 7.8, sky(a) - 0.35, CZ + q * a], 0.055); } bar([x, arch(9.8) + 0.1, CZ + q * 9.8], [x + 2, sky(9.8) - 0.2, CZ + q * 9.8], 0.07); bar([x + 8, arch(9.8) + 0.1, CZ + q * 9.8], [x + 6, sky(9.8) - 0.2, CZ + q * 9.8], 0.07); }
   for (const q of [-1, 1]) { const tube = (r, y, z, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 77, 14).rotateZ(Math.PI / 2), m); o.position.set(CX, y, CZ + q * z); S.add(o); }; tube(0.045, 10.6, 6, lit('#7a2a22', 0.05, 0.5)); tube(0.3, 10.25, 18.6, lit('#8d8468', 0.05, 0.6)); tube(0.05, 10.5, 14, cream); }
   // the lamps: big glass bells, brightest over the court, and their glare
-  const shade = lit('#b9bcbc', 0.05, 0.35, { metalness: 0.5 }), bell = new THREE.CylinderGeometry(0.1, 0.27, 0.36, 14, 1, true), glare = new THREE.SpriteMaterial({ map: canvas(64, 64, (g) => { const h = g.createRadialGradient(32, 32, 0, 32, 32, 32); h.addColorStop(0, 'rgba(255,248,230,0.85)'); h.addColorStop(0.18, 'rgba(255,240,210,0.28)'); h.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = h; g.fillRect(0, 0, 64, 64); }), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 });
-  const lamp = (x, y, z, hot) => { const at = (g, m, yy) => { const o = new THREE.Mesh(g, m); o.position.set(CX + x, yy, CZ + z); S.add(o); }; at(new THREE.CylinderGeometry(0.09, 0.11, 0.3, 10), shade, y + 0.32); at(bell, glow(hot ? '#fff6e2' : '#ffe6b8', hot ? 5 : 1.6), y); at(new THREE.CylinderGeometry(0.012, 0.012, sky(Math.abs(z)) - y - 0.45, 4), shade, (y + 0.45 + sky(Math.abs(z))) / 2); if (hot) { const s = new THREE.Sprite(glare); s.position.set(CX + x, y - 0.05, CZ + z); s.scale.setScalar(2.1); s.userData.keep = true; S.add(s); } };
+  const shade = lit('#b9bcbc', 0.05, 0.35, { metalness: 0.5 }), bell = new THREE.CylinderGeometry(0.1, 0.27, 0.36, 14, 1, true), glare = new THREE.SpriteMaterial({ map: canvas(64, 64, (g) => { const h = g.createRadialGradient(32, 32, 0, 32, 32, 32); h.addColorStop(0, 'rgba(255,248,230,0.85)'); h.addColorStop(0.18, 'rgba(255,240,210,0.28)'); h.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = h; g.fillRect(0, 0, 64, 64); }), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.38 });
+  const lamp = (x, y, z, hot) => { const at = (g, m, yy) => { const o = new THREE.Mesh(g, m); o.position.set(CX + x, yy, CZ + z); S.add(o); }; at(new THREE.CylinderGeometry(0.09, 0.11, 0.3, 10), shade, y + 0.32); at(bell, glow(hot ? '#fff6e2' : '#ffe6b8', hot ? 2.6 : 1.3), y); at(new THREE.CylinderGeometry(0.012, 0.012, sky(Math.abs(z)) - y - 0.45, 4), shade, (y + 0.45 + sky(Math.abs(z))) / 2); if (hot) { const s = new THREE.Sprite(glare); s.position.set(CX + x, y - 0.05, CZ + z); s.scale.setScalar(2.1); s.userData.keep = true; S.add(s); } };
   for (let i = 0; i < 7; i++) for (const z of [-8.4, -4.2, 4.2, 8.4]) lamp(-18 + i * 6, 9.7 + (i % 2) * 0.35, z, true);
   for (let i = 0; i < 9; i++) for (const z of [-21, -14.5, 14.5, 21]) lamp(-32 + i * 8, Math.abs(z) > 17 ? 9.5 : 10.2, z, false);
   // ------------------------------------ banners: pale ones in staggered ranks over the court, blue ones between the girders
@@ -292,7 +292,7 @@ function steel(B, T, S) {
   // ------------------------------------ the baskets, held from the roof by long white struts
   const white = lit('#cfc6a6', 0.08, 0.5), red = lit('#e0401c', 0.3, 0.4), pane = new THREE.MeshPhysicalMaterial({ color: '#dfeef8', transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false });
   const mesh = canvas(128, 64, (g) => { g.strokeStyle = '#fff'; g.lineWidth = 3.4; for (let i = -4; i < 12; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 32, 64); g.moveTo(i * 16 + 32, 0); g.lineTo(i * 16, 64); g.stroke(); } }); mesh.wrapS = THREE.RepeatWrapping; mesh.repeat.x = 1.5;
-  const nets = [];
+  const nets = [], dial = document.createElement('canvas'); dial.width = 296; dial.height = 160; const digits = new THREE.CanvasTexture(dial); digits.colorSpace = THREE.SRGBColorSpace; const timer = print(digits, 1.5); // hoops.js sets the clocks
   for (const s of [-1, 1]) { // s: which end; the basket faces the middle
     const rx = CX + s * 12.75, bx = rx + s * 0.4, add = (g, m, x, y, z, keep) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, CZ + z); o.castShadow = !keep; if (keep) o.userData.keep = true; S.add(o); return o; };
     add(new THREE.TorusGeometry(0.2286, 0.013, 8, 32).rotateX(Math.PI / 2), red, rx, 3.05, 0); add(new THREE.BoxGeometry(0.17, 0.05, 0.12), red, rx + s * 0.31, 3.04, 0);
@@ -303,10 +303,10 @@ function steel(B, T, S) {
     add(new THREE.BoxGeometry(0.1, 0.12, 1.86), lit(BLUE, 0.35), bx, 2.84, 0);
     // the red light round the glass, and the shot clock on top
     for (const y of [2.93, 3.93]) add(new THREE.BoxGeometry(0.02, 0.022, 1.8), glow('#ff3a58', 1.5), bx - s * 0.03, y, 0); for (const z of [-0.89, 0.89]) add(new THREE.BoxGeometry(0.02, 1, 0.022), glow('#ff3a58', 1.5), bx - s * 0.03, 3.43, z);
-    add(new THREE.BoxGeometry(0.2, 0.46, 0.8), lit('#14161a', 0.04), bx + s * 0.1, 4.28, 0); { const o = add(new THREE.PlaneGeometry(0.74, 0.4), print(canvas(148, 80, (g) => { g.fillStyle = '#050505'; g.fillRect(0, 0, 148, 80); g.fillStyle = '#ff9a20'; g.font = '800 34px monospace'; g.textAlign = 'center'; g.fillText('12:25', 74, 34); g.fillStyle = '#ff3020'; g.fillText('30', 74, 70); }), 1.8), bx - s * 0.006, 4.28, 0); o.rotation.y = -s * Math.PI / 2; }
+    add(new THREE.BoxGeometry(0.2, 0.46, 0.8), lit('#14161a', 0.04), bx + s * 0.1, 4.28, 0); { const o = add(new THREE.PlaneGeometry(0.74, 0.4), timer, bx - s * 0.006, 4.28, 0, true); o.rotation.y = -s * Math.PI / 2; }
     const back = bx + s * 0.35; add(new THREE.BoxGeometry(0.4, 0.5, 0.5), white, bx + s * 0.22, 3.4, 0);
     for (const z of [-1, 1]) { bar([back, 3.4, CZ + z * 0.25], [rx - s * 5.5, 11.4, CZ + z * 2.6], 0.1, white); bar([back, 3.6, CZ + z * 0.25], [rx + s * 1.5, 11.6, CZ + z * 2.2], 0.09, white); for (let k = 1; k < 5; k++) { const f = k / 5; bar([back + (rx - s * 5.5 - back) * f, 3.4 + 8 * f, CZ + z * (0.25 + 2.35 * f)], [back + (rx + s * 1.5 - back) * (f - 0.1), 3.6 + 8 * (f - 0.1), CZ + z * (0.25 + 1.95 * (f - 0.1))], 0.045, white); } }
     for (let k = 1; k < 5; k++) { const f = k / 5; bar([back + (rx - s * 5.5 - back) * f, 3.4 + 8 * f, CZ - (0.25 + 2.35 * f)], [back + (rx - s * 5.5 - back) * f, 3.4 + 8 * f, CZ + (0.25 + 2.35 * f)], 0.05, white); }
   }
-  B._arena = { ...B._arena, canvas: c, board, nets, rim: { x: CX - 12.75, z: CZ } };
+  B._arena = { ...B._arena, canvas: c, board, clock: { canvas: dial, face: digits }, nets, rim: { x: CX - 12.75, z: CZ } };
 }

@@ -21,13 +21,13 @@ export class Court {
     buildCameron(B, FLOOR);
     // the winter night outside is what polished things reflect
     const sky = makeSky({ horizon: '#1c2233', zenith: '#04060d', moonDir: MOON, glow: '#b09a86', glowAmt: 0.13, milky: 0.4, stars: 0.6 });
-    s.environment = skyEnvironment(renderer, sky, '#0b0d14'); s.environmentIntensity = 1.3;
+    s.environment = skyEnvironment(renderer, sky, '#0b0d14'); s.environmentIntensity = 1.0;
     s.fog = new THREE.FogExp2('#1c2233', 1 / 330); s.background = new THREE.Color('#04060d');
     s.add(new THREE.HemisphereLight('#5d6f99', '#2a2a22', 0.45));
     this.lightPool = []; s.traverse((o) => { if (o.isPointLight) this.lightPool.push(o); }); this.moon = { intensity: 1 }; // for shade.js
     this.fergs = makeFergs(0.9); this.fergs.rotation.order = 'YXZ'; s.add(this.fergs);
     this.shade = new Shade(this); this.ear = new THREE.Vector3(); this.ahead = new THREE.Vector3();
-    this.renderer = renderer; this.pipeline = new Pipeline(renderer, s, this.camera, { exposure: 1.35 }); this.halves = null; // two pictures side by side, with two players at one screen
+    this.renderer = renderer; this.pipeline = new Pipeline(renderer, s, this.camera, { exposure: 1.3, bloom: 0.2, bloomThreshold: 1.25 }); this.halves = null; // two pictures side by side, with two players at one screen
     this.hoops = new Hoops(this, FLOOR);
   }
   ground() { return FLOOR; }
@@ -38,7 +38,7 @@ export class Court {
   get views() { return this.hoops.split && this.halves ? this.halves : [this]; }
   split(on) {
     if (!on === !this.halves) return; if (!on) { for (const v of this.halves) v.pipeline.destroy(); this.halves = null; return; }
-    this.halves = [0, 1].map(() => { const camera = new THREE.PerspectiveCamera(80, innerWidth / 2 / innerHeight, 0.05, 105); return { camera, pipeline: new Pipeline(this.renderer, this.scene, camera, { exposure: 1.35, part: 0.5 }) }; });
+    this.halves = [0, 1].map(() => { const camera = new THREE.PerspectiveCamera(80, innerWidth / 2 / innerHeight, 0.05, 105); return { camera, pipeline: new Pipeline(this.renderer, this.scene, camera, { exposure: 1.3, bloom: 0.2, bloomThreshold: 1.25, part: 0.5 }) }; });
   }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.pipeline.resize();

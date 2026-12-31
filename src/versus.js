@@ -59,7 +59,7 @@ export class Versus extends Match {
   person(who, dt, inp) {
     const p = this[who], o = this[this.foe(who)], mine = this.has === who;
     p.stealT -= dt; p.fresh = Math.min(1, p.fresh + dt * 0.12); p.down = Math.max(0, p.down - dt); if (mine) { this.moveT -= dt; this.stepped -= dt; }
-    if (p.slam) { this.soar(who, dt); return; }
+    p.steer = { u: inp.u, v: inp.v }; if (p.slam) { this.soar(who, dt); return; }
     let len = Math.hypot(inp.u, inp.v), wu = inp.u, wv = inp.v; if (len > 1) { wu /= len; wv /= len; len = 1; }
     if (p.move) { this.trick(who, dt); return; }
     const r = this.dist(p) || 1, in_ = -(p.vu * p.u + p.vv * p.v) / r / this.tempo; // how fast he is going at the basket
@@ -68,7 +68,7 @@ export class Versus extends Match {
     const charge = mine ? this.charge : 0, post = mine && !!inp.post && !this.clear && !charge && p.y === 0 && p.stun <= 0; if (post && !p.post) this.say('post', who);
     p.post = mine && (post || (!!charge && p.post)); const push = post && this.leaning(who);
     p.sprint = !!inp.sprint && !p.stance && !p.hands && !post && !charge && !p.winded && len > 0.3 && p.y === 0 && p.stun <= 0; const dash = p.sprint ? DASH : 1;
-    p.breath = clamp(p.breath + (p.sprint ? -dt / TIRE : dt / REST), 0, 1); if (!p.breath) p.winded = true; else if (p.breath > 0.3) p.winded = false;
+    if (mine && this.led(who)) this.paces(who, dt); p.breath = clamp(p.breath + (p.sprint ? -dt / TIRE : dt / REST), 0, 1); if (!p.breath) p.winded = true; else if (p.breath > 0.3) p.winded = false;
     this.body(p, dt, wu, wv, post ? (push ? this.level.push : 2.9) : charge ? (this.style === 'floater' ? 2.6 : 1.3) : (mine ? 4.9 : 5.1) * dash * this.trait(who, 'speed'));
     this.turn(p, charge && !this.elsewhere(p, inp) ? Math.atan2(-p.v, -p.u) : inp.look != null ? inp.look : post ? Math.atan2(p.v, p.u) : len > 0.1 && !p.stance && !p.hands ? Math.atan2(wv, wu) : mine ? Math.atan2(-p.v, -p.u) : Math.atan2(o.v - p.v, o.u - p.u), dt);
     if (mine) this.attack(who, dt, inp, { r, in_, wu, wv, len }); else this.defend(who, inp);
@@ -94,6 +94,8 @@ export class Versus extends Match {
       p.armed = false; this.hopped = false; this.release(who, inp);
     }
   }
+  // does a person play him?
+  led() { return true; }
   // what the others make of a pump fake (five.js)
   faked() {}
   // without the ball: jump to block or rebound, or reach for it
@@ -119,8 +121,8 @@ export class Versus extends Match {
     const roll = p.post && this.leaning(who); p.post = false;
     const name = called || whichMove(p, { roll, len, ahead, close: this.apart() < 1.5 }), side = Math.abs(across) > 0.3 ? Math.sign(across) : p.hand, [secs, quick, floor] = MOVES[name], speed = quick * this.tempo;
     const past = roll && Math.abs(across) > 0.3 ? side : name === 'spin' ? Math.sign(-((o.v - p.v) * iu - (o.u - p.u) * iv)) || side : side, f = AHEAD[name], q = name === 'back' ? 0 : Math.sqrt(1 - f * f) * past;
-    p.move = { name, t: 0, secs, u: (iu * f - iv * q) * speed, v: (iv * f + iu * q) * speed, side: past, from: p.hand }; if (!keeps(name)) p.hand = -p.hand; if (name !== 'back') p.burst = secs + 0.55; this.moveT = secs + 0.4; this.say('move', name, who);
-    if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * (this.five ? 0.45 : 1) * p.fresh * this.trait(who, 'handle')) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3); else if (this.apart() < 1.9 && name !== 'legs' && (name !== 'back' || !this.five) && this.rnd() < (this.five ? 0.38 : o.stance ? 0.25 : 0.5) * p.fresh * this.trait(who, 'handle')) o.stun = Math.max(o.stun, 0.22); // he bites
+    p.move = { name, t: 0, secs, u: (iu * f - iv * q) * speed, v: (iv * f + iu * q) * speed, side: past, from: p.hand }; if (!keeps(name)) p.hand = -p.hand; if (name !== 'back') p.burst = secs + 0.55; this.moveT = secs + (this.led(who) ? 0.14 : 0.4); const more = this.led(who) ? this.chain(p, name) : 1; this.say('move', name, who, p.combo);
+    if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * (this.five ? 0.45 : 1) * more * p.fresh * this.trait(who, 'handle')) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3); else if (this.apart() < 1.9 && name !== 'legs' && (name !== 'back' || !this.five) && this.rnd() < (this.five ? 0.38 : o.stance ? 0.25 : 0.5) * more * p.fresh * this.trait(who, 'handle')) o.stun = Math.max(o.stun, 0.22); // he bites
     p.fresh *= 0.6;
   }
   trick(who, dt) {

@@ -85,7 +85,7 @@ export class Caller {
   scored(a, points, dunk, style, m) {
     const five = !!m.five, t = a[0], o = t === 'F' ? 'D' : 'F', s = m.score, was = { ...s, [t]: s[t] - points }, name = namesFor(five)[a], goal = m.goal ?? 11;
     if (this.straight.t === t) this.straight.n += points; else this.straight = { t, n: points };
-    const kind = dunk && ['windmill', 'spin360', 'tomahawk', 'frog'].includes(style) ? style : dunk ? 'dunk' : style === 'layup' ? 'layup' : points === 3 && style !== 'step' ? 'three' : ['fade', 'step', 'hook', 'floater'].includes(style) ? style : 'two';
+    const kind = dunk && ['windmill', 'spin360', 'tomahawk', 'frog'].includes(style) ? style : dunk ? 'dunk' : ['layup', 'euro', 'reverse'].includes(style) ? 'layup' : points === 3 && style !== 'step' ? 'three' : ['fade', 'step', 'hook', 'floater'].includes(style) ? style : 'two';
     let more = ''; const T = this.team(t, five);
     if (s[t] >= goal) more = ''; else if (s.F === s.D) more = this.line('tie', { n: num(s.F) }); else if (was[t] <= was[o] && s[t] > s[o] && s.F + s.D > 4) more = this.line('lead', { t: T, s: this.tally(s) });
     else if (this.straight.n >= 7) { more = this.line('run', { t: T, n: num(this.straight.n) }); this.straight.n = 0; } else if (!this.closed && s[t] >= goal - 2) { this.closed = true; more = this.line('close', { t: T }); } else if (Math.random() < 0.4) more = this.line('score', { s: `${this.tally(s)}, ${s[t] >= s[o] ? T : this.team(o, five)}` });

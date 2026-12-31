@@ -27,7 +27,7 @@ const GradeShader = {
     tDiffuse: { value: null },
     time: { value: 0 },
     vignette: { value: 0.35 },
-    grain: { value: 0.045 },
+    grain: { value: 0.02 },
     aberration: { value: 0.0005 },
     lift: { value: new THREE.Vector3(0.006, 0.008, 0.02) },
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -130,7 +130,7 @@ export class Pipeline {
     if (q === 'high') c.addPass(new SMAAPass(w, h));
     this.grade = new ShaderPass(GradeShader);
     this.grade.uniforms.resolution.value.set(w, h);
-    if (q === 'low') this.grade.uniforms.grain.value = 0.02;
+    if (q === 'low') this.grade.uniforms.grain.value = 0.01;
     c.addPass(this.grade);
     this.composer = c;
     r.toneMapping = THREE.ACESFilmicToneMapping;

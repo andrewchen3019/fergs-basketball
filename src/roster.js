@@ -29,5 +29,5 @@ const ONE = { F: 'Fergs', D: 'Duke Bear' }, FIVE = Object.fromEntries(Object.ent
 export const namesFor = (five) => (five ? FIVE : ONE);
 
 // How much a rating changes: [at 0, at 100], and 1 at 60, which is about the average
-const REACH = { speed: [0.82, 1.09], three: [0.45, 1.3], mid: [0.6, 1.25], inside: [0.7, 1.16], pass: [0.55, 1.5], handle: [0.55, 1.5], steal: [0.5, 1.4], rebound: [0.78, 1.2], block: [0.45, 1.4], strength: [0.45, 1.9] };
+const REACH = { speed: [0.76, 1.12], three: [0.45, 1.3], mid: [0.6, 1.25], inside: [0.7, 1.16], pass: [0.55, 1.5], handle: [0.55, 1.5], steal: [0.5, 1.4], rebound: [0.78, 1.2], block: [0.45, 1.4], strength: [0.45, 1.9] };
 export function trait(w, k) { const r = ROSTER[w].skills[k], [lo, hi] = REACH[k]; return r < 60 ? lo + (1 - lo) * r / 60 : 1 + (hi - 1) * (r - 60) / 40; }

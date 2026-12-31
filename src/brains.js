@@ -24,8 +24,8 @@ export class Brains extends Versus {
   room(w) { let d = 9; for (const o of TEAM[rival(teamOf(w))]) d = Math.min(d, gap(this[o], this[w])); return d; }
   // the chance of a bot to make a shot from where he is
   odds(w, cover = clamp(this.cover(w) * 1.4, 0, 0.95) /* they will have a hand up by then */, kind = '') {
-    const r = this.dist(this[w]), base = kind === 'Tip-in' ? 0.55 : r < 2.3 ? 0.84 : r < 5 ? 0.6 : r < 7.4 ? 0.53 : 0.53 - (r - 7.4) * 0.2;
-    return clamp(base * this.trait(w, r < 2.3 ? 'inside' : r > ARC ? 'three' : 'mid') * this.skill[teamOf(w)].aim * (1 - (r < 2.3 ? 0.5 : 0.52) * cover) * (this[w].got > this.time - 1.6 && r > 5 && kind !== 'Tip-in' ? 1.06 : 1), 0, 0.93);
+    const r = this.dist(this[w]), base = kind === 'Tip-in' ? 0.55 : r < 2.3 ? 0.84 : r < 5 ? 0.6 : r < 7.4 ? 0.565 : 0.565 - (r - 7.4) * 0.2;
+    return clamp(base * this.trait(w, r < 2.3 ? 'inside' : r > ARC ? 'three' : 'mid') * this.skill[teamOf(w)].aim * (1 - (r < 2.3 ? 0.46 : r > ARC ? 0.58 : 0.54) * cover) * (this[w].got > this.time - 1.6 && r > 5 && kind !== 'Tip-in' ? 1.06 : 1), 0, 0.93);
   }
   value(w) { return this.odds(w) * this.points(w); }
   // what a drive to the basket is worth from here: less with somebody in front, and less for each who can help
@@ -132,7 +132,17 @@ export class Brains extends Versus {
   // a person wants a screen: the nearest big one comes, or whoever is near. On which side? Where he pushes the stick, else towards the middle
   callScreen(h, i = REST) {
     const t = teamOf(h), p = this[h], bots = TEAM[t].filter((w) => w !== h && !this.people.includes(w) && !this[w].duty && !(this[w].down > 0)), bigs = bots.filter((w) => big(w) && gap(this[w], p) < 11), near = (l) => l.sort((a, b) => gap(this[a], p) - gap(this[b], p))[0], w = near(bigs) || near(bots); if (!w || this.dist(p) > 12) return;
-    const r = this.dist(p) || 1, x = (i.u * p.v - i.v * p.u) / r, P = this.play = { team: t, name: 'pick', t: 0, jobs: { [w]: 'screen' }, spots: this.play?.spots || {}, over: false, for: h, set: false, side: Math.abs(x) > 0.3 ? Math.sign(x) : p.v > 0 ? -1 : 1, asked: true }; this.space(P, h); this.say('screen', w, h);
+    const r = this.dist(p) || 1, x = (i.u * p.v - i.v * p.u) / r, P = this.play = { team: t, name: 'pick', t: 0, jobs: { [w]: 'screen' }, spots: this.play?.spots || {}, over: false, for: h, set: false, side: Math.abs(x) > 0.3 ? Math.sign(x) : p.v > 0 ? -1 : 1, asked: true }; this.space(P, h); this.say('screen', w, h, P.side);
+  }
+  // `h` sends somebody to the basket: the one he looks at, else whoever has the clearest way there
+  sendCut(h, to = null) {
+    const t = teamOf(h), p = this[h], ok = TEAM[t].filter((w) => w !== h && !this.people.includes(w) && !this[w].duty && !(this[w].down > 0)), w = ok.includes(to) ? to : ok.filter((o) => this.dist(this[o]) < 11).sort((a, b) => this.lane(this[b], RIM) + this.lane(p, this[b]) * 0.5 - this.lane(this[a], RIM) - this.lane(p, this[a]) * 0.5)[0]; if (!w || this.dist(this[w]) < 2) return;
+    const P = this.play || (this.play = { team: t, name: 'cut', t: 0, jobs: {}, spots: {}, over: false, for: h, side: 1 }); for (const o in P.jobs) if (P.jobs[o] === 'cut') delete P.jobs[o]; P.jobs[w] = 'cut'; P.t = Math.min(P.t, 3); P.over = false; Object.assign(this.ai[w], { wait: 0.05, side: 0, cut: 0, under: 0, on: true }); this.say('cut', w, h);
+  }
+  // `w` takes another man: whoever has the ball if he is near, else the nearest; the one who had that man takes his
+  switchMan(w) {
+    const t = this.team; if (!t || t === teamOf(w)) return; const was = this.men[w], p = this[w], o = TEAM[t].filter((x) => x !== was && gap(this[x], p) < 7).sort((a, b) => gap(this[a], p) - (a === this.has ? 3 : 0) - gap(this[b], p) + (b === this.has ? 3 : 0))[0]; if (!o) return;
+    const mate = TEAM[teamOf(w)].find((x) => x !== w && this.men[x] === o); this.men[w] = o; if (mate) { this.men[mate] = was; this.ai[mate].on = true; } this.menT = 2.5; this.say('switch', w, o, mate || null);
   }
   // a place of his own for everybody who has no job, far from the ball and from each other
   space(P, h) {
@@ -281,7 +291,7 @@ export class Brains extends Versus {
     const i = this.walk(w, u, v, { ...o, eye }); if (on && !i.sprint && h && !this[h].duty) i.sprint = gap(p, { u, v }) > 0.55 && p.breath > 0.1;
     if (h && this.phase === 'play') {
       const q = this[h], near = gap(p, q); if (on && near < 1.9 && !i.sprint) i.stance = true; if (this.charge > 0.05 && near < 2.2 && p.y === 0) i.hands = true;
-      if (a.bite > 0 && (a.bite -= dt) <= 0) { i.shoot = true; i.hands = false; }
+      if (a.bite > 0 && (a.bite -= dt) <= 0) { i.shoot = true; i.hands = false; p.bit = true; }
       if ((this.charge > 0.12 || q.slam) && near < 2) { if (a.seen2 !== h) { a.seen2 = h; a.leap = this.rnd() < (q.slam ? 0.3 : 0.62) * sk.jump * Math.min(1.25, this.trait(w, 'block')) * (1 - 0.45 * this.knows(w, h, 'fake')) ? 0.05 + this.rnd() * 0.22 : 9; } if ((a.leap -= dt) <= 0) { i.shoot = true; a.leap = 9; } } else if (!this.charge && !q.slam) a.seen2 = null;
       if (near < 1.25 && !this.charge && this.rnd() < 0.08 * sk.hands * this.trait(w, 'steal') * dt) i.steal = true;
     }

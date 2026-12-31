@@ -29,13 +29,28 @@ function block(at, fine, U, rnd) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 up, cA, cB; attribute float part; attribute vec2 cK; uniform float uT, uJoy; varying vec3 vC;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 up, cA, cB; attribute float part; attribute vec2 cK; uniform float uT, uJoy, uWave, uRise; varying vec3 vC;')
       .replace('#include <begin_vertex>', `float f = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5) * 6.2831;
+        float who = fract(f * 7.31), kind = floor(who * 5.0), beat = uT * 9.0; // 0 both arms up, 1 one arm, 2 clapping, 3 waving, 4 fists pumping
         float raise = smoothstep(0.0, 0.3, uJoy * 1.25 - f / 6.2831 * 0.8 + (f > 5.9 ? 0.25 : 0.0));
-        vec3 transformed = mix(position, up, raise);
+        // the wave: it runs along the stands, and everybody stands up as it comes by
+        float at = (1.0 - uWave) * 62.0 - 8.0 - mod(instanceMatrix[3].x + 400.0, 50.0), wave = uWave > 0.0 ? smoothstep(7.0, 1.5, abs(at)) : 0.0;
+        float arm = step(0.01, distance(position, up)), sideOf = sign(position.x);
+        vec3 there = up;
+        if (kind == 1.0 && sideOf < 0.0) there = position; // the other arm stays down
+        if (kind == 2.0) there = mix(position, vec3(sideOf * (0.05 + 0.1 * abs(sin(beat + f))), 0.62 + (position.y - 0.46) * 0.4, 0.27 + (position.z - 0.05) * 0.5), arm);
+        if (kind == 3.0) there.x += arm * 0.12 * sin(beat * 0.7 + f);
+        if (kind == 4.0) there.y -= arm * 0.16 * (0.5 + 0.5 * sin(beat + f));
+        there = mix(there, up, wave);
+        vec3 transformed = mix(position, there, max(raise, wave));
+        // some clap or fidget all the time, and they lean in when it gets close
+        if (kind == 2.0 && who > 0.5) transformed = mix(transformed, there, max(0.0, sin(uT * 0.35 + f * 3.0)) * arm * (1.0 - raise));
+        transformed.z += transformed.y * (0.05 * sin(uT * 0.23 + f * 2.0) + 0.16 * uRise);
+        transformed.y += (0.09 * uRise + 0.34 * wave) * smoothstep(0.1, 0.4, transformed.y);
         if (part > 2.5) transformed = mix(vec3(0.0, 0.85, 0.0), transformed, cK.x);
         transformed.x += transformed.y * sin(uT * (1.6 + fract(f)) + f) * (0.03 + uJoy * 0.07);
-        transformed.y += max(0.0, sin(uT * (6.5 + fract(f)) + f)) * (0.012 + uJoy * 0.3);
+        float jump = mix(sin(uT * (6.5 + fract(f)) + f), sin(uT * 8.0), step(0.55, uJoy)); // when it is loudest they jump together
+        transformed.y += max(0.0, jump) * (0.012 + uJoy * (kind == 2.0 ? 0.08 : 0.26));
         vC = part < 0.5 ? cA : part < 1.5 ? cB : part < 2.5 ? vec3(0.012, 0.01, 0.01) : (part < 3.5 ? vec3(0.55, 0.02, 0.03) : vec3(0.85)) * cK.y;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vC;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.16;');
   };
@@ -44,9 +59,9 @@ function block(at, fine, U, rnd) {
   I.computeBoundingSphere(); I.boundingSphere.radius += 2; return I;
 }
 export function crazies(S, near, far, rnd) {
-  const U = { uT: { value: 0 }, uJoy: { value: 0 } }, crowd = new THREE.Group(); crowd.userData.keep = true;
+  const U = { uT: { value: 0 }, uJoy: { value: 0 }, uWave: { value: 0 }, uRise: { value: 0 } }, crowd = new THREE.Group(); crowd.userData.keep = true;
   // in a few pieces, so that those behind the camera are not drawn
   const split = (at, fine) => { const m = new Map(); for (const p of at) { const k = p[6]; if (!m.has(k)) m.set(k, []); m.get(k).push(p); } for (const l of m.values()) crowd.add(block(l, fine, U, rnd)); };
   split(near, true); split(far, false); S.add(crowd);
-  return { crowd, cheer: (t, joy) => { U.uT.value = t; U.uJoy.value = joy; } };
+  return { crowd, cheer: (t, joy, wave = 0, rise = 0) => { U.uT.value = t; U.uJoy.value = joy; U.uWave.value = wave; U.uRise.value = rise; } };
 }

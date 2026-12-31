@@ -6,7 +6,7 @@
 import { Contact } from './contact.js';
 import { player, COURT, ARC, BALL_R, G } from './match.js';
 import { ROSTER, teamOf, trait } from './roster.js';
-import { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, LINE, REST, clamp, gap, rival } from './floor.js';
+import { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, LINE, REST, clamp, gap, rival, big } from './floor.js';
 
 export { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, teamOf };
 const START = { PG: [10.6, 0], SG: [6.6, 5], SF: [6.6, -5], PF: [2, -5], C: [2.4, 2.8] };
@@ -23,6 +23,8 @@ export class Five extends Contact {
   tall(w) { return ROSTER[w].height; }
   kin(w) { return w === 'F' ? 'F' : 'D'; } // only Mini Fergs is built like Fergs
   trait(w, k) { return trait(w, k); }
+  led(w) { return this.people.includes(w); }
+  zip(p) { const w = this.actor; return w && this[w] === p ? trait(w, 'speed') ** 3 * (big(w) ? 0.85 : 1.05) : 1; }
   foes(w) { return TEAM[rival(teamOf(w))]; }
   loosely(w) { return this.people.includes(w) ? 0.6 : this.people.includes(this.has) ? 0.3 : 0.42; } // with five on each side somebody always reaches for it
   reset() { this.side = 'F'; this.score = { F: 0, D: 0 }; this.time = 0; this.winner = null; this.phase = 'over'; for (const w of IDS) this[w] ??= player(); }
@@ -217,6 +219,7 @@ export class Five extends Contact {
     if (i.hands && !p.raised && this.has === w && this.phase === 'play' && this.people.includes(w)) this.callScreen(w, i); p.raised = !!i.hands; // with the ball the same button calls for a screen
     i = { ...i, stance: theirs && (i.stance || i.post), hands: theirs && i.hands, post: false };
     if (this.phase === 'free' && this.free?.who === w) { i.u = i.v = 0; i.steal = false; this.hopped = true; this.stepped = 0; } else if (this.phase !== 'play') i.shoot = i.steal = false; const throwIn = this.phase === 'inbound';
+    if (i.cue && this.phase === 'play' && this.people.includes(w)) { if (theirs) this.switchMan(w); else if (this.has === w) this.sendCut(w, i.cue.to); }
     if (this.grace > 0) i.steal = i.steal && this.has === w;
     if (ask && (this.phase === 'play' || throwIn)) {
       if (this.has === w && !p.slam && !p.move && p.stun <= 0) { if (i.pass) this.direct(w, i.pass); else this.throwTo(w, this.target(w, i.u, i.v)); return; }
@@ -230,7 +233,7 @@ export class Five extends Contact {
   // the two people whole, the others in short
   state() {
     const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace, set } = this, cut = (x) => Math.round(x * 100) / 100;
-    const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t), p.slam.side] : 0, p.move ? p.move.name : 0, p.swipe ? [p.swipe.kind, cut(p.swipe.u), cut(p.swipe.v), cut(p.swipe.y)] : 0]; });
+    const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t), p.slam.side, p.slam.how || 0] : 0, p.move ? p.move.name : 0, p.swipe ? [p.swipe.kind, cut(p.swipe.u), cut(p.swipe.v), cut(p.swipe.y)] : 0]; });
     return { people, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
   }
 }
@@ -238,7 +241,7 @@ const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down',
 // what state() put in short, whole again
 export function unpack(m) {
   const { o, ...rest } = m; IDS.filter((w) => !m.people.includes(w)).forEach((w, i) => {
-    const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; for (const k of ['fade', 'stance', 'hands', 'box']) p[k] = !!p[k]; const [s, v, h] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], side: s[2], u: 0, v: 0 } : null; p.swipe = h ? { kind: h[0], u: h[1], v: h[2], y: h[3], t: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
+    const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; for (const k of ['fade', 'stance', 'hands', 'box']) p[k] = !!p[k]; const [s, v, h] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], side: s[2], how: s[3] || null, u: 0, v: 0 } : null; p.swipe = h ? { kind: h[0], u: h[1], v: h[2], y: h[3], t: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
   });
   return rest;
 }

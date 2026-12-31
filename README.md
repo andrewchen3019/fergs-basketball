@@ -15,12 +15,17 @@ A steal or a block counts only when the hand touches the ball: you see the arm g
 
 How good a shot is and how well you let it go are two things. Distance, how closely you are guarded, whether you are on the move, your
 breath and your player's skill make the chance; letting go in the green keeps all of it, just beside the green a part, and further off
-nothing. The green is wider when the shot is a good one. After each shot a card shows what it was and what it lacked.
+nothing. The green is wider when the shot is a good one. After each shot a small card shows the chance it had, what it was, and what it lacked if it was a poor one.
+With a perfect release an open three goes in about 80 times in 100, a lightly guarded one 65, a heavily guarded one 30 and a smothered one 10.
 
 Whoever stands in the way of a drive stops it: get him off balance with a dribble move, a pump fake or a screen, and burst past.
 A dunk or layup begins with a short gather, when it can be blocked. On defense, stay low (hold C) and put your hands up
 (hold the right mouse button or F) when he shoots; a missed steal or a jump at a fake leaves you beaten. Rebounds go to whoever has position,
 has boxed out (hold C while the shot is up), jumps at the right moment, and is tall and strong.
+
+Close to the basket, steering straight at it is a dunk and to the side a layup. With somebody in the way it is a euro step round him; from the end line,
+steer under the basket for a reverse layup. In the air, steer for the side of the rim to finish on. Two different dribble moves in a row are a combo,
+which is harder to follow, and so is a sudden sprint out of a walk. Guards get going and stop quickly, centers do not.
 
 One on one: first to 11. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.
@@ -92,11 +97,14 @@ play works.
 | Post up (hold); in five on five: ask for the ball | C | . | C |
 | On defense, hold: stance; while a shot is up: box out | C | . | C |
 | On defense, hold: hands up; in five on five with the ball: call for a screen | F | ' | Right mouse button or F |
+| Five on five, with the ball: send a teammate to the basket; on defense: switch to another man | Z | , | Z |
 | Sprint | Left Shift | Right Shift | Shift |
 
 Click once to let the mouse look around, and press Esc to get it back. Where no mouse is used you turn to the basket when you
 have the ball, and to the ball when you don't; on a phone, drag on the right to look elsewhere. While you shoot you turn to the
 basket too. When the ball is out of sight, a sign at the edge says on which side it is.
+
+A screen comes on the side you steer to as you call for it. The map of five on five shows the whole court while a team comes up the floor, and the half once it is there.
 
 With two at one keyboard the mouse passes for whoever has the ball, in their half of the screen. In five on five the left half is player 1. C (or .) also passes, the way you are steering.
 

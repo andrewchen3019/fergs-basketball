@@ -105,12 +105,13 @@ kbd {
 #hud-info:has(#info-word:empty) { display: none; }
 #hoops { display: none; }
 #hoops.on { display: block; }
-#hoops .score { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-radius: 14px; background: rgba(8, 24, 80, 0.86); border: 2px solid #fff; font-weight: 800; white-space: nowrap; }
-#hoops .score b { font-size: 30px; color: #ffd76a; min-width: 36px; text-align: center; }
-#hoops .score i { font-style: normal; font-size: 16px; min-width: 30px; text-align: center; background: #000; border-radius: 6px; padding: 3px 5px; color: #ff6a5a; }
-#hoops .score i:empty { visibility: hidden; }
-#hoops .score .f { color: #9dff9f; } #hoops .score .d { color: #a8c6ff; }
-#hoops .score em { position: absolute; left: 12px; width: 38%; bottom: -13px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); overflow: hidden; opacity: 0; transition: opacity 0.3s; } #hoops .score em.on { opacity: 1; } #hoops .score em u { display: block; height: 100%; background: #6fe07a; } #hoops .score em.his { left: auto; right: 12px; } #hoops .score em.his u { background: #8fb8ff; } #hoops .score em.out u { background: #ff6a5a; }
+/* the score, as on television: the colours of the teams at the ends, the shot clock in the middle */
+#hoops .score { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; height: 44px; border-radius: 7px; background: #0c1222; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5), inset 0 -2px 0 rgba(255, 255, 255, 0.12); font-weight: 800; white-space: nowrap; }
+#hoops .score b { display: grid; place-items: center; font-size: 27px; font-variant-numeric: tabular-nums; color: #fff; min-width: 50px; }
+#hoops .score i { display: grid; place-items: center; font-style: normal; font-size: 19px; font-variant-numeric: tabular-nums; min-width: 46px; background: #05070d; color: #ffb545; } #hoops .score i.late { color: #fff; background: #c4201c; }
+#hoops .score i:empty::before { content: '\2013'; opacity: 0.35; }
+#hoops .score > span { position: relative; display: flex; align-items: center; padding: 0 20px; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; } #hoops .score .f { background: linear-gradient(180deg, #14964a, #0a6a32); border-radius: 7px 0 0 7px; } #hoops .score .d { background: linear-gradient(180deg, #1f4fd0, #0d2f94); border-radius: 0 7px 7px 0; } #hoops .score .short { display: none; }
+#hoops .score em { position: absolute; left: 6px; width: 36%; bottom: -8px; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.6); overflow: hidden; opacity: 0; transition: opacity 0.3s; } #hoops .score em.on { opacity: 1; } #hoops .score em u { display: block; height: 100%; background: #6fe07a; } #hoops .score em.his { left: auto; right: 6px; } #hoops .score em.his u { background: #8fb8ff; } #hoops .score em.out u { background: #ff6a5a; }
 #hoops .say { white-space: pre-line; position: absolute; top: 88px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; font-size: 27px; font-weight: 900; text-shadow: 0 2px 6px #000, 0 0 14px #000; opacity: 0; }
 #hoops .say.on { opacity: 1; animation: hoops-say 0.25s ease-out; }
 #hoops .say.good { color: #a5ffab; } #hoops .say.bad { color: #ffb3a8; }
@@ -133,12 +134,12 @@ kbd {
 #hoops .grab { position: absolute; bottom: 118px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 20px; background: rgba(8, 24, 80, 0.86); font-weight: 700; white-space: nowrap; display: none; } #hoops .grab.on { display: block; }
 #hoops .look { position: absolute; top: 172px; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 800; text-shadow: 0 1px 4px #000, 0 0 8px #000; white-space: nowrap; display: none; } #hoops .meter.on + .look { display: block; }
 #hoops .meter.guarded { border-color: #ff6a5a; } #hoops .meter.fair { border-color: #ffd23f; } #hoops .meter.open { border-color: #6dff86; }
-#hoops .card { position: absolute; right: 18px; top: 18%; width: 236px; padding: 9px 14px; border-radius: 12px; background: rgba(8, 24, 80, 0.88); border-left: 5px solid #ffd23f; font-size: 14px; opacity: 0; transition: opacity 0.3s; } #hoops .card.on { opacity: 1; } #hoops .card.good { border-color: #6dff86; } #hoops .card.bad { border-color: #ff6a5a; }
-#hoops .card b { font-size: 16px; } #hoops .card p { display: flex; justify-content: space-between; margin: 3px 0; } #hoops .card p span { opacity: 0.8; } #hoops .card em { display: block; margin-top: 5px; font-style: normal; font-weight: 700; color: #ffe9a8; }
+#hoops .card { position: absolute; right: 16px; top: 70px; display: grid; grid-template-columns: auto auto; column-gap: 11px; align-items: center; padding: 7px 13px 7px 11px; border-radius: 7px; background: rgba(9, 14, 30, 0.74); border-left: 3px solid #ffd23f; font-size: 13px; line-height: 1.3; opacity: 0; transition: opacity 0.3s; } #hoops .card.on { opacity: 1; } #hoops .card.good { border-color: #6dff86; } #hoops .card.bad { border-color: #ff6a5a; }
+#hoops .card > b { grid-row: span 2; font-size: 25px; font-variant-numeric: tabular-nums; } #hoops .card small { font-size: 13px; opacity: 0.7; } #hoops .card p { display: flex; gap: 9px; margin: 0; white-space: nowrap; } #hoops .card p span { opacity: 0.85; } #hoops .card em { grid-column: 1 / -1; margin-top: 3px; font-style: normal; font-weight: 700; color: #ffe9a8; }
 #hoops .turn { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); padding: 3px 14px; border-radius: 14px; background: #c4622a; font-size: 14px; font-weight: 800; white-space: nowrap; display: none; } #hoops .turn.on { display: block; } #hoops .turn.me { background: #1d8a3a; }
-#hoops .score span.has { text-decoration: underline; text-decoration-color: #ff9a3d; text-decoration-thickness: 4px; text-underline-offset: 5px; }
-#hoops .radar { position: absolute; left: 14px; bottom: 60px; width: 168px; height: 140px; display: none; } #hoops .radar.on { display: block; } #hoops.split .radar { left: 50%; margin-left: -84px; bottom: 12px; }
-#hoops.split .look { left: 25%; } #hoops.split .meter.right + .look { left: 75%; } #hoops.split .card { right: auto; left: 14px; top: 38%; width: 204px; font-size: 12px; } #hoops.split .card b { font-size: 13px; } #hoops.split .card.second { left: auto; right: 14px; }
+#hoops .score .f.has::after, #hoops .score .d.has::before { content: ''; position: absolute; top: 50%; margin-top: -5px; border: 5px solid transparent; } #hoops .score .f.has::after { right: 5px; border-right-width: 0; border-left-color: #ffd23f; } #hoops .score .d.has::before { left: 5px; border-left-width: 0; border-right-color: #ffd23f; } /* who has the ball */
+#hoops .radar { position: absolute; left: 14px; bottom: 60px; width: 168px; height: 214px; display: none; } #hoops .radar.on { display: block; } #hoops.split .radar { left: 50%; margin-left: -84px; bottom: 12px; }
+#hoops.split .look { left: 25%; } #hoops.split .meter.right + .look { left: 75%; } #hoops.split .card { right: auto; left: 14px; } #hoops.split .card.second { left: auto; right: 14px; }
 #hoops.split::before { content: ''; position: absolute; inset: 0 auto 0 50%; width: 4px; margin-left: -2px; background: #050a1c; } #hoops.split.taping::before { display: none; }
 #hoops.split .meter { left: 25%; width: min(300px, 40vw); } #hoops.split .meter.right { left: 75%; }
 #hoops.taping > * { visibility: hidden !important; } #hoops.taping .tape { display: flex; visibility: visible !important; }
@@ -149,7 +150,13 @@ body.touch #hoops .tape { top: var(--t); padding: 5px 14px; font-size: 17px; }
 #overlay .skills label { display: grid; grid-template-columns: minmax(0, 1fr) 110px 30px; align-items: center; gap: 10px; min-height: 32px; font-size: 15px; line-height: 1.15; }
 #overlay .skills input { width: 100%; margin: 0; height: 28px; accent-color: #ffd76a; cursor: pointer; } #overlay .skills b { color: #ffd76a; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { #overlay .skills { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { #hoops .score { top: 76px; } #hoops .say { top: 140px; } #hoops .meter { top: 240px; } }
+/* a narrow window: everything in one column over the picture, and the music is only a button */
+@media (max-width: 760px) {
+  #hoops .score { top: 12px; height: 34px; left: calc(50% - 20px); } #hoops .score > span { padding: 0 12px; font-size: 13px; } #hoops .score .long { display: none; } #hoops .score .short { display: inline; } #hoops .score b { min-width: 34px; font-size: 20px; } #hoops .score i { min-width: 34px; font-size: 16px; }
+  body:has(#hoops.on) #player { right: 8px; top: 12px; padding: 2px; } body:has(#hoops.on) #player-title, body:has(#hoops.on) #player-prev, body:has(#hoops.on) #player-next { display: none; }
+  #hoops .turn { top: 54px; font-size: 13px; } #hoops .card, #hoops.split .card { left: 50%; right: auto; top: 86px; transform: translateX(-50%); padding: 4px 11px; font-size: 12px; } #hoops.split .card { left: 25%; } #hoops.split .card.second { left: 75%; right: auto; }
+  #hoops .card > b { grid-row: auto; font-size: 17px; } #hoops .card .more, #hoops .card em { display: none; } #hoops .say { top: 124px; font-size: 21px; } #hoops .meter { top: 200px; } #hoops .look { top: 226px; font-size: 13px; }
+}
 
 /* ---------------------------------------------------------------- phones and tablets (touch.js) */
 #touch, #turn { display: none; }
@@ -178,6 +185,7 @@ body.touch #touch { display: block; position: fixed; inset: 0; z-index: 2; point
 #pad .b5 { right: calc(var(--r) + 150px); bottom: calc(var(--b) + 70px); width: 60px; height: 60px; }
 #pad .b6 { right: calc(var(--r) + 170px); bottom: calc(var(--b) + 2px); width: 60px; height: 60px; }
 #pad .b7 { right: calc(var(--r) + 74px); bottom: calc(var(--b) + 146px); width: 60px; height: 60px; }
+#pad .b8 { right: calc(var(--r) + 140px); bottom: calc(var(--b) + 136px); width: 60px; height: 60px; }
 #pad .b1.held { background: #ffd76a; }
 #menu { right: var(--r); top: var(--t); width: 46px; height: 46px; }
 
@@ -194,17 +202,17 @@ body.touch #overlay.menu #overlay-buttons { margin-top: 10px; gap: 9px; }
 body.touch #overlay.menu #overlay-buttons button { font-size: 14px; padding: 9px 15px; border-width: 2px; }
 .help { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; text-align: left; font-size: 13px; line-height: 1.35; }
 .help b { color: #ffd76a; }
-body.touch #hoops .score { top: var(--t); padding: 4px 12px; gap: 9px; }
-body.touch #hoops .score b { font-size: 21px; min-width: 24px; }
+body.touch #hoops .score { top: var(--t); height: 32px; left: 50%; } body.touch #hoops .score > span { padding: 0 13px; font-size: 13px; }
+body.touch #hoops .score b { font-size: 19px; min-width: 34px; } body.touch #hoops .score i { font-size: 15px; min-width: 34px; }
 body.touch #hoops .say { top: 74px; font-size: 19px; }
 body.touch #hoops .meter { top: 112px; } body.touch #hoops .look { top: 144px; font-size: 13px; } body.touch #hoops .turn { top: calc(var(--t) + 42px); font-size: 12px; }
-body.touch #hoops .radar { left: var(--l); top: 64px; bottom: auto; width: 126px; height: 105px; } body.touch #hoops .card { top: 60px; right: calc(var(--r) + 56px); width: 170px; font-size: 11px; padding: 5px 9px; } body.touch #hoops .card b { font-size: 12px; } body.touch #hoops .card p { margin: 1px 0; } body.touch #hoops .card em, body.touch #hoops .card p:nth-child(5) { display: none; }
+body.touch #hoops .radar { left: var(--l); top: 64px; bottom: auto; width: 118px; height: 150px; } body.touch #hoops .card { top: 56px; right: calc(var(--r) + 62px); padding: 4px 10px; font-size: 11px; } body.touch #hoops .card > b { font-size: 19px; } body.touch #hoops .card em { display: none; }
 
 @media (orientation: portrait) {
   body.touch #turn { display: block; margin: 14px 0 0; font-weight: bold; text-shadow: 0 2px 6px #000; }
   body.touch #hoops .score { top: calc(var(--t) + 56px); }
   body.touch #hoops .say { top: 160px; }
-  body.touch #hoops .meter { top: 225px; }
+  body.touch #hoops .meter { top: 225px; } body.touch #hoops .look { top: 252px; } body.touch #hoops .turn { top: calc(var(--t) + 94px); } body.touch #hoops .card { left: 50%; right: auto; transform: translateX(-50%); top: calc(var(--t) + 122px); } body.touch #hoops .radar { top: auto; bottom: 250px; }
 }
 
 /* two players at one keyboard, and the rooms for playing online */

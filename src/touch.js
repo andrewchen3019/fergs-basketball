@@ -18,7 +18,7 @@ const ICON = {
 // The buttons of each kind of play, biggest first: [key, word, icon, 'toggle' or 'aim' (dragging it looks around too)]
 const PADS = {
   hoops: [['Space', 'Shoot', 'ball'], ['KeyE', 'Move / steal', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop'], ['KeyC', 'Post / stance', 'post', 'toggle'], ['ShiftLeft', 'Sprint', 'run', 'toggle'], ['KeyF', 'Hands up', 'hands']],
-  'hoops-five': [['Space', 'Shoot', 'ball'], ['KeyE', 'Move / steal', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop'], ['KeyC', 'Pass / stance', 'pass'], ['ShiftLeft', 'Sprint', 'run', 'toggle'], ['KeyF', 'Hands / screen', 'hands']],
+  'hoops-five': [['Space', 'Shoot', 'ball'], ['KeyE', 'Move / steal', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop'], ['KeyC', 'Pass / stance', 'pass'], ['ShiftLeft', 'Sprint', 'run', 'toggle'], ['KeyF', 'Hands / screen', 'hands'], ['KeyZ', 'Cut / switch', 'swap']],
   'hoops-over': [['Space', 'Play again', 'ball'], ['KeyE', 'Difficulty', 'swap'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop']],
   'hoops-rematch': [['Space', 'Play again', 'ball'], ['KeyR', 'Replay', 'replay'], ['KeyQ', 'Stop', 'stop']],
   'hoops-tape': [['KeyR', 'Skip', 'stop']],
@@ -26,7 +26,7 @@ const PADS = {
 // what the menu says about the controls
 export const HELP = {
   five: [['Stick', 'Move; up is the way you look'], ['Drag', 'Drag on the right to look around. Let go, and you turn to the basket or the ball by yourself'], ['Tap', 'Tap a teammate, or a place on the court, to pass there. Without the ball: ask for it'], ['Pass / stance', 'With the ball: pass the way the stick points, or to whoever is best off. On defense, hold: a low stance; hold it while a shot is up to box out'],
-    ['Hands / screen', 'On defense, hold: hands up in the shooter\u2019s face. With the ball: call for a screen'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
+    ['Hands / screen', 'On defense, hold: hands up in the shooter\u2019s face. With the ball: call for a screen on the side the stick points to'], ['Cut / switch', 'With the ball: send a teammate to the basket. On defense: switch to another man'], ['Shoot', 'Hold, and let go in the green. Close to the basket: dunk or layup. Without the ball: jump to block or rebound'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until out of breath']],
   hoops: [['Stick', 'Move; up is the way you look'], ['Drag', 'Drag on the right to look around. Let go, and you turn to the basket or the ball by yourself'], ['Shoot', 'Hold, and let go in the green. Tap for a pump fake. Close to the basket: dunk or layup. Without the ball: jump to block'],
     ['Move / steal', 'With the ball: crossover, spin or step-back. Without it: steal'], ['Sprint', 'Run faster until the bar under the score is empty'], ['Post up', 'Turn your back and push the other one to the basket. Then Shoot for a hook or a dunk, Move to roll off him. On defense: a low stance, and with a shot in the air a box-out'], ['Hands up', 'On defense, hold: hands in the shooter\u2019s face without jumping'], ['Replay', 'See the last big play again']],

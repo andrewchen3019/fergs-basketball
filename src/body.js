@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { animateResident } from './plush.js';
 import { Limb, UP } from './limbs.js';
+import { ROSTER, teamOf } from './roster.js';
 
 const { clamp, lerp } = THREE.MathUtils, V = () => new THREE.Vector3(), near = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (dt, k) => 1 - Math.exp(-dt * k);
 const FAST = 13; // metres per second: a hand that would have to go faster than this glides instead
@@ -61,14 +62,21 @@ export class Body {
     if (dt > 1e-4) { const n = ease(dt, 9); A.f += (clamp((V1.f - pf) / dt, -16, 16) - A.f) * n; A.s += (clamp((V1.s - ps) / dt, -16, 16) - A.s) * n; }
     const speed = Math.hypot(V1.f, V1.s), step = air ? 0 : Math.min(1, speed / 1.9 + spin * 0.07), fell = clamp(this.fell.to(P.down > 0.35 ? 1 : 0, P.down > 0.35 ? 11 : 6.5, 1, dt), 0, 1);
     const holder = m.has ? m[m.has] : null, foe = holder && m.has[0] !== w[0] ? holder : null, close = foe ? Math.hypot(foe.u - P.u, foe.v - P.v) : 99, box = !!P.box && !air, guard = ((!!foe && (close < 3 || P.stance || P.hands)) || box) && m.phase === 'play' && !air, sw = P.swipe, held = mine && (m.phase === 'check' || m.phase === 'inbound' || m.phase === 'free') && !wind;
+    // Weight: the heavy ones lean and straighten up more slowly, and somebody who is run into gives way from the feet up
+    const W = this.heft = g.five && ROSTER[w] ? 0.82 + ROSTER[w].skills.strength / 230 : frog ? 0.9 : 1.1; this.felt = Math.max(0, (this.felt || 0) - dt);
+    if (!own && !air && this.felt <= 0 && !sl) for (const x of m.ids || ['F', 'D']) {
+      const Q = m[x]; if (x === w || teamOf(x) === teamOf(w)) continue; const du = P.u - Q.u, dv = P.v - Q.v, d = Math.hypot(du, dv) || 1; if (d > 0.92) continue; const hit = ((Q.vu - P.vu) * du + (Q.vv - P.vv) * dv) / d; if (hit < 1.2) continue;
+      const n = Math.min(1, hit / 5) / W, h = g.at(P.u + du / d, 0, P.v + dv / d).sub(g.at(P.u, 0, P.v)), a1 = Math.atan2(h.x, h.z) - this.yaw; this.pitch.v += Math.cos(a1) * 4.2 * n; this.roll.v -= Math.sin(a1) * 4.2 * n; this.low.v += 0.9 * n; this.felt = 0.5; break;
+    }
+    const brake = air || fresh ? 0 : clamp((-A.f - 4) / 9, 0, 1) * Math.min(1, speed / 1.5); // he stops hard: one foot goes out ahead, and his weight stays behind it
     // how low he goes: guarding, with the ball, before a jump, and after one
     if (this.wasUp && !air) this.low.v += Math.min(1.5, 0.35 + Math.abs(this.vy || 0) * 0.22); this.wasUp = air; if (dt > 1e-4) this.vy = was ? (P.y - was.y) / dt : 0; const leg = this.legs[0].long, k2 = mv ? (mv.secs ? Math.sin(Math.min(1, mv.t / mv.secs) * Math.PI) : 0.6) : 0;
-    let low = air ? -0.05 : bent ? 0.36 : box ? 0.3 : P.stance ? 0.27 : P.hands ? 0.08 : wind ? 0.2 : mv ? (mv.name === 'hesi' ? 0.22 - 0.2 * k2 : 0.24) : P.post ? 0.2 : guard ? 0.17 : mine && m.phase === 'play' ? 0.13 : 0.05 + 0.05 * step; low = clamp(this.low.to(low * leg, 15, 0.62, dt), -0.12 * leg, 0.42 * leg) + (1 - fell) * step * 0.05 * leg * Math.cos(2 * this.phase);
+    let low = air ? -0.05 : bent ? 0.36 : box ? 0.3 : P.stance ? 0.27 : P.hands ? 0.08 : wind ? 0.2 : mv ? (mv.name === 'hesi' ? 0.22 - 0.2 * k2 : 0.24) : P.post ? 0.2 : guard ? 0.17 : mine && m.phase === 'play' ? 0.13 : 0.05 + 0.05 * step; low += brake * 0.14; low = clamp(this.low.to(low * leg, 15 / W, 0.62, dt), -0.12 * leg, 0.42 * leg) + (1 - fell) * step * 0.05 * leg * Math.cos(2 * this.phase);
     // how he leans: into where he is going, against it when he stops, and as each move asks for it
-    const side = mv?.side || 1; let pitch = clamp(V1.f * 0.032 + A.f * 0.016, -0.22, 0.3) + (box ? -0.12 : P.hands ? 0.02 : guard ? 0.1 : 0) + (sl ? 0.08 : 0) + (P.stun > 0.05 && !(P.down > 0) ? 0.12 : 0) + (P.post && !wind ? -0.14 : 0), roll = clamp(-V1.s * 0.02 - A.s * 0.018, -0.24, 0.24);
+    const side = mv?.side || 1; let pitch = clamp(V1.f * 0.036 + A.f * 0.02, -0.28, 0.34) + (box ? -0.12 : P.hands ? 0.02 : guard ? 0.1 : 0) + (sl ? 0.08 : 0) + (P.stun > 0.05 && !(P.down > 0) ? 0.12 : 0) + (P.post && !wind ? -0.14 : 0), roll = clamp(-V1.s * 0.022 - A.s * 0.024, -0.3, 0.3);
     if (wind && m.style === 'fade' && air) pitch = -0.28; if (mv) { pitch += mv.name === 'back' ? -0.16 : mv.name === 'hesi' ? 0.12 - 0.3 * k2 : 0.12; roll += { cross: 0.24, behind: 0.2, spin: 0.12, legs: 0.08, inout: 0.16 }[mv.name] * k2 * side || 0; }
     if (sw && !own) { const h = at(sw), to = Math.atan2(h.x - o.position.x, h.z - o.position.z) - this.yaw; this.lunge.to(air ? 0.1 : 0.16, 22, 1, dt); pitch += Math.cos(to) * 0.2; roll -= Math.sin(to) * 0.2; } else this.lunge.to(0, 12, 1, dt);
-    pitch = this.pitch.to(own ? pitch * 0.2 : pitch, 12, 0.8, dt); roll = this.roll.to(own ? 0 : roll, 11, 0.75, dt) + Math.sin(this.t * 1.3 + this.legs[0].long * 40) * 0.012 * (1 - step); const back = frog ? -1.25 : -0.3;
+    pitch = this.pitch.to(own ? pitch * 0.2 : pitch, 12 / W, 0.72, dt); roll = this.roll.to(own ? 0 : roll, 11 / W, 0.7, dt) + Math.sin(this.t * 1.3 + this.legs[0].long * 40) * 0.012 * (1 - step); const back = frog ? -1.25 : -0.3;
     const drop = low * (1 - fell) + this.sit * fell; o.position.copy(g.at(P.u + O.u + c * this.lunge.x, Math.max(0, P.y + O.y), P.v + O.v + s * this.lunge.x)); if (glad) o.position.y += Math.abs(Math.sin(t * 7)) * 0.14; const ground = o.position.y;
     this.world.makeRotationY(this.yaw).setPosition(o.position); o.position.y += (frog ? 0.16 * fell : 0) - drop; o.rotation.set(lerp(pitch, back, fell), this.yaw + Math.sin(this.phase) * 0.07 * step, roll * (1 - fell));
     // the head: at the ball, or where he is going, and level while the body leans
@@ -78,9 +86,9 @@ export class Body {
     o.updateMatrixWorld(true);
 
     // the feet
-    this.phase += dt * (speed + spin * 0.1) * 1.85 / leg; const dl = Math.max(speed, 0.6), df = V1.f / dl, ds = V1.s / dl, wide = box || P.stance ? 0.1 : guard || mine || mv || P.post ? 0.045 : 0.012, stride = 0.46 * leg * step;
+    const long = clamp(0.36 + speed * 0.045, 0.4, 0.6); this.phase += dt * (speed + spin * 0.1) * 0.85 / long / leg; /* longer steps, not only quicker ones */ const dl = Math.max(speed, 0.6), df = V1.f / dl, ds = V1.s / dl, wide = box || P.stance ? 0.1 : guard || mine || mv || P.post ? 0.045 : 0.012, stride = long * leg * step;
     this.legs.forEach((l, i) => {
-      const x = i ? 1 : -1, ph = this.phase + i * Math.PI, fore = Math.cos(ph) * stride, up = Math.max(0, -Math.sin(ph)) * 0.3 * leg * step; let what = 'floor'; a.copy(l.foot); a.x += x * wide + ds * fore * 0.75; a.z += df * fore; a.y += up;
+      const x = i ? 1 : -1, ph = this.phase + i * Math.PI, fore = Math.cos(ph) * stride, up = Math.max(0, -Math.sin(ph)) * 0.3 * leg * step; let what = 'floor'; a.copy(l.foot); a.x += x * wide + ds * fore * 0.75; a.z += df * fore; a.y += up; if (brake && i === (this.plant ??= Math.cos(this.phase) > 0 ? 0 : 1)) { a.z += brake * 0.32 * leg * df; a.x += brake * 0.32 * leg * ds; a.y -= up * brake * 0.7; } if (!brake) this.plant = undefined;
       if (sl && !bent) { what = 'slam'; const one = sl.style === 'frog' || i === (sl.side > 0 ? 1 : 0); a.copy(l.foot); a.y += (one ? 0.5 : 0.12) * leg; a.z += (one ? 0.35 : -0.4) * leg; if (sl.style === 'frog') a.x += x * 0.3 * leg; } else if (air) { what = 'air'; const rise = clamp((this.vy || 0) / 4, -1, 1); a.copy(l.foot); a.y += (0.2 + 0.14 * rise + (i ? 0.08 : 0)) * leg; a.z -= (0.16 + 0.2 * rise + (i ? 0.12 : 0)) * leg; }
       if (fell > 0.01) { what = 'down'; a.applyMatrix4(this.world); b.copy(l.fallen).applyMatrix4(o.matrixWorld); a.lerp(b, fell); b.copy(a); a.applyMatrix4(e2.copy(this.world).invert()); }
       const p = l.glide.to(a, what, dt, fresh); b.copy(p).applyMatrix4(this.world); if (!air && fell < 0.5) b.y = Math.max(b.y, ground + this.floor); l.outer.parent.worldToLocal(b).sub(l.outer.position); e.set(x * 0.18, 0.1, 1); l.reach(b, e, 1.35);
@@ -104,7 +112,7 @@ export class Body {
       else if (box) way('box', 1.05, 0, -0.25);
       else if (P.hands) way('contest', 0.22 + 0.08 * Math.sin(this.t * 6 + i * 2), 1.2, 0.42);
       else if (guard) { const high = foe.wind > 0 || m.charge > 0; if (high && close < 1.8 && main) way('contest', 0.25, 1.2, 0.45); else way('guard', 0.92, 0.05 + Math.sin(this.t * 3.1 + i * 2.2) * 0.1, 0.5 + Math.sin(this.t * 2.3 + i) * 0.08); }
-      else way('run', 0.42 + 0.12 * (1 - step), -0.72 + 0.22 * step + Math.max(0, swing(i)) * 0.25, 0.22 + swing(i) * 0.72);
+      else way('run', 0.42 + 0.12 * (1 - step), -0.72 + 0.22 * step + Math.max(0, swing(i)) * 0.25, 0.22 + swing(i) * clamp(0.4 + speed * 0.12, 0.45, 1.05));
       // from the shoulder, as his body is turned: that is what glides
       b.copy(l.joint).applyMatrix4(o.matrixWorld); if (place) a.sub(b).applyAxisAngle(UP, -this.yaw); a.clampLength(0, most * l.long); /* no farther than he can stretch */ const p = l.glide.to(a, what, dt, fresh, what === 'swipe' ? 38 : place ? 16 : 11); l.most = most; l.outer.parent.getWorldQuaternion(this.q).invert(); b.copy(p).applyAxisAngle(UP, this.yaw).applyQuaternion(this.q).divideScalar(this.scale); e.set(x * 0.75, -0.65, -0.45); l.reach(b, e, most);
     });
