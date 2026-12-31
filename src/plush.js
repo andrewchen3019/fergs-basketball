@@ -71,7 +71,7 @@ function coatMaterial(coat) {
       .replace('#include <beginnormal_vertex>', `
         float fi = position.y;
         vec3 fp = fi < 0.5 ? p0 : fi < 1.5 ? p1 : fi < 2.5 ? p2 : p3;
-        vec3 ft = fi < 0.5 ? p1 - p0 : fi < 1.5 ? p2 - p0 : fi < 2.5 ? p3 - p1 : p3 - p2;
+        vec3 ft = fi < 0.5 ? p1 - p0 : fi < 1.5 ? p2 - p0 : fi < 2.5 ? p3 - p1 : p3 - p2; /* limb */
         // lit mostly like the skin below, so the coat shades as one soft shape
         vec3 objectNormal = normalize(root.xyz + 0.45 * normalize(ft + 1e-5));`)
       .replace('#include <begin_vertex>', `

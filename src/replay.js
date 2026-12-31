@@ -7,7 +7,7 @@ import { touch } from './touch.js';
 const KEEP = 10, BEFORE = 2.7, AFTER = 1.15; // seconds kept, and shown before and after the big play
 const BIG = new Set(['score', 'steal', 'block', 'ankles']);
 const { clamp, lerp } = THREE.MathUtils;
-const body = (p) => ({ ...p, slam: p.slam && { ...p.slam }, move: p.move && { ...p.move } });
+const body = (p) => ({ ...p, slam: p.slam && { ...p.slam }, move: p.move && { ...p.move }, swipe: p.swipe && { ...p.swipe } });
 
 export class Tape {
   constructor(game) { this.game = game; this.clear(); }

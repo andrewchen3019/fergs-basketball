@@ -20,6 +20,7 @@ export class Five extends Contact {
   get goal() { return GOAL; }
   get tempo() { return 0.8; }
   get ids() { return IDS; }
+  tall(w) { return ROSTER[w].height; }
   kin(w) { return w === 'F' ? 'F' : 'D'; } // only Mini Fergs is built like Fergs
   // after a dribble move he bursts away
   trait(w, k) { const x = trait(w, k), p = this[w]; return k === 'speed' && p.burst > 0 && !(p.bump > 0) ? x * 1.2 : x; }
@@ -40,7 +41,7 @@ export class Five extends Contact {
   frame(t) {
     if (this.side === t) return; const a = t === 'D' ? Math.PI : -Math.PI; this.side = t;
     const at = (o) => { o.u = LONG - o.u; o.v = -o.v; }, way = (o) => { o.vu = -o.vu; o.vv = -o.vv; };
-    for (const w of IDS) { const p = this[w]; at(p); way(p); p.face += a; if (p.slam) at(p.slam); if (p.move) { p.move.u = -p.move.u; p.move.v = -p.move.v; } }
+    for (const w of IDS) { const p = this[w]; at(p); way(p); p.face += a; if (p.slam) at(p.slam); if (p.swipe) { at(p.swipe); if (p.swipe.off) { p.swipe.off.u *= -1; p.swipe.off.v *= -1; } } if (p.move) { p.move.u = -p.move.u; p.move.v = -p.move.v; } }
     at(this.ball); way(this.ball); if (this.from) at(this.from); if (this.taker) at(this.taker); if (this.inb) at(this.inb); if (this.spot) at(this.spot); if (this.places) for (const w of IDS) at(this.places[w]); if (this.pass) at(this.pass);
   }
   // do something as team `t` sees the court
@@ -119,16 +120,23 @@ export class Five extends Contact {
       let best = null, d = 0.95; if (s.t > s.free) for (const w of IDS) { const p = this[w], k = gap(p, b); if (p.stun <= 0 && b.y < p.y + 1.4 && k < d) { d = k; best = w; } }
       if (best) { this.take(best); this.say('loose', best); } return;
     }
-    if (s.t > 0.08) for (const w of TEAM[rival(teamOf(s.by))]) {
-      const p = this[w]; if (p.stun > 0 || s.tried.includes(w) || gap(p, b) > 0.65 || b.y > p.y + 1.45) continue; s.tried.push(w);
-      const own = this.people.includes(w), read = clamp((s.t - 0.55) * 0.5, 0, 0.35), k = clamp((own ? 0.55 : 0.08 * this.skill[teamOf(w)].hands + read) * this.trait(w, 'steal'), 0, 0.9), r = this.rnd();
-      if (r < k) { this.take(w); this.say('steal', w); return; }
-      if (r < k + 0.04 + read * 0.3) { this.lastTouch = teamOf(w); b.vu = b.vu * 0.3 + (this.rnd() - 0.5) * 4; b.vv = b.vv * 0.3 + (this.rnd() - 0.5) * 4; b.vy = 1 + this.rnd() * 2; this.astray(); return; } // tipped
+    if (s.t > 0.03) for (const w of TEAM[rival(teamOf(s.by))]) { // does it come by within reach in a moment? Then a hand goes out for it, now
+      const p = this[w]; if (p.stun > 0 || p.swipe || s.tried.includes(w)) continue; const ru = b.u - p.u, rv = b.v - p.v, wu = b.vu - p.vu, wv = b.vv - p.vv, t = clamp(-(ru * wu + rv * wv) / (wu * wu + wv * wv || 1), 0, 0.2); if (Math.hypot(ru + wu * t, rv + wv * t) > 0.65 || b.y + b.vy * t - G * t * t / 2 > p.y + 1.45) continue; s.tried.push(w);
+      const own = this.people.includes(w), read = clamp((s.t - 0.45) * 0.5, 0, 0.35), k = clamp((own ? 0.6 : 0.09 * this.skill[teamOf(w)].hands + read) * this.trait(w, 'steal'), 0, 0.92), r = this.rnd();
+      if (r < k) this.swing(w, 'pick', true); else if (r < k + 0.04 + read * 0.3) this.swing(w, 'tip', true); else if (r > 0.6) this.swing(w, 'pick', false);
     }
+    this.hands(dt); if (this.pass !== s || s.loose) return;
     if (s.t > 0.12 && q.stun <= 0 && gap(q, b) < 0.9 && b.y < q.y + 1.5) {
       if (this.rnd() < clamp((s.far - 9) * 0.025, 0, 0.25)) { b.vu *= 0.25; b.vv *= 0.25; b.vy = 1.5; this.lastTouch = teamOf(s.to); this.astray(); } else { this.take(s.to); this.say('caught', s.to); } // a long one may slip through his hands
     } else if (s.t > s.T + 0.12) this.astray();
   }
+  meets(w, s) {
+    if (s.kind === 'steal' || s.kind === 'block') { const who = this.has || this.shot?.who; if (!who || teamOf(who) === teamOf(w)) return; if (s.kind === 'steal') { if (this.has && !this[this.has].slam) { s.hit = true; this.rob(w); } } else this.as(teamOf(who), () => super.meets(w, s)); return; }
+    const P = this.pass, b = this.ball; if (!P || P.loose || teamOf(P.by) === teamOf(w)) return; s.hit = true;
+    if (s.kind === 'pick') { this.take(w); this.say('steal', w); return; }
+    this.lastTouch = teamOf(w); b.vu = b.vu * 0.3 + (this.rnd() - 0.5) * 4; b.vv = b.vv * 0.3 + (this.rnd() - 0.5) * 4; b.vy = 1 + this.rnd() * 2; this.astray(); // tipped
+  }
+  whiff(w) { const p = this[w], h = this.has; p.stun = Math.max(p.stun, 0.3); if (h && teamOf(h) !== teamOf(w) && gap(p, this[h]) < 1.05) this.slap(w, h); }
   astray() { const s = this.pass; s.loose = true; s.free = s.t + 0.15; this.say('astray', s.to); }
   // a pass that was pointed out: at somebody of his team, or at a place, for whoever of them is nearest to it
   direct(w, { to, u, v }) {
@@ -184,6 +192,7 @@ export class Five extends Contact {
     if (this.pass) { this.passing(dt); return; }
     this.frame(this.has ? teamOf(this.has) : this.shot ? teamOf(this.shot.who) : this.side);
     if (this.has) this.carry(dt); else if (this.shot) { this.fly(dt); if (this.phase === 'play' && !this.has && !this.late) this.loose(); }
+    this.hands(dt);
   }
   local(i) { return this.side === 'D' ? { ...i, u: -i.u, v: -i.v, look: i.look == null ? null : i.look + Math.PI, pass: i.pass && { to: i.pass.to, u: LONG - i.pass.u, v: -i.pass.v } } : i; }
   // a body does not change its mind sixty times a second
@@ -216,7 +225,7 @@ export class Five extends Contact {
   // the two people whole, the others in short
   state() {
     const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace } = this, cut = (x) => Math.round(x * 100) / 100;
-    const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t)] : 0, p.move ? p.move.name : 0]; });
+    const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t), p.slam.side] : 0, p.move ? p.move.name : 0, p.swipe ? [p.swipe.kind, cut(p.swipe.u), cut(p.swipe.v), cut(p.swipe.y)] : 0]; });
     return { people, ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
   }
 }
@@ -224,7 +233,7 @@ const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down',
 // what state() put in short, whole again
 export function unpack(m) {
   const { o, ...rest } = m; IDS.filter((w) => !m.people.includes(w)).forEach((w, i) => {
-    const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; p.fade = !!p.fade; const [s, v] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], u: 0, v: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
+    const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; p.fade = !!p.fade; const [s, v, h] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], side: s[2], u: 0, v: 0 } : null; p.swipe = h ? { kind: h[0], u: h[1], v: h[2], y: h[3], t: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
   });
   return rest;
 }

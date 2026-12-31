@@ -2,8 +2,8 @@
 // Duke Bear's play when the computer has him; versus.js has them for two players, net.js the two ends of a connection,
 // replay.js the instant replay, five.js five on five, caller.js the commentator, fans.js the crowd's voices and arena/cameron.js the stadium.
 import * as THREE from 'three';
-import { makePlush, animateResident, thinPlush, rigStanding, stand, aimArm } from './plush.js';
-import { animateFergs, makeFergs } from './models.js';
+import { makePlush, thinPlush, rigStanding } from './plush.js';
+import { makeFergs } from './models.js';
 import { input } from './input.js';
 import { touch } from './touch.js';
 import { audio } from './audio.js';
@@ -20,6 +20,7 @@ import { Ghost } from './predict.js';
 import { Caller } from './caller.js';
 import { Eyes, headless } from './eyes.js';
 import { Burst } from './burst.js';
+import { Body } from './body.js';
 
 const TALL = 1.05; // Duke Bear's height sitting down, in metres (Fergs is 0.9)
 const HOOPS_CONTROLS = [['Mouse', 'Look around'], ['W A S D', 'Move; W is the way you look'], ['Space', 'Hold to shoot, let go in the green, or use the mouse button. On the run: floater. Backing away: fadeaway'], ['Space', 'Tap: pump fake'], ['Space', 'Close to the basket: dunk, or a layup if moving sideways'], ['E', 'With the ball: crossover, towards the basket a spin, away from it a step-back, standing still behind the back'], ['Shift', 'Sprint, until he is out of breath.'], ['C', 'Hold with the ball: post up, and back Duke Bear down towards the basket. Then Space for a hook shot or a dunk, E to roll off him'], ['Space', 'Without the ball: jump to block or to grab a rebound'], ['E', 'On defense: steal the ball'], ['R', 'Instant replay'], ['Q', 'Stop playing'], ...COMMON_CONTROLS];
@@ -54,7 +55,7 @@ export class Hoops {
     this.cast = this.pair = { F: court.fergs, D: this.bear }; this.squad = null; // who is drawn: the teams are made when five on five is first played
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 18), new THREE.MeshStandardMaterial({ map: leather(), roughness: 0.75, emissive: '#5a2408', emissiveIntensity: 0.25 })); this.ball.castShadow = true; this.group.add(this.ball);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3fe05a', transparent: true, opacity: 0.85, depthWrite: false })); this.ring.visible = false; this.group.add(this.ring);
-    this.burst = new Burst(this.group); this.swatted = null; // who has just blocked a shot, where and when
+    this.burst = new Burst(this.group);
     this.idle = new Match(); Object.assign(this.idle.F, { u: 8.6, v: 0.75, face: 0.15 }); Object.assign(this.idle.D, { u: 8.4, v: -0.75, face: -0.1 });
     this.draw();
   }
@@ -142,7 +143,7 @@ export class Hoops {
     if (this.five) { this.match = new Five(Math.random, { first: this.first, people: this.people, skill: { [other(teamOf(this.lead))]: this.chooses ? this.skill : 'normal' } }); this.game++; }
     else if (this.two) { this.match = new Versus(); this.match.reset(this.first); this.game++; } else this.match = new Match(this.ratings);
     const w = this.first; this.first = other(w); // the other one begins the next game
-    this.done = this.shown = false; this.eyes.clear(); this.burst.stop(); this.swatted = null; this.hud().blocked.className = 'blocked'; this.note = undefined; this.wait = this.want = 0; this.tape.clear(); this.scores();
+    this.done = this.shown = false; this.eyes.clear(); this.burst.stop(); this.hud().blocked.className = 'blocked'; this.note = undefined; this.wait = this.want = 0; this.tape.clear(); this.scores();
     if (this.kind !== 'guest') this.opening(w);
   }
   opening(w) { this.caller.begin(this.match); this.chantT = 12; this.tell(this.five ? `${TEAMS[teamOf(w)].name}\u2019s ball, first to ${this.match.goal}!` : this.two ? `${this.own && w === this.me ? 'Your' : `${this.names[w]}\u2019${w === 'F' ? '' : 's'}`} ball, first to ${this.match.goal ?? WIN}!` : `${this.match.level.name}. Your ball, first to ${WIN}!`, 2.2); }
@@ -246,11 +247,11 @@ export class Hoops {
     this.switches(); this.hint(); this.pose(dt); this.meter();
   }
   // the sounds of a replay; true if `what` is one of the ball's own
-  noise([what, a, , dunk]) {
+  noise([what, a, , dunk, style]) {
     const at = this.ball.getWorldPosition(new THREE.Vector3());
-    if (what === 'block') { this.swatted = { w: a, t: this.t, at }; this.burst.fire(this.group.worldToLocal(at.clone()), teamOf(a) === 'F' ? '#46f06a' : '#4f9bff'); audio.knock(1); audio.swing(); audio.land('wood', 0.8); }
+    if (what === 'block') { this.burst.fire(this.group.worldToLocal(at.clone()), teamOf(a) === 'F' ? '#46f06a' : '#4f9bff'); audio.knock(1); audio.swing(); audio.land('wood', 0.8); }
     if (what === 'bounce') audio.dribble(at, clamp(a / 5, 0.15, 1)); else if (what === 'dribble') audio.dribble(at, 0.5); else if (what === 'rim') audio.rim(at, clamp(a / 5, 0.1, 1)); else if (what === 'board') audio.backboard(at, clamp(a / 5, 0.1, 1));
-    else if (what === 'score') { this.dunked = dunk ? a : null; audio.swish(at); if (dunk) audio.rim(at, 1); audio.crowd(this.home, a[0] === 'F' ? 1 : 0.75); this.swish = 1; this.net = a[0] === 'F' ? 0 : 1; this.joy = 1; } else return false;
+    else if (what === 'score') { this.dunked = dunk ? a : null; this.style = style; audio.swish(at); if (dunk) audio.rim(at, 1); audio.crowd(this.home, a[0] === 'F' ? 1 : 0.75); this.swish = 1; this.net = a[0] === 'F' ? 0 : 1; this.joy = 1; } else return false;
     return true;
   }
   hear(e) {
@@ -269,7 +270,6 @@ export class Hoops {
     const b = this.hud().blocked; b.lastElementChild.textContent = `by ${my ? 'you' : this.names[w]}`; b.className = 'blocked'; void b.offsetWidth; b.className = `blocked on ${good === null ? '' : good ? 'good' : 'bad'}`; this.joy = 0.9; this.sayT = 0.01; // instead of what was said about the shot
   }
   // is he just now hitting the ball away? Where
-  swats(w) { const s = this.swatted; return s && s.w === w && this.t - s.t < 0.35 ? s.at : null; }
   // the crowd's voice in what happens
   react([what, a, b, dunk]) {
     const f = audio.fans; if (what === 'score') f.play('cheer', dunk ? 1 : b === 3 ? 0.9 : 0.6); else if (what === 'block') f.play('ooh', 1); else if (what === 'ankles') f.play('ooh', 0.9, 1.1); else if (what === 'steal') f.play('cheer', 0.45, 1.1);
@@ -330,7 +330,7 @@ export class Hoops {
 
   // the players and the ball as the match has them
   pose(dt, m = this.match, t = this.t) {
-    for (const w in this.cast) { if (this.cast[w].userData.limbs) this.poseFrog(w, dt, m, t); else this.poseBear(w, dt, m, t + (w.charCodeAt(1) || 0) * 1.7 + (w[0] === 'F' ? 0.8 : 0)); }
+    const own = m === this.match ? this.sees : null; for (const w in this.cast) (this.cast[w].userData.moves ??= new Body(this.cast[w])).pose(this, m, w, dt, t + (w.charCodeAt(1) || 0) * 1.7 + (w[0] === 'F' ? 0.8 : 0), w === own);
     this.marks(m); this.poseBall(dt, m);
   }
   // in five on five the people have a ring at their feet and their name overhead, and whoever has the ball his name
@@ -346,68 +346,11 @@ export class Hoops {
     const by = this.kind === 'duel' ? (people.includes(m.has) ? m.has : null) : m.has === this.me ? this.me : null, at = this.kind !== 'duel' && input.pointerLocked ? { x: 0, y: 0 } : input.grabs() ? null : input.mouse, a = this.aimed = by && at && !touch.on && !this.tape.on && (m.phase === 'play' || m.phase === 'inbound') ? this.under(at, by) : null; this.goal.visible = !!a;
     if (a) this.goal.position.copy(a.to ? this.at(m[a.to].u, 0.018, m[a.to].v) : this.at(a.u, 0.018, a.v)); if (a) this.goal.scale.setScalar(a.to ? 1.25 : 0.6);
   }
-  poseFrog(w, dt, m, t) {
-    const F = this.cast[w], S = F.userData, L = S.limbs, P = m[w], yaw = (p) => Math.PI / 2 - p.face, over = m.phase === 'over';
-    F.position.copy(this.at(P.u, P.y, P.v)); const shot = m.has === w ? m.charge : 0, mv = P.move, sl = P.slam; F.rotation.set(P.stun > 0 ? 0.25 : shot && m.style === 'fade' && P.y > 0 ? -0.3 : P.post && !shot ? -0.16 : P.sprint ? 0.16 : mv && mv.name === 'back' ? -0.18 : 0, yaw(P) - P.twist, 0);
-    S.fell = lerp(S.fell || 0, P.down > 0.35 ? 1 : 0, 1 - Math.exp(-dt * 10)); if (S.fell > 0.01) { F.rotation.x = lerp(F.rotation.x, -1.25, S.fell); F.position.y += 0.16 * S.fell; } // on his back
-    const sp = Math.hypot(P.vu, P.vv) / 4.6; for (const a of ['armL', 'armR']) L[a]?.rotation.set(0, 0, 0); S.step = (S.step ?? 0) + dt * (0.4 + Math.min(1.3, sp) * 0.75); animateFergs(F, S.step, P.y > 0 ? 0.2 : sp); this.lean(F.rotation, P, 1, S, dt); F.position.y += P.y ? 0 : Math.abs(Math.sin(S.step * 11)) * 0.05 * Math.min(1, sp); F.scale.y = lerp(F.scale.y, shot && !P.y ? 0.86 : 1, Math.min(1, dt * 14));
-    const mine = m.has === w, air = P.y > 0.05, cheer = over && m.winner === w[0], idle = m === this.idle; let l = null, r = null;
-    if (mine && (m.charge || P.slam)) l = r = -2.75; else if (mine && m.phase === 'play') r = -0.7 - 0.5 * Math.abs(Math.sin(m.time * DRIBBLE)); else if (mine) l = r = -1.1; else if (air || cheer) l = r = -2.9; else if (m.has && m.has[0] === 'D' && (!m.five || Math.hypot(m[m.has].u - P.u, m[m.has].v - P.v) < 3)) l = r = -1.2; if (idle) l = r = -1.1 - Math.sin(this.t * 1.6) * 0.08;
-    // which arm has the ball, and the arm and legs of each move
-    const hand = P.hand > 0 ? 'r' : 'l'; if (mine && m.phase === 'play' && !m.charge && !sl && hand === 'r') { l = r; r = null; } // his own left arm is on the side the ball starts
-    if (mv && mine) { l = r = mv.name === 'spin' ? -0.9 : mv.name === 'behind' ? 0.75 : mv.name === 'legs' ? -0.35 : -0.75; }
-    if (sl) { const a = -P.arm; l = a; r = sl.style === 'two' ? a : -0.5; const tuck = sl.style === 'frog' ? 1.25 : sl.style === 'layup' ? 0 : 0.7; if (L.legL) L.legL.rotation.x = tuck ? tuck : -1.1; if (L.legR) L.legR.rotation.x = tuck ? tuck * (sl.style === 'frog' ? 1 : 0.4) : 0.35; }
-    if (shot && (m.style === 'floater' || m.style === 'hook')) r = -0.8;
-    const long = (a, on) => a?.scale.setScalar(lerp(a.scale.x, on ? 1.55 : 1, Math.min(1, dt * 14))); long(L.armL, sl); long(L.armR, sl?.style === 'two'); // frogs can stretch
-    if (l !== null && L.armL) L.armL.rotation.x = l; if (r !== null && L.armR) L.armR.rotation.x = r; if (mine && (sl || m.charge)) { // his hands are on the ball all the way up
-      const one = sl ? sl.style !== 'two' : m.style === 'floater' || m.style === 'hook', ball = this.at(m.ball.u, m.ball.y, m.ball.v); this.grip(F, 'armL', ball, one ? 0 : 1); if (!one) this.grip(F, 'armR', ball, -1);
-    }
-    const hit = this.swats(w); if (hit) this.grip(F, 'armR', hit, 0);
-    if (cheer) F.position.y += Math.abs(Math.sin(this.t * 7)) * 0.3;
-  }
-  // the body in a dribble move: low, over to the side the ball goes, a stutter step upright and then down again
-  lean(rot, p, much, keep, dt) {
-    const v = p.move, k = v ? Math.min(1, v.t / v.secs) : 0, s = v ? Math.sin(k * Math.PI) : 0, to = !v ? [0, 0] : v.name === 'hesi' ? [0.24 - 0.42 * s, 0] : v.name === 'back' ? [-0.12 * s, 0] : v.name === 'inout' ? [0.2, 0.26 * Math.sin(k * Math.PI * 2) * (v.side || 1)] : v.name === 'legs' ? [0.24, 0.1 * s * (v.side || 1)] : [0.22, 0.3 * s * (v.side || 1)];
-    const e = 1 - Math.exp(-dt * 13); keep.lx = lerp(keep.lx || 0, to[0], e); keep.lz = lerp(keep.lz || 0, to[1], e); rot.x += keep.lx * much; rot.z = keep.lz * much;
-  }
-  poseBear(w, dt, m, t) {
-    const D = this.cast[w], yaw = (p) => Math.PI / 2 - p.face, over = m.phase === 'over', far = w[0] === 'D' && m.five ? LONG : 0; {
-      const q = m[w], u = D.userData, v = Math.hypot(q.vu, q.vv); D.position.copy(this.at(q.u, q.y, q.v)); D.rotation.set(0, yaw(q) - (q.twist || 0), 0);
-      const air = q.y > 0.05, step = air ? 0 : Math.min(1, v / 2.6), glad = over && m.winner === w[0]; u.stride = (u.stride || 0) + v * dt * 4.2; u.up = clamp((u.up || 0) + dt * (q.down > 0.35 ? -6 : 2.6), 0, 1);
-      animateResident(D, t, dt, { joy: glad ? 1 : 0 }); stand(D, u.up * u.up * (3 - 2 * u.up), air ? 0.55 : step, air ? 1.2 : u.stride);
-      u.model.position.y += Math.abs(Math.cos(u.stride)) * 0.03 * step; this.lean(D.rotation, q, 0.8, u, dt); u.model.rotation.set(q.fade && air ? -0.25 : q.post ? -0.14 : (q.sprint ? 0.2 : 0.1) * step, 0, Math.sin(u.stride) * 0.05 * step); D.updateMatrixWorld(true);
-      // the arms: after the ball while he has it, up to block, out while he guards
-      const shoots = m.has === w && (m.phase === 'check' || m.phase === 'inbound' || m.phase === 'free'), hangs = m.phase === 'scored' && this.dunked === w && q.y > 0.7;
-      u.rig.arms.forEach((a, i) => {
-        const s = i ? 1 : -1, e = 1 - Math.exp(-dt * 16), ball = (q.hand > 0) === !!i; // is this the hand the ball is in?
-        const hit = ball && this.swats(w); if (hit) { const to = a.outer.parent.worldToLocal(hit.clone()).sub(a.outer.position); aimArm(D, i, to, clamp(to.length() / a.len, 0.9, 1.7), 1); return; }
-        if (q.wind && !ball) { aimArm(D, 0, new THREE.Vector3(s * 0.35, 0.35, 1), 1, e); return; }
-        if ((m.has === w && (ball || shoots)) || (hangs && ball)) { // hand on the ball, or on the rim
-          const to = hangs ? this.at(far + 0.2286 * Math.cos(q.face + Math.PI), 3.07, 0.2286 * Math.sin(q.face + Math.PI)) : this.at(m.ball.u, q.wind || q.slam || shoots ? m.ball.y : Math.max(m.ball.y, 0.5), m.ball.v);
-          a.outer.parent.worldToLocal(to).sub(a.outer.position); const reach = to.length() - (hangs ? 0 : BALL_R / u.scale) * 0.8; aimArm(D, i, to, clamp(reach / a.len, 0.8, 1.6), q.slam || hangs ? 1 : Math.min(1, e * 1.6)); return;
-        }
-        if (glad) aimArm(D, i, new THREE.Vector3(s * (0.5 + Math.sin(this.t * 9) * 0.2), 1, 0.2), 1.3, e); else if (air && !q.slam && m.has !== w && m.phase === 'play') aimArm(D, i, new THREE.Vector3(s * 0.3, 1, 0.35), 1.5, e);
-        else if (m.has && m.has[0] !== w[0] && (!m.five || Math.hypot(m[m.has].u - q.u, m[m.has].v - q.v) < 3)) aimArm(D, i, new THREE.Vector3(s * 0.9, 0.35 + Math.sin(this.t * 5 + i * 2) * 0.12, 0.5), 1.1, e); else aimArm(D, i, new THREE.Vector3(s * 0.75, -0.6, 0.35 + Math.sin(u.stride + i * Math.PI) * 0.6 * step), 1, e);
-      });
-    }
-  }
   poseBall(dt, m) {
     const b = m.ball, spot = !m.has && m.phase === 'play' && m.shot?.touched && b.y > 0.5, thrown = m.pass && !m.has && !m.pass.loose && m.pass.T > 0.75 ? m.pass : null; this.ring.visible = spot || !!thrown; // where a missed shot, or a long pass, comes down
     if (thrown) { this.ring.position.copy(this.at(thrown.u, 0.02, thrown.v)); this.ring.scale.setScalar(1.3); }
     if (spot) { const l = m.landing(); this.ring.position.copy(this.at(l.u, 0.02, l.v)); this.ring.scale.setScalar(1 + Math.min(1, l.t) * 0.9); }
     this.ball.position.copy(this.at(b.u, b.y, b.v)); this.ball.rotation.z -= (b.vu * dt) / BALL_R * 0.6; this.ball.rotation.x += (b.vv * dt) / BALL_R * 0.6;
-  }
-
-  // one of Fergs' arms reaches for the ball, until the hand is on it; `side`: 1 or -1 for that side of it, 0 for the middle
-  grip(F, name, ball, side) {
-    const arm = F.userData.limbs[name]; if (!arm) return; const hands = F.userData.hands ??= {};
-    const H = hands[name] ??= (() => { // where the hand is on the arm: the points farthest from the shoulder
-      const pts = [], v = new THREE.Vector3(), up = new THREE.Matrix4(); arm.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(arm.matrixWorld).invert();
-      arm.traverse((o) => { const p = o.geometry?.attributes.position; if (p) { up.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < p.count; i++) pts.push(v.fromBufferAttribute(p, i).applyMatrix4(up).clone()); } });
-      pts.sort((a, b) => b.length() - a.length()); const n = Math.max(1, Math.round(pts.length * 0.04)), c = new THREE.Vector3(); for (let i = 0; i < n; i++) c.addScaledVector(pts[i], 1 / n); return { dir: c.clone().normalize(), len: c.length() };
-    })();
-    F.updateWorldMatrix(true, true); const k = arm.parent.getWorldScale(new THREE.Vector3()).x, to = ball.clone(); if (side) to.addScaledVector(new THREE.Vector3(1, 0, 0).transformDirection(F.matrixWorld), side * BALL_R * 0.8);
-    arm.parent.worldToLocal(to).sub(arm.position); const d = Math.max(0.1, to.length() - (side ? 0.3 : 0.92) * BALL_R / k); arm.quaternion.setFromUnitVectors(H.dir, to.normalize()); arm.scale.setScalar(d / H.len);
   }
 
   // where the player hears from
@@ -424,7 +367,7 @@ export class Hoops {
   through(w, cam) {
     this.burst.face(cam);
     if (!this.kind) { for (const c in this.cast) headless(this.cast[c], false); return; }
-    for (const c in this.cast) headless(this.cast[c], c === w, this.five ? TEAMS[teamOf(c)].cloth : c === 'D' ? '#0f57c4' : null);
+    for (const c in this.cast) headless(this.cast[c], c === w);
     if (w) { // Fergs holds the ball right before his eyes to shoot: to him it is shown a little higher
       const m = this.match, high = m.has === w && m.charge > 0 && !m[w].slam && m.kin(w) === 'F', { a } = this.eyes.head(w); this.ball.position.copy(this.at(m.ball.u + (high ? Math.cos(a) * 0.25 : 0), m.ball.y + (high ? 0.3 : 0), m.ball.v + (high ? Math.sin(a) * 0.25 : 0)));
     }

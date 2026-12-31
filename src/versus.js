@@ -62,7 +62,7 @@ export class Versus extends Match {
     this.D.wind = this.has === 'D' ? this.charge : 0; this.D.fade = this.D.wind > 0 && this.style === 'fade'; // for the way he is drawn
     this.apartFrom(dt);
     if (this.clear && (this.has !== this.clear || this.points(this.clear) === 3)) { if (this.has === this.clear) { this.say('cleared', this.clear); this.clock = CLOCK; } this.clear = null; }
-    if (this.has) this.carry(dt); else { this.fly(dt); if (this.phase === 'play') this.loose(); }
+    if (this.has) this.carry(dt); else { this.fly(dt); if (this.phase === 'play') this.loose(); } this.hands(dt);
   }
 
   person(who, dt, inp) {
@@ -110,12 +110,13 @@ export class Versus extends Match {
   defend(who, inp) {
     const p = this[who], o = this[this.foe(who)];
     if (inp.shoot && p.armed && p.y === 0 && p.stun <= 0) { p.vy = JUMP; p.y = 0.01; p.armed = false; this.say('jump', who); }
-    if (inp.steal && this.has && this.has === this.foe(who) && p.stealT <= 0 && p.stun <= 0 && !o.slam) {
+    if (inp.steal && this.has && this.has === this.foe(who) && p.stealT <= 0 && p.stun <= 0 && !o.slam && !p.swipe) {
       p.stealT = 0.85; this.say('reach', who);
-      if (this.apart() < 1.35 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1) * this.trait(who, 'steal') / this.trait(this.has, 'handle') * this.loosely(who)) this.rob(who); else { p.stun = 0.35; if (this.apart() < 1.1) this.slap(who, this.has); }
+      this.swing(who, 'steal', this.apart() < 1.45 && this.rnd() < (this.charge ? 0.36 : 1) * this.level.grip * (o.post ? 0.5 : 1) * this.trait(who, 'steal') / this.trait(this.has, 'handle') * this.loosely(who));
     }
   }
 
+  whiff(w) { const p = this[w]; p.stun = Math.max(p.stun, 0.3); if (this.has && this.has === this.foe(w) && this.apart() < 1.1) this.slap(w, this.has); }
   // he missed the ball: maybe he hit something else (contact.js)
   slap() {}
   // how easily the ball comes out of a hand, compared with the one-on-one

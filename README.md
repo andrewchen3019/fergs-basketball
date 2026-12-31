@@ -11,6 +11,8 @@ You see the game through your player's eyes. With two at one keyboard the screen
 
 Choose **1 on 1** or **5 on 5** above the buttons; online, the player who opens the room decides.
 
+A steal or a block counts only when the hand touches the ball: you see the arm go out for it, and an arm that comes too late or goes past leaves its owner off balance for a moment.
+
 One on one: first to 11. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.
 
@@ -101,6 +103,7 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/picker.js` | choosing a player; its pictures come from `tools/portraits.html` |
 | `src/players.js`, `src/plush.js` | the ten of five on five in their jerseys, and how plush stands, walks and throws. `tools/export_players.py` makes `public/models/five` from the original models |
 | `src/hoops.js` | what it looks and sounds like, and the controls |
+| `src/body.js`, `src/limbs.js` | how a player moves: feet that step, hands that go to the ball, leaning, landing and falling; and limbs that bend |
 | `src/eyes.js` | first person: which way each player looks, the camera, and steering from there |
 | `src/court.js`, `src/render.js` | the scene and the picture, or two of them side by side |
 | `src/net.js`, `server/rooms.js` | online play: the room opener's browser runs the match, the other sends its buttons |
