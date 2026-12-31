@@ -41,6 +41,7 @@ function kept() {
     for (const k in r) if (o[k] >= 0 && o[k] <= 100) r[k] = Math.round(o[k]); return r; } catch { return rated(50); }
 }
 const ABOUT = { worst: 'He has never held a basketball before.', best: 'He does not miss, and nothing gets past him.', easy: 'A wide green zone, and Duke Bear takes it slowly.', normal: 'A fair game.', hard: 'He is faster, shoots better and goes for the ball.', allstar: 'He hardly misses. Good luck!' };
+const GUARDED = { excellent: ['Excellent contest', '', 'good'], good: ['Good position', '', 'good'], late: ['Late closeout', 'Get to him sooner, hands up', ''], lane: ['Gave up the lane', 'Hold C and stay in front', 'bad'], open: ['Left him open', 'Stay on the ring in front of him', 'bad'] };
 const WHY = { timing: 'Let go in the green', cover: 'Heavily guarded: get open first', near: 'A hand in your face: make some room', distance: 'Too far out', move: 'On the move: set your feet', tired: 'Out of breath: rest a little' };
 // how he let go, in the same words wherever it is said. near: only just beside the green
 const TIMED = (a, near) => (a === 'good' ? 'Perfect!' : a === 'away' ? 'Look at the basket to shoot' : `${near ? 'Slightly' : 'Too'} ${a}`);
@@ -50,7 +51,7 @@ const NAMES = { two: 'Two-hand slam!', tomahawk: 'Tomahawk dunk!', windmill: 'Wi
 
 export class Hoops {
   constructor(court, floor) {
-    this.court = court; this.arena = court.B.arena; this.floor = floor + 0.045; this.rim = this.arena.rim; this.joy = 0; this.t = 0; this.swish = 0; this.tape = new Tape(this); this.eyes = new Eyes(this); this.named = new Set(); // whose names are shown
+    this.court = court; this.arena = court.B.arena; this.floor = floor + 0.045; this.rim = this.arena.rim; this.joy = 0; this.t = 0; this.swish = 0; this.shakes = [{ x: 0, v: 0 }, { x: 0, v: 0 }]; this.tape = new Tape(this); this.eyes = new Eyes(this); this.named = new Set(); // whose names are shown
     this.kind = null; // 'solo', 'duel' (one keyboard), 'host' or 'guest' (online); null: nobody is playing
     this.me = 'F'; this.onEnd = this.onLeave = this.onGrab = () => {}; /* onGrab: the mouse is wanted for looking round */ // told when a game is stopped, and when a player would like to stop one
     this.ratings = kept(); this.five = false; this.lead = 'F'; this.second = 'D'; /* who the first and the second player are */ this.skill = 'normal';
@@ -62,6 +63,8 @@ export class Hoops {
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 18), new THREE.MeshStandardMaterial({ map: leather(), roughness: 0.75, emissive: '#5a2408', emissiveIntensity: 0.25 })); this.ball.castShadow = true; this.group.add(this.ball);
     this.edge = new THREE.Mesh(this.ball.geometry, new THREE.MeshBasicMaterial({ color: '#ffe6c2', side: THREE.BackSide, toneMapped: false })); this.ball.add(this.edge); // a thin bright line round it, to be found against the crowd
     this.under_ = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blot(), transparent: true, depthWrite: false })); this.group.add(this.under_); // and its shadow right below
+    this.soles = new THREE.InstancedMesh(this.under_.geometry, new THREE.MeshBasicMaterial({ map: this.under_.material.map, transparent: true, opacity: 0.62, depthWrite: false }), 30); this.soles.frustumCulled = false; this.soles.count = 0; this.group.add(this.soles); // the same under every foot, and a wide one under each player
+    this.spot = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.31, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6dff86', transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false })); this.spot.visible = false; this.group.add(this.spot); // where to stand to stay in front of the one with the ball
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3fe05a', transparent: true, opacity: 0.85, depthWrite: false })); this.ring.visible = false; this.group.add(this.ring);
     this.burst = new Burst(this.group);
     this.arc = new THREE.Mesh(new THREE.RingGeometry(ARC - 0.07, ARC + 0.07, 72, 1, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffb03a', transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false })); this.arc.visible = false; this.group.add(this.arc); // one on one: how far back the ball has to go
@@ -74,8 +77,9 @@ export class Hoops {
     if (this.squad) return;
     this.squad = Object.fromEntries(IDS.map((w) => [w, makePlayer(w)])); for (const o of Object.values(this.squad)) { o.visible = false; this.group.add(o); }
     this.tags = {}; for (const w of IDS) { const s = this.tags[w] = new THREE.Sprite(new THREE.SpriteMaterial({ map: tag(ROSTER[w].name, TEAMS[teamOf(w)].ink), depthTest: false, transparent: true, fog: false, toneMapped: false })); s.renderOrder = 9; s.visible = false; this.group.add(s); }
+    this.keys = {}; for (const w of IDS) { const s = this.keys[w] = new THREE.Sprite(new THREE.SpriteMaterial({ map: badge(TEAM[teamOf(w)].indexOf(w) + 1), depthTest: false, transparent: true, fog: false, toneMapped: false })); s.renderOrder = 10; s.visible = false; this.group.add(s); } // the key that passes to him
     const ring = (color, r) => { const paint = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }), o = new THREE.Group(), add = (...a) => o.add(new THREE.Mesh(new THREE.RingGeometry(...a).rotateX(-Math.PI / 2), paint)); add(r, r + 0.025, 64); for (let i = 0; i < 3; i++) add(r + 0.055, r + 0.09, 16, 1, i * Math.PI * 2 / 3, 1.1); /* three short arcs run round a thin ring */ o.visible = false; this.group.add(o); return o; };
-    this.feet = [ring('#ffd23f', 0.42), ring('#ff8a3d', 0.42)]; this.goal = ring('#ffffff', 0.36); this.marks2 = [ring('#ff4a4a', 0.5), ring('#ff4a4a', 0.5)]; /* whom they guard */ // the two people, and where a click would pass to
+    this.feet = [ring('#ffd23f', 0.42), ring('#ff8a3d', 0.42)]; this.goal = ring('#ffffff', 0.36); this.marks2 = [ring('#ff4a4a', 0.5), ring('#ff4a4a', 0.5)]; this.wall = ring('#5ad1ff', 0.5); /* who sets a screen that was asked for */ /* whom they guard */ // the two people, and where a click would pass to
   }
   // who is on the court: Fergs and Duke Bear, or the two teams
   field(five) { for (const c of [this.pair, this.squad]) for (const w in c) c[w].visible = false; this.cast = five ? this.squad : this.pair; for (const w in this.cast) this.cast[w].visible = true; }
@@ -115,9 +119,15 @@ export class Hoops {
   card(w, s) {
     if (this.kind === 'duel' ? !this.people.includes(w) : w !== this.me) return; const i = this.kind === 'duel' && w === this.second ? 1 : 0, c = this.hud().cards[i];
     const cap = s.timing[0].toUpperCase() + s.timing.slice(1); c.innerHTML = `<b>${s.odds}<small>%</small></b><p><strong>${cap}</strong><span>${s.cover < 8 ? 'Open' : `${s.cover}% contested`}</span></p><p class="more"><span>${s.feet} ft ${s.name.toLowerCase()}</span>${s.breath < 60 ? `<span>${s.breath}% stamina</span>` : ''}</p>${s.why ? `<em>${WHY[s.why]}</em>` : ''}`;
-    c.className = `card${i ? ' second' : ''} on ${s.odds >= 55 ? 'good' : s.odds < 30 ? 'bad' : ''}`; (this.cardT ??= [0, 0])[i] = 2.8;
+    c.className = `card${i ? ' second' : ''} on ${s.odds >= (/three/i.test(s.name) ? 45 : 55) ? 'good' : s.odds < 30 ? 'bad' : ''}`; (this.cardT ??= [0, 0])[i] = 2.8;
   }
-  uncard() { this.cardT = [0, 0]; for (const c of this.ui?.cards || []) c.classList.remove('on'); }
+  // and how well he guarded somebody else's
+  guards(w, by, kind, cover) {
+    if (this.kind === 'duel' ? !this.people.includes(w) : w !== this.me) return; const i = this.kind === 'duel' && w === this.second ? 1 : 0, c = this.hud().cards[i], [title, tip, good] = GUARDED[kind];
+    c.innerHTML = `<b>${cover}<small>%</small></b><p><strong>${title}</strong></p><p class="more"><span>contested, on ${this.names[by]}</span></p>${tip ? `<em>${tip}</em>` : ''}`; c.className = `card${i ? ' second' : ''} guard on ${good}`; (this.cardT ??= [0, 0])[i] = 2.6;
+  }
+  // soft: what is said about his defence may stay a little longer than the ball is in the air
+  uncard(soft = false) { (this.ui?.cards || []).forEach((c, i) => { if (soft && c.classList.contains('guard')) return; (this.cardT ??= [0, 0])[i] = 0; c.classList.remove('on'); }); }
   scores() { const h = this.hud(), s = this.match.score; h.n[0].textContent = s.F; h.n[1].textContent = s.D; this.draw(); }
 
   // ---------------------------------------------------------------- playing
@@ -279,25 +289,28 @@ export class Hoops {
   noise([what, a, points, dunk, style]) {
     const at = this.ball.getWorldPosition(new THREE.Vector3());
     if (what === 'block') { this.burst.fire(this.group.worldToLocal(at.clone()), teamOf(a) === 'F' ? '#46f06a' : '#4f9bff'); audio.knock(1); audio.swing(); audio.land('wood', 0.8); }
-    if (what === 'bounce') audio.dribble(at, clamp(a / 5, 0.15, 1)); else if (what === 'dribble') audio.dribble(at, 0.5); else if (what === 'rim') audio.rim(at, clamp(a / 5, 0.1, 1)); else if (what === 'board') audio.backboard(at, clamp(a / 5, 0.1, 1));
-    else if (what === 'score') { this.dunked = dunk ? a : null; this.style = style; audio.swish(at); if (dunk) audio.rim(at, 1); audio.crowd(this.home, a[0] === 'F' ? 1 : 0.75); this.swish = 1; this.net = a[0] === 'F' ? 0 : 1; this.joy = 1; if (dunk || points === 3) this.wave = 1; /* a wave runs through the stands */ } else return false;
+    if (what === 'bounce') audio.dribble(at, clamp(a / 5, 0.15, 1)); else if (what === 'dribble') audio.dribble(at, 0.5); else if (what === 'rim') { audio.rim(at, clamp(a / 5, 0.1, 1)); this.shakes[at.x > this.rim.x + LONG / 2 ? 1 : 0].v += clamp(a / 5, 0.1, 1) * 1.6; } else if (what === 'board') audio.backboard(at, clamp(a / 5, 0.1, 1));
+    else if (what === 'score') { this.dunked = dunk ? a : null; this.style = style; audio.swish(at); this.shakes[at.x > this.rim.x + LONG / 2 ? 1 : 0].v += dunk ? 5 : 0.5; if (dunk) audio.rim(at, 1); audio.crowd(this.home, a[0] === 'F' ? 1 : 0.75); this.swish = 1; this.net = a[0] === 'F' ? 0 : 1; this.joy = 1; if (dunk || points === 3) this.wave = 1; /* a wave runs through the stands */ } else return false;
     return true;
   }
   hear(e) {
-    this.caller.event(e, this.match); this.react(e); if (['inbound', 'takes', 'foul', 'free', 'steal', 'clear', 'cleared', 'catch'].includes(e[0])) this.uncard(); /* the next thing is what matters now */ if (this.told(e)) return; if (this.five) { this.hearFive(e); return; }
+    this.caller.event(e, this.match); this.react(e); if (['inbound', 'takes', 'foul', 'free', 'steal', 'clear', 'cleared', 'catch'].includes(e[0])) this.uncard(e[0] === 'catch' || e[0] === 'takes'); /* the next thing is what matters now */ if (this.told(e)) return; if (this.five) { this.hearFive(e); return; }
     if (this.two) { this.hearTwo(e); return; }
     const [what, a, b, dunk, style] = e;
     if (this.noise(e) && what !== 'score') return;
     if (what === 'release') this.tell(TIMED(a, e[3]), a === 'away' ? 1.6 : 0.8, a === 'good'); else if (what === 'jump' || what === 'leap') { if (a === 'F') audio.jump(); } else if (what === 'land') audio.land('wood', a === 'D' ? 0.7 : 0.4);
     else if (what === 'move') { this.tell(`${SHOW[a]}${e[3] > 1 ? ` \u00d7${e[3]}` : ''}`, 0.7); audio.swing(); } else if (what === 'post') { if (a === 'F') this.tell('Posting up', 0.7); } else if (what === 'dodge') audio.swing(); else if (what === 'fake') this.tell('Pump fake', 0.6); else if (what === 'ankles') { this.tell('Ankle breaker!', 1.2, true); audio.land('wood', 1); audio.crowd(this.home, 0.6); this.joy = Math.max(this.joy, 0.8); }
     else if (what === 'block') this.blocked(a, a === 'F', a === 'F'); else if (what === 'steal') { audio.knock(0.8); if (a === 'F') { this.tell(`Steal!${this.match.clear ? '\nTake it back past the arc' : ''}`, 1.4, true); this.joy = 0.7; } }
-    else if (what === 'catch') { const m = this.match; audio.knock(0.6); if (a === 'F') this.tell(`Your rebound!${m.clear ? '\nTake it back past the arc' : ''}`, m.clear ? 1.8 : 1, true); } else if (what === 'clear') this.tell('Take it back past the arc first', 1.2, false); else if (what === 'cleared') { if (a === 'F') this.tell('Go!', 0.7, true); } else if (what === 'out') this.tell('Out of bounds', 1); else if (what === 'clock') { audio.buzzer(); this.tell('Shot clock', 1.1, a === 'D'); }
+    else if (what === 'catch') { const m = this.match; audio.knock(0.6); if (a === 'F') this.tell(`Your rebound!${this.boxed(a)}${m.clear ? '\nTake it back past the arc' : ''}`, m.clear ? 1.8 : 1, true); } else if (what === 'clear') this.tell('Take it back past the arc first', 1.2, false); else if (what === 'cleared') { if (a === 'F') this.tell('Go!', 0.7, true); } else if (what === 'out') this.tell('Out of bounds', 1); else if (what === 'clock') { audio.buzzer(); this.tell('Shot clock', 1.1, a === 'D'); }
     else if (what === 'score') { this.scores(); this.tell(a === 'F' && NAMES[style] ? `${NAMES[style]}${b === 3 ? ' Three points!' : ''}` : dunk ? 'Duke Bear dunks!' : b === 3 ? (a === 'F' ? 'Three!' : 'Duke Bear hits a three') : a === 'F' ? 'Two points!' : style === 'hook' ? 'Duke Bear hits a hook shot' : style === 'fade' ? 'Duke Bear hits a fadeaway' : 'Duke Bear scores', 1.5, a === 'F'); }
   }
   // what is told in the same words in every kind of game
-  told([what, a, b, s]) {
+  told([what, a, b, s, much]) {
     const my = this.kind === 'solo' || this.online ? a === this.me : null, sits = this.kind === 'duel' ? this.people.includes(a) : a === this.me, name = (w) => (w === this.me && this.kind !== 'duel' ? 'you' : this.names[w]);
     if (what === 'shot') { this.card(a, b); return true; }
+    if (what === 'contest') { this.guards(a, b, s, much); return true; }
+    if (what === 'shook') { if (this.kind === 'duel' || a === this.me) this.tell(this.kind === 'duel' ? `${this.names[b]} is off balance!` : 'He bit! Go!', 0.7, true); return true; }
+    if (what === 'ready') { this.ready = { w: a, t: this.t + 2.6 }; audio.knock(0.4); if (this.kind === 'duel' ? this.people.includes(b) : b === this.me) this.tell(`Screen is set: go ${s > 0 ? 'right' : 'left'}`, 1.4, true); return true; }
     if (what === 'blowby') { audio.swing(); if (sits) this.tell(this.kind === 'duel' ? `${this.names[a]} gets past!` : 'Past him!', 0.8, true); else if (b === this.me && this.kind !== 'duel') this.tell('Beaten! Get back in front', 0.9, false); return true; }
     if (what === 'box') { if (sits) this.tell('Boxing out', 0.7, true); return true; }
     if (what === 'tipped') { audio.knock(0.7); this.tell('Knocked loose!', 0.9); return true; }
@@ -312,7 +325,7 @@ export class Hoops {
   blocked(w, my, good) {
     this.uncard(); const b = this.hud().blocked; b.lastElementChild.textContent = `by ${my ? 'you' : this.names[w]}`; b.className = 'blocked'; void b.offsetWidth; b.className = `blocked on ${good === null ? '' : good ? 'good' : 'bad'}`; this.joy = 0.9; this.sayT = 0.01; // instead of what was said about the shot
   }
-  // is he just now hitting the ball away? Where
+  boxed(w) { const m = this.match; return m.time - (m[w].boxed ?? -9) < 1.6 ? '\nGreat box-out' : ''; }
   // the crowd's voice in what happens
   react([what, a, b, dunk]) {
     const f = audio.fans; if (what === 'score') f.play('cheer', dunk ? 1 : b === 3 ? 0.9 : 0.6); else if (what === 'block') f.play('ooh', 1); else if (what === 'ankles') f.play('ooh', 0.9, 1.1); else if (what === 'steal') f.play('cheer', 0.45, 1.1);
@@ -335,7 +348,7 @@ export class Hoops {
     else if (what === 'call') { if (my || !this.own) this.tell(says('You call for the ball', 'calls for the ball'), 0.7); }
     else if (what === 'ankles') { this.tell('Ankle breaker!', 1.2, good); audio.land('wood', 1); this.joy = Math.max(this.joy, 0.8); }
     else if (what === 'block') this.blocked(a, my, this.own ? good : null); else if (what === 'steal') { audio.knock(0.8); this.joy = 0.7; this.tell(says('Steal!', 'steals it!'), 1.2, good); }
-    else if (what === 'catch') { audio.knock(0.6); if (person) this.tell(says('Your rebound!', 'has the rebound'), 1, good); } else if (what === 'out') this.tell('Out of bounds', 1); else if (what === 'clock') { audio.buzzer(); this.tell('Shot clock', 1.1, this.own ? !good : null); }
+    else if (what === 'catch') { audio.knock(0.6); if (person) this.tell(says('Your rebound!', 'has the rebound') + this.boxed(a), 1, good); } else if (what === 'out') this.tell('Out of bounds', 1); else if (what === 'clock') { audio.buzzer(); this.tell('Shot clock', 1.1, this.own ? !good : null); }
     else if (what === 'score') { this.scores(); this.tell(`${my ? '' : `${this.names[a]}: `}${NAMES[style] || (dunk ? 'Dunk!' : b === 1 ? 'Free throw!' : b === 3 ? 'Three!' : 'Two points!')}`, 1.5, good); }
   }
   // the same with a player on either side: online it is told as this player sees it, else by name
@@ -348,7 +361,7 @@ export class Hoops {
     else if (what === 'ankles') { this.tell('Ankle breaker!', 1.2, good); audio.land('wood', 1); audio.crowd(this.home, 0.6); this.joy = Math.max(this.joy, 0.8); }
     else if (what === 'block') this.blocked(a, my, this.own ? good : null);
     else if (what === 'steal') { audio.knock(0.8); this.joy = 0.7; this.tell(says('Steal!', 'steals it!') + (this.online && !my ? '' : back), 1.4, good); }
-    else if (what === 'catch') { audio.knock(0.6); this.tell(says('Your rebound!', 'has the rebound') + (this.online && !my ? '' : back), back ? 1.8 : 1, this.online ? my || null : null); }
+    else if (what === 'catch') { audio.knock(0.6); this.tell(says('Your rebound!', 'has the rebound') + this.boxed(a) + (this.online && !my ? '' : back), back ? 1.8 : 1, this.online ? my || null : null); }
     else if (what === 'clear') { if (!this.online || my) this.tell('Take it back past the arc first', 1.2, false); } else if (what === 'cleared') { if (!this.online || my) this.tell('Go!', 0.7, true); }
     else if (what === 'out') this.tell('Out of bounds', 1); else if (what === 'clock') { audio.buzzer(); this.tell('Shot clock', 1.1, this.online ? !my : null); }
     else if (what === 'score') { this.scores(); const how = NAMES[style] || (dunk ? 'Dunk!' : b === 3 ? 'Three!' : 'Two points!'); this.tell(`${my ? '' : `${this.names[a]}: `}${how}${b === 3 && NAMES[style] ? ' Three points!' : ''}`, 1.5, good); }
@@ -375,7 +388,7 @@ export class Hoops {
   // the players and the ball as the match has them
   pose(dt, m = this.match, t = this.t) {
     const own = m === this.match ? this.inside : null; for (const w in this.cast) (this.cast[w].userData.moves ??= new Body(this.cast[w])).pose(this, m, w, dt, t + (w.charCodeAt(1) || 0) * 1.7 + (w[0] === 'F' ? 0.8 : 0), w === own);
-    this.marks(m); this.poseBall(dt, m);
+    this.marks(m); this.stand(m); this.soled(); this.poseBall(dt, m);
   }
   // in five on five the people have a ring at their feet and their name overhead, and whoever has the ball his name
   marks(m) {
@@ -385,12 +398,31 @@ export class Hoops {
       const a = m[this.lead], near = w === this.second && people.length > 1 && Math.hypot(a.u - p.u, a.v - p.v) < 2 ? 0.34 : 0; // one above the other when they stand together
       s.position.copy(this.at(p.u, p.y + ROSTER[w].height + 0.42 + (ROSTER[w].model === 'minifergs' ? 0.2 : ROSTER[w].model === 'hoppy' ? 0.35 : 0) + near, p.v)); s.material.opacity = me ? 1 : 0.85;
     }
+    const by1 = this.kind === 'duel' ? (people.includes(m.has) ? m.has : null) : m.has === this.me ? this.me : null, calls = !!by1 && !this.tape.on && (m.phase === 'play' || m.phase === 'inbound'); // green: the way to him is free
+    for (const w of IDS) {
+      const s = this.keys[w], on1 = s.userData.on = calls && w !== by1 && teamOf(w) === teamOf(by1); if (!on1) continue; const p = m[w], q = m[by1]; let k = 9; for (const o of IDS) if (teamOf(o) !== teamOf(w)) { const du = p.u - q.u, dv = p.v - q.v, f = clamp(((m[o].u - q.u) * du + (m[o].v - q.v) * dv) / (du * du + dv * dv || 1), 0.08, 1); k = Math.min(k, Math.hypot(q.u + du * f - m[o].u, q.v + dv * f - m[o].v)); }
+      s.userData.free = (s.userData.free ?? 0) + ((k > 1 ? 1 : 0) - (s.userData.free ?? 0)) * 0.12; s.material.color.setRGB(1 - s.userData.free * 0.6, 0.62 + s.userData.free * 0.38, 0.6 - s.userData.free * 0.15); s.material.opacity = 0.7 + s.userData.free * 0.3; s.position.copy(this.at(p.u, p.y + ROSTER[w].height + (ROSTER[w].model === 'minifergs' ? 0.55 : ROSTER[w].model === 'hoppy' ? 0.7 : 0.38) + (this.named.has(w) ? 0.36 : 0), p.v));
+    }
+    { const r = this.ready, on1 = on && r && this.t < r.t && m.phase === 'play' && !!m.has && teamOf(m.has) === teamOf(r.w); this.wall.visible = !!on1; if (on1) { this.wall.position.copy(this.at(m[r.w].u, 0.017, m[r.w].v)); this.wall.rotation.y = this.t * 2; } }
     for (const [i, o] of [...this.feet, ...this.marks2].entries()) o.rotation.y = this.t * (i < 2 ? 0.9 : -1.3);
     this.feet.forEach((o, i) => { const w = people[i]; o.visible = !!w; if (w) { o.position.copy(this.at(m[w].u, 0.015, m[w].v)); o.scale.setScalar(m.has === w ? 1.12 + Math.sin(this.t * 8) * 0.06 : 1); } });
     this.marks2.forEach((o, i) => { const w = people[i], man = w && m.phase === 'play' ? this.man(w) : null; o.visible = !!man; if (man) { o.position.copy(this.at(m[man].u, 0.016, m[man].v)); if (this.kind !== 'duel' || i === 0) this.named.add(man); } });
     // where a click would pass to
     const by = this.kind === 'duel' ? (people.includes(m.has) ? m.has : null) : m.has === this.me ? this.me : null, at = this.kind !== 'duel' && input.pointerLocked ? { x: 0, y: 0 } : input.grabs() ? null : input.mouse, a = this.aimed = by && at && !touch.on && !this.tape.on && (m.phase === 'play' || m.phase === 'inbound') ? this.under(at, by) : null; this.goal.visible = !!a;
     if (a) this.goal.position.copy(a.to ? this.at(m[a.to].u, 0.018, m[a.to].v) : this.at(a.u, 0.018, a.v)); if (a) this.goal.scale.setScalar(a.to ? 1.25 : 0.6);
+  }
+  // Where he ought to stand: an arm's length before the one with the ball, on the way to the basket. Green while he is there, yellow and
+  // red as he loses it: he sees that he is about to be beaten before he is. Only against easy and normal opponents
+  stand(m) {
+    const w = this.me, h = m.has, on = this.kind === 'solo' && !!h && teamOf(h) !== teamOf(w) && m.phase === 'play' && !m[h].slam && !this.tape.on && (this.five ? this.skill !== 'hard' && this.man(w) === h : m.level.green >= 0.95); this.spot.visible = on; if (!on) return;
+    const p = m[h], q = m[w], far = this.five && teamOf(h) === 'D' ? LONG : 0, r = Math.hypot(p.u - far, p.v) || 1; if (r > 11) { this.spot.visible = false; return; } const k = Math.min(0.95, r * 0.6) / r, u = p.u + (far - p.u) * k, v = p.v - p.v * k, e = Math.hypot(q.u - u, q.v - v), paint = this.spot.material;
+    this.spot.position.copy(this.at(u, 0.019, v)); paint.color.set(e < 0.6 ? '#6dff86' : e < 1.2 ? '#ffd23f' : '#ff6a5a'); paint.opacity = ((this.five ? this.skill === 'easy' : m.level.green > 1.2) ? 0.9 : 0.5) * (e < 0.6 ? 0.7 : 1); this.spot.scale.setScalar(e < 0.6 ? 1 : 1.15 + Math.sin(this.t * 9) * 0.12);
+  }
+  // the feet darken the floor where they stand on it, and less the higher they are
+  soled() {
+    let n = 0; const put = (x, z, y, a, b, yaw) => { const h = Math.max(0, y), k = 1 / (1 + h * 2.2); if (h > 1.2) return; sole.makeRotationY(yaw); sole.scale(size.set(a * (0.55 + 0.45 * k) * k, 1, b * (0.55 + 0.45 * k) * k)); sole.setPosition(x, this.floor + 0.009, z); this.soles.setMatrixAt(n++, sole); };
+    for (const w in this.cast) { const B = this.cast[w].userData.moves; if (!B || n > 27) continue; for (const l of B.legs) put(l.at.x, l.at.z, l.at.y - this.floor - B.floor, 0.3 * B.wide, 0.42 * B.wide, B.yaw); const o = this.cast[w].position; put(o.x, o.z, Math.max(0, o.y - this.floor), 0.95 * B.wide, 0.8 * B.wide, B.yaw); }
+    this.soles.count = n; this.soles.instanceMatrix.needsUpdate = true;
   }
   // whom `w` guards in five on five
   man(w) { const m = this.match; return m?.man ? m.man[w] : m?.manOf?.(w) ?? null; }
@@ -420,9 +452,9 @@ export class Hoops {
     for (const c in this.cast) { const o = this.cast[c], first = !this.eyes.third && c === w; headless(o, first); const d = Math.hypot(o.position.x - cam.position.x, o.position.z - cam.position.z), near = cam.position.y - o.position.y < 2.4, far = this.match.has === c ? 1.15 : 2.3; fade(o, w && !first && near ? clamp((far - d) / 0.7, 0, this.match.has === c ? 0.55 : 1) : 0); } // whoever is right before his eyes is seen through
     this.aim(w, cam); { const d = cam.position.distanceTo(this.ball.position); this.edge.scale.setScalar(1 + clamp(d * Math.tan(cam.fov * Math.PI / 360) * 2 / innerHeight * 1.7 / BALL_R, 0, 0.3)); this.edge.visible = d > 1.2; }
     if (w && !this.eyes.third) { // Fergs holds the ball right before his eyes to shoot: to him it is shown a little higher
-      const m = this.match, high = m.has === w && m.charge > 0 && !m[w].slam && m.kin(w) === 'F', { a } = this.eyes.head(w); this.ball.position.copy(this.at(m.ball.u + (high ? Math.cos(a) * 0.25 : 0), m.ball.y + (high ? 0.3 : 0), m.ball.v + (high ? Math.sin(a) * 0.25 : 0)));
+      const m = this.match, high = m.has === w && !m[w].slam && m.kin(w) === 'F' ? clamp(m.charge * 3, 0, 1) : 0, { a } = this.eyes.head(w); this.ball.position.copy(this.at(m.ball.u + Math.cos(a) * 0.25 * high, m.ball.y + 0.3 * high, m.ball.v + Math.sin(a) * 0.25 * high));
     }
-    if (this.five) for (const c of IDS) { const s = this.tags[c]; s.visible = this.named.has(c) && c !== w; const k = (this.people.includes(c) ? 1.2 : 0.95) * (w ? clamp(cam.position.distanceTo(s.position) / 9, 0.22, 1) : 1); s.scale.set(1.4 * k, 0.35 * k, 1); }
+    if (this.five) for (const c of IDS) { const s = this.tags[c]; s.visible = this.named.has(c) && c !== w; const k = (this.people.includes(c) ? 1.2 : 0.95) * (w ? clamp(cam.position.distanceTo(s.position) / 9, 0.22, 1) : 1); s.scale.set(1.4 * k, 0.35 * k, 1); const b = this.keys[c], j = clamp(cam.position.distanceTo(b.position) / 11, 0.3, 1.5) * 0.42; b.visible = !!w && !!b.userData.on; b.scale.set(j, j, 1); }
   }
   // what `w` wants to see past somebody: the basket when he has the ball, else the ball
   aim(w, cam) {
@@ -447,7 +479,8 @@ export class Hoops {
   // every frame: the crowd never quite stands still, and the net swings after a basket
   update(dt) {
     this.t += dt; this.dt = dt; this.joy = Math.max(0, this.joy - dt * 0.45); this.wave = Math.max(0, (this.wave || 0) - dt / 3.2); this.arena.cheer(this.t, Math.min(1, this.joy), this.wave, this.leap = clamp((this.leap || 0) + (this.tense() ? dt : -dt) * 1.5, 0, 1)); this.clocks();
-    this.swish = Math.max(0, this.swish - dt * 2.4); this.arena.nets[this.net || 0].scale.set(1 - Math.sin(this.swish * 9) * 0.12 * this.swish, 1 + Math.sin(this.swish * 12) * 0.28 * this.swish, 1 - Math.sin(this.swish * 9) * 0.12 * this.swish);
+    this.swish = Math.max(0, this.swish - dt * 2.4); { const n = this.arena.nets[this.net || 0], q = this.swish; n.scale.set(1 - Math.sin(q * 9) * 0.2 * q, 1 + Math.sin(q * 12) * 0.42 * q, 1 - Math.sin(q * 9) * 0.2 * q); n.rotation.x = Math.sin(q * 14) * 0.16 * q; }
+    this.arena.rims.forEach(({ hoop, s }, i) => { const r = this.shakes[i]; r.v += (-1500 * r.x - 7 * r.v) * Math.min(dt, 1 / 60); r.x += r.v * Math.min(dt, 1 / 60); hoop.rotation.z = s * r.x; }); // it springs
     for (const w in this.cast) { const o = this.cast[w]; if (o.userData.coats && o.visible) thinPlush(o, Math.min(...this.court.views.map((v) => v.camera.position.distanceTo(o.position)))); }
     this.burst.update(dt, this.ball.position); this.around();
   }
@@ -457,6 +490,11 @@ function tag(name, color) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 80; const g = c.getContext('2d'); g.font = '800 40px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(5,10,28,0.85)'; g.strokeText(name, 160, 40); g.fillStyle = color; g.fillText(name, 160, 40);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const sole = new THREE.Matrix4(), size = new THREE.Vector3();
+// a key with its number
+function badge(n) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(8,14,32,0.88)'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.roundRect(6, 6, 52, 52, 13); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 38px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 32, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // a soft dark spot
 function blot() {

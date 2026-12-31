@@ -37,7 +37,7 @@ for (const w of ['F', 'D']) {
     for (let i = 0; i < 60 && !m.has; i++) m.update(dt, inp); assert.ok(m.has); assert.equal(m.events.filter((e) => e[0] === 'pass' && e[1] === w).length, 1);
   });
   test(`${w}: scores by himself with the green release, and calls for the ball`, () => {
-    let good = 0; for (let s = 1; s < 5; s++) { const m = new Five(seeded(s)); free(m, w, { u: 5, v: 0 }); for (const o of TEAM[w === 'F' ? 'D' : 'F']) m[o].stun = 9; m.update(dt, { F: STILL, D: STILL }); const at = m.score[w]; for (let i = 0; i < 200 && m.phase === 'play'; i++) m.update(dt, { F: STILL, D: STILL, [w]: { ...STILL, shoot: i < 32 } }); if (m.score[w] > at) good++; } assert.ok(good >= 3, `${good} of 4`);
+    let good = 0; for (let s = 1; s <= 40; s++) { const m = new Five(seeded(s * 7919)); free(m, w, { u: 5, v: 0 }); for (const o of TEAM[w === 'F' ? 'D' : 'F']) m[o].stun = 9; m.update(dt, { F: STILL, D: STILL }); const at = m.score[w]; for (let i = 0; i < 200 && m.phase === 'play'; i++) m.update(dt, { F: STILL, D: STILL, [w]: { ...STILL, shoot: i < 32 } }); if (m.score[w] > at) good++; } assert.ok(good >= 22 && good <= 38, `${good} of 40: an open jumper goes in about seven times out of ten`);
     let got = 0; for (let s = 1; s < 7; s++) { const m = new Five(seeded(s)); free(m, `${w}1`, { u: 9, v: 3 }); m.frame(w); Object.assign(m[w], { u: 9, v: -2 }); m.frame('F'); for (let i = 0; i < 120 && m.has !== w; i++) m.update(dt, { F: STILL, D: STILL, [w]: { ...STILL, post: i % 40 < 5 } }); if (m.has === w) got++; } assert.ok(got >= 4, `${got} of 6`);
   });
 }
@@ -194,7 +194,7 @@ for (const w of ['F', 'D1']) test(`${w}: a perfect release from the other end ha
       for (let i = 0; i < 240 && !in_ && !(i > 70 && (m.has || m.shot?.touched && m.ball.y < 2)); i++) { m.update(dt, { [w]: { ...STILL, look, shoot: i > 2 && i <= 2 + frames } }); for (const x of m.events) { if (x[0] === 'release') e = x; if (x[0] === 'score') in_ = true; } m.events.length = 0; } assert.equal(e[1] === 'away', away); if (in_) good++;
     } return good / N;
   }, few = (most, ...a) => { const k = made(...a); assert.ok(k <= most, `${a}: ${k}`); };
-  assert.ok(made(7, false) > 0.9); few(0.15, 18, false); few(0.1, 23, false); for (const d of [5, 18, 23]) few(0, d, true, 32, 15);
+  { const open = made(7, false); assert.ok(open > 0.42 && open < 0.85, `an open three: ${open}`); } few(0.15, 18, false); few(0.1, 23, false); for (const d of [5, 18, 23]) few(0, d, true, 32, 15);
   for (const d of [4.2, 7, 9, 18, 23]) for (const k of [44, 58]) few(0.2, d, false, k, 20); // held too long: no help from the backboard
 });
 

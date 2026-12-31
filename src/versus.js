@@ -1,7 +1,7 @@
 // The one-on-one with a player on either side. Fergs and Duke Bear can both do everything here, and neither is better at
 // anything: the numbers are those of a 'normal' Duke Bear (match.js). What happens after the ball has left a hand, the
 // dunks and the rebounds are the same as in the game against the computer.
-import { Match, other, WIN, CLOCK, JUMP, AHEAD, whichMove, keeps, DASH, TIRE, REST, MOVES, BALL_R } from './match.js';
+import { Match, other, WIN, CLOCK, JUMP, AHEAD, whichMove, keeps, surge, DASH, TIRE, REST, MOVES, BALL_R } from './match.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const BOTH = ['F', 'D'];
@@ -94,6 +94,7 @@ export class Versus extends Match {
       p.armed = false; this.hopped = false; this.release(who, inp);
     }
   }
+  ease() { return 1; }
   // does a person play him?
   led() { return true; }
   // what the others make of a pump fake (five.js)
@@ -122,11 +123,11 @@ export class Versus extends Match {
     const name = called || whichMove(p, { roll, len, ahead, close: this.apart() < 1.5 }), side = Math.abs(across) > 0.3 ? Math.sign(across) : p.hand, [secs, quick, floor] = MOVES[name], speed = quick * this.tempo;
     const past = roll && Math.abs(across) > 0.3 ? side : name === 'spin' ? Math.sign(-((o.v - p.v) * iu - (o.u - p.u) * iv)) || side : side, f = AHEAD[name], q = name === 'back' ? 0 : Math.sqrt(1 - f * f) * past;
     p.move = { name, t: 0, secs, u: (iu * f - iv * q) * speed, v: (iv * f + iu * q) * speed, side: past, from: p.hand }; if (!keeps(name)) p.hand = -p.hand; if (name !== 'back') p.burst = secs + 0.55; this.moveT = secs + (this.led(who) ? 0.14 : 0.4); const more = this.led(who) ? this.chain(p, name) : 1; this.say('move', name, who, p.combo);
-    if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * (this.five ? 0.45 : 1) * more * p.fresh * this.trait(who, 'handle')) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3); else if (this.apart() < 1.9 && name !== 'legs' && (name !== 'back' || !this.five) && this.rnd() < (this.five ? 0.38 : o.stance ? 0.25 : 0.5) * more * p.fresh * this.trait(who, 'handle')) o.stun = Math.max(o.stun, 0.22); // he bites
+    if (this.apart() < 1.9 && o.y === 0 && o.down <= 0 && this.rnd() < floor * (this.five ? 0.45 : 1) * more * p.fresh * this.trait(who, 'handle')) { o.stun = o.down = 1.15; o.vu = o.vv = 0; this.say('ankles', who); } else if (roll && o.down <= 0) o.stun = Math.max(o.stun, 0.3); else if (this.apart() < 1.9 && name !== 'legs' && (name !== 'back' || !this.five) && this.rnd() < (this.five ? (this.led(who) ? 0.55 : 0.38) : o.stance ? 0.42 : 0.55) * more * p.fresh * this.trait(who, 'handle')) { if (this.led(who) && name !== 'back') { this.shook(p, o, past, this.five ? 0.34 : 0.3); this.say('shook', who, this.foe(who)); } else o.stun = Math.max(o.stun, this.led(who) ? 0.45 : 0.22); } // he bites
     p.fresh *= 0.6;
   }
   trick(who, dt) {
-    const p = this[who], m = p.move; m.t += dt; const k = Math.min(1, m.t / m.secs), e = 1 - 0.55 * k * k, z = Math.min(1, dt * 16); p.vu += (m.u * e - p.vu) * z; p.vv += (m.v * e - p.vv) * z; p.u += p.vu * dt; p.v += p.vv * dt;
+    const p = this[who], m = p.move; m.t += dt; const k = Math.min(1, m.t / m.secs), e = surge(m.name, k), z = Math.min(1, dt * 16); p.vu += (m.u * e - p.vu) * z; p.vv += (m.v * e - p.vv) * z; p.u += p.vu * dt; p.v += p.vv * dt;
     if (m.name === 'spin') p.twist = m.side * Math.PI * 2 * k * k * (3 - 2 * k); this.turn(p, Math.atan2(-p.v, -p.u), dt);
     if (k >= 1) { p.move = null; p.twist = 0; if (m.name === 'back') { p.vu = p.vv = 0; this.stepped = 0.7; } }
   }

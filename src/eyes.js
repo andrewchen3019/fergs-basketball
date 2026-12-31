@@ -51,7 +51,7 @@ export class Eyes {
     const g = this.game, P = g.match[w], h = this.head(w), c = Math.cos(h.a), s = Math.sin(h.a), y = P.y + this.height(w) * (1 - h.fell * 0.6), out = -0.12, fov = clamp((this.third ? 62 : 80) * Math.max(1, 0.95 / cam.aspect), 62, 94) + (h.wide || 0); // a little back, for his hands to be in the picture
     this.fov = fov; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (this.third) { // from behind, a little to the side of him, and never out among the seats
-      const back = 3.1, side = 0.45, tilt = clamp(h.p, -0.7, 0.35), U = clamp(P.u - c * back + s * side, -2.4, g.five ? LONG + 2.4 : 24), V = clamp(P.v - s * back - c * side, -8.6, 8.6), from = g.at(U, Math.max(0.5, P.y * 0.5 + this.height(w) + 0.75 - Math.sin(tilt) * 1.6), V), to = g.at(P.u + c * 4, P.y * 0.4 + this.height(w) * 0.85 + Math.sin(tilt) * 4.5, P.v + s * 4);
+      const back = g.five ? 4.5 : 3.6, side = 0.5, high = g.five ? 1.35 : 1.0, tilt = clamp(h.p, -0.7, 0.35), U = clamp(P.u - c * back + s * side, -2.4, g.five ? LONG + 2.4 : 24), V = clamp(P.v - s * back - c * side, -8.6, 8.6), from = g.at(U, Math.max(0.5, P.y * 0.5 + this.height(w) + high - Math.sin(tilt) * 1.6), V), to = g.at(P.u + c * 4, P.y * 0.4 + this.height(w) * (g.five ? 0.7 : 0.8) + Math.sin(tilt) * 4.5, P.v + s * 4);
       cam.position.copy(from); cam.lookAt(to); return;
     }
     const at = g.at(P.u + c * out, y, P.v + s * out), q = h.p + h.fell * 0.5; cam.position.copy(at); cam.lookAt(at.x + c * Math.cos(q), at.y + Math.sin(q), at.z + s * Math.cos(q));

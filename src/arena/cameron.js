@@ -192,6 +192,9 @@ function courtArt(w, h) {
   return canvas(w * k, h * k, (g) => {
     const X = (x) => (x + w / 2) * k, Z = (z) => (z + h / 2) * k, HL = 14.325, HW = 7.62;
     strips(g, w * k, h * k, k);
+    // what years of play leave behind: boards a little darker or lighter, scuffs of soles, and fine scratches, most of them near the baskets
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, wear = () => { for (let i = 0; i < 900; i++) { const end = rnd() < 0.7, x = end ? (rnd() < 0.5 ? -1 : 1) * (HL - rnd() * 8.5) : (rnd() * 2 - 1) * HL, z = (rnd() + rnd() - 1) * HW, a = rnd() * 6.3, l = (0.06 + rnd() * 0.3) * k, soft = i % 3; g.strokeStyle = soft ? `rgba(255,246,225,${0.05 + rnd() * 0.09})` : `rgba(40,22,10,${0.06 + rnd() * 0.12})`; g.lineWidth = soft ? 1 : 1.5 + rnd() * 3; g.beginPath(); g.arc(X(x), Z(z), l * 2, a, a + 0.5); g.stroke(); } };
+    for (let i = 0; i < 260; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(70,36,12,0.06)' : 'rgba(255,232,190,0.07)'; g.fillRect(X(-w / 2 + Math.floor(rnd() * w / 1.7) * 1.7), Z(-h / 2 + rnd() * h), 1.7 * k, 0.057 * k * (1 + Math.floor(rnd() * 3))); }
     const blue = '#0b2f8f', line = '#ffffff'; g.lineWidth = 0.05 * k * 1.3;
     // the border
     g.fillStyle = blue; g.beginPath(); g.rect(X(-HL - 1.75), Z(-HW - 1.25), (HL + 1.75) * 2 * k, (HW + 1.25) * 2 * k); g.rect(X(-HL), Z(-HW), HL * 2 * k, HW * 2 * k); g.fill('evenodd');
@@ -208,7 +211,7 @@ function courtArt(w, h) {
       // the name along the baseline, read from the court
       g.save(); g.translate(X(s * (HL + 0.9)), Z(0)); g.rotate(s < 0 ? -Math.PI / 2 : Math.PI / 2); g.fillStyle = '#fff'; g.font = `900 ${1.25 * k}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '58px'; g.fillText('DUKE', 24, 4); g.restore(); g.fillStyle = blue;
     }
-    g.fillStyle = blue; g.font = `900 ${2.3 * k}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('D', X(0), Z(0) + 8);
+    g.fillStyle = blue; g.font = `900 ${2.3 * k}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('D', X(0), Z(0) + 8); wear();
     for (const s of [-1, 1]) { g.save(); g.translate(X(s * 5.2), Z(4.9)); g.fillStyle = '#1a1a1a'; g.font = `800 ${0.42 * k}px Arial, sans-serif`; g.fillText('COACH', 0, -30); g.font = `900 ${0.8 * k}px Georgia, serif`; g.fillText('K', 0, 6); g.font = `800 ${0.42 * k}px Arial, sans-serif`; g.fillText('COURT', 0, 42); g.restore(); }
   });
 }
@@ -292,10 +295,10 @@ function steel(B, T, S) {
   // ------------------------------------ the baskets, held from the roof by long white struts
   const white = lit('#cfc6a6', 0.08, 0.5), red = lit('#e0401c', 0.3, 0.4), pane = new THREE.MeshPhysicalMaterial({ color: '#dfeef8', transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false });
   const mesh = canvas(128, 64, (g) => { g.strokeStyle = '#fff'; g.lineWidth = 3.4; for (let i = -4; i < 12; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 32, 64); g.moveTo(i * 16 + 32, 0); g.lineTo(i * 16, 64); g.stroke(); } }); mesh.wrapS = THREE.RepeatWrapping; mesh.repeat.x = 1.5;
-  const nets = [], dial = document.createElement('canvas'); dial.width = 296; dial.height = 160; const digits = new THREE.CanvasTexture(dial); digits.colorSpace = THREE.SRGBColorSpace; const timer = print(digits, 1.5); // hoops.js sets the clocks
+  const nets = [], rims = [], dial = document.createElement('canvas'); dial.width = 296; dial.height = 160; const digits = new THREE.CanvasTexture(dial); digits.colorSpace = THREE.SRGBColorSpace; const timer = print(digits, 1.5); // hoops.js sets the clocks
   for (const s of [-1, 1]) { // s: which end; the basket faces the middle
     const rx = CX + s * 12.75, bx = rx + s * 0.4, add = (g, m, x, y, z, keep) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, CZ + z); o.castShadow = !keep; if (keep) o.userData.keep = true; S.add(o); return o; };
-    add(new THREE.TorusGeometry(0.2286, 0.013, 8, 32).rotateX(Math.PI / 2), red, rx, 3.05, 0); add(new THREE.BoxGeometry(0.17, 0.05, 0.12), red, rx + s * 0.31, 3.04, 0);
+    { const hoop = new THREE.Group(); hoop.position.set(rx + s * 0.39, 3.05, CZ); S.add(hoop); /* hung where it is screwed on, so that it can spring */ for (const [g, x, y] of [[new THREE.TorusGeometry(0.2286, 0.013, 8, 32).rotateX(Math.PI / 2), -0.39, 0], [new THREE.BoxGeometry(0.17, 0.05, 0.12), -0.08, -0.01]]) { const o = new THREE.Mesh(g, red); o.position.set(s * x, y, 0); o.castShadow = true; o.userData.keep = true; hoop.add(o); } rims.push({ hoop, s }); }
     const net = add(new THREE.CylinderGeometry(0.2286, 0.13, 0.42, 20, 3, true).translate(0, -0.21, 0), new THREE.MeshStandardMaterial({ map: mesh, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: '#777777' }), rx, 3.05, 0, true); nets.push(net);
     add(new THREE.BoxGeometry(0.03, 1.07, 1.83), pane, bx, 3.43, 0, true);
     for (const y of [2.9, 3.96]) add(new THREE.BoxGeometry(0.05, 0.05, 1.86), white, bx, y, 0); for (const z of [-0.92, 0.92]) add(new THREE.BoxGeometry(0.05, 1.1, 0.05), white, bx, 3.43, z);
@@ -308,5 +311,5 @@ function steel(B, T, S) {
     for (const z of [-1, 1]) { bar([back, 3.4, CZ + z * 0.25], [rx - s * 5.5, 11.4, CZ + z * 2.6], 0.1, white); bar([back, 3.6, CZ + z * 0.25], [rx + s * 1.5, 11.6, CZ + z * 2.2], 0.09, white); for (let k = 1; k < 5; k++) { const f = k / 5; bar([back + (rx - s * 5.5 - back) * f, 3.4 + 8 * f, CZ + z * (0.25 + 2.35 * f)], [back + (rx + s * 1.5 - back) * (f - 0.1), 3.6 + 8 * (f - 0.1), CZ + z * (0.25 + 1.95 * (f - 0.1))], 0.045, white); } }
     for (let k = 1; k < 5; k++) { const f = k / 5; bar([back + (rx - s * 5.5 - back) * f, 3.4 + 8 * f, CZ - (0.25 + 2.35 * f)], [back + (rx - s * 5.5 - back) * f, 3.4 + 8 * f, CZ + (0.25 + 2.35 * f)], 0.05, white); }
   }
-  B._arena = { ...B._arena, canvas: c, board, clock: { canvas: dial, face: digits }, nets, rim: { x: CX - 12.75, z: CZ } };
+  B._arena = { ...B._arena, canvas: c, board, clock: { canvas: dial, face: digits }, nets, rims, rim: { x: CX - 12.75, z: CZ } };
 }

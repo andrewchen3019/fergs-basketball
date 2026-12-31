@@ -23,6 +23,8 @@ export class Five extends Contact {
   tall(w) { return ROSTER[w].height; }
   kin(w) { return w === 'F' ? 'F' : 'D'; } // only Mini Fergs is built like Fergs
   trait(w, k) { return trait(w, k); }
+  // a person has it easier against weaker opponents
+  ease(w) { return this.people.includes(w) ? clamp(1 / this.skill[rival(teamOf(w))].aim, 0.95, 1.25) : 1; }
   led(w) { return this.people.includes(w); }
   zip(p) { const w = this.actor; return w && this[w] === p ? trait(w, 'speed') ** 3 * (big(w) ? 0.85 : 1.05) : 1; }
   foes(w) { return TEAM[rival(teamOf(w))]; }
@@ -62,7 +64,7 @@ export class Five extends Contact {
   // the computer's players are always on time: with them it is all in the odds
   chance(w, s, keep) { return this.people.includes(w) || this.phase === 'free' ? super.chance(w, s, keep) : this.odds(w, s.cover, s.name); }
   window() { const w = this.as(teamOf(this.has || 'F'), () => super.window()); return this.phase === 'free' ? Math.max(0.026, w * 0.32) : w; } // free throws leave no room for a careless one
-  say(...e) { if ((e[0] === 'box' || e[0] === 'blowby') && !this.people.includes(e[1]) && !this.people.includes(e[2])) return; if ((e[0] === 'land' || e[0] === 'jump') && !this.people.includes(this.actor)) return; if (e[0] === 'land') e[1] = this.actor; this.events.push(e); }
+  say(...e) { if (e[0] === 'contest' && !this.people.includes(e[1])) return; if ((e[0] === 'box' || e[0] === 'blowby') && !this.people.includes(e[1]) && !this.people.includes(e[2])) return; if ((e[0] === 'land' || e[0] === 'jump') && !this.people.includes(this.actor)) return; if (e[0] === 'land') e[1] = this.actor; this.events.push(e); }
   points(w) { return this.phase === 'free' ? 1 : this.dist(this[w]) > ARC || Math.abs(this[w].v) > 6.6 ? 3 : 2; }
 
   // ------------------------------------------------------------------ the ball

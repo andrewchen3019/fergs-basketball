@@ -147,7 +147,7 @@ export class Brains extends Versus {
   // a place of his own for everybody who has no job, far from the ball and from each other
   space(P, h) {
     const p = this[h], t = P.team, free = TEAM[t].filter((w) => w !== h && !this.people.includes(w) && !P.jobs[w]), busy = [p, ...this.people.filter((w) => w !== h && teamOf(w) === t).map((w) => this[w])], old = P.spots; P.spots = {};
-    const low = Object.values(P.jobs).includes('post') ? null : { u: 1.5, v: p.v >= 0 ? -3.6 : 3.6 }, left = WIDE.filter((s) => busy.every((b) => gap(b, s) > 3.2)); // low: beside the basket on the far side
+    const low = Object.values(P.jobs).includes('post') ? null : { u: P.kick ? 0.8 : 1.5, v: (p.v >= 0 ? -1 : 1) * (P.kick ? 4.8 : 3.8) }, left = WIDE.filter((s) => busy.every((b) => gap(b, s) > 3.2)); // low: beside the basket on the far side
     const centre = low && free.find((w) => ROSTER[w].pos === 'C') || (low && free.find(big)); if (centre) { P.spots[centre] = low; free.splice(free.indexOf(centre), 1); }
     const pairs = free.flatMap((w) => left.map((s) => [gap(this[w], s) - (old[w] === s ? 3 : 0) + (big(w) && s.u > 7 ? 2 : 0) - (P.kick && s.u < 1 ? 1.5 : 0) + (ROSTER[w].pos === 'SG' && s.u > 7 ? 1.5 : 0) - (ROSTER[w].pos === 'PG' && s.u > 7 ? 1.5 : 0), w, s])).sort((a, b) => a[0] - b[0]); for (const [, w, s] of pairs) if (!P.spots[w] && !Object.values(P.spots).includes(s)) P.spots[w] = s;
     for (const w of free) P.spots[w] ??= { u: 9.8, v: this[w].v >= 0 ? 4.2 : -4.2 };
@@ -160,7 +160,7 @@ export class Brains extends Versus {
     if (job === 'screen') { // beside whoever guards the ball, and there he stands like a wall
       const o = this[this.foe(h)], r = this.dist(q) || 1, k = P.side, u = o.u - (-q.v / r) * -k * 0.8, v = o.v - (q.u / r) * -k * 0.8 * -1, d = Math.hypot(u - p.u, v - p.v);
       if (P.set) { P.since = (P.since || 0) + dt; if (P.since > (P.asked ? 2.6 : 0.55) || (this.dist(q) < this.dist(p) - 0.2)) { P.jobs[w] = 'roll'; a.on = true; } return { ...REST, look: toward(p, o) }; }
-      if (d < 0.4 && this.has) P.set = true; if (P.t > 4) { delete P.jobs[w]; this.space(P, h); } return this.walk(w, u, v, { fast: true, stop: 0.12, start: 0.3, eye: o });
+      if (d < 0.4 && this.has) { P.set = true; if (P.asked) this.say('ready', w, h, P.side); } if (P.t > 4) { delete P.jobs[w]; this.space(P, h); } return this.walk(w, u, v, { fast: true, stop: 0.12, start: 0.3, eye: o });
     }
     if (job === 'roll' || job === 'cut') { // hard to the basket, his hands ready
       if (job === 'cut') { a.wait = (a.wait ?? 0.5 + this.rnd() * 0.5) - dt; if (a.wait > 0) return this.walk(w, p.u, p.v); a.side ||= p.v > 0 ? 1 : -1; }
@@ -264,7 +264,7 @@ export class Brains extends Versus {
     const q = this[h], rim = { u: t === 'F' ? 0 : LONG, v: 0 }, r = gap(q, rim), all = TEAM[rival(t)], on = all.find((d) => this.men[d] === h); if (r > 13) return;
     const how = (d) => { const p = this[d]; return gap(p, q) + (gap(p, rim) < r + 0.25 ? 0 : 1.6) + (p.down > 0 || p.stun > 0.4 ? 3 : 0); }, was = how(on);
     const near = all.filter((d) => d !== on).map((d) => [how(d) + (this.people.includes(d) ? (gap(this[d], q) < 1.7 ? -0.6 : 9) : 0), d]).sort((x, y) => x[0] - y[0])[0]; // a person goes where he likes: he has the ball when he is there
-    if (near && (was > 2.1 && near[0] < was - 0.8 || (this.people.includes(near[1]) && near[0] < was - 0.2))) { const o = this.men[near[1]]; this.men[near[1]] = h; this.men[on] = o; this.menT = 0.9; this.ai[near[1]].on = this.ai[on].on = true; }
+    if (near && (was > 2.1 && near[0] < was - 0.8 || (this.people.includes(near[1]) && near[0] < was - 0.2))) { const o = this.men[near[1]]; this.men[near[1]] = h; this.men[on] = o; this.menT = 0.9; this.ai[near[1]].on = this.ai[on].on = true; for (const d of [near[1], on]) if (this.people.includes(d)) this.say('switch', d, this.men[d], null); }
   }
   // how much bot `w` makes of a habit of `o`
   knows(w, o, what) { return this.people.includes(o) ? this.habits.get(o, what, this.time, this.skill[teamOf(w)].wits) : 0; }
