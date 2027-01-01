@@ -8,12 +8,14 @@ export class Booth {
       this.packs = await Promise.all(index.files.map((f) => fetch(this.base + f).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }))); this.index = index;
     }).catch((e) => { this.asked = null; console.warn('The commentators could not be loaded:', e); }));
   }
-  has(who, clips) { return !!this.index && clips.every((c) => this.index.clips[who][c]); }
+  // a name that is only there shouted is used that way
+  find(who, clip) { const l = this.index.clips[who]; return l[clip] || l[clip.replace(/\.$/, '!')]; }
+  has(who, clips) { return !!this.index && clips.every((c) => this.find(who, c)); }
   // how long it takes to say them, in seconds
-  secs(who, clips) { return clips.reduce((n, c) => n + this.index.clips[who][c][2] + GAP(c), 0); }
+  secs(who, clips) { return clips.reduce((n, c) => n + this.find(who, c)[2] + GAP(c), 0); }
   decode(ctx, who, clip) {
     const key = `${who}|${clip}`; let p = this.ready.get(key); this.ready.delete(key);
-    if (!p) { const [at, size] = this.index.clips[who][clip]; p = ctx.decodeAudioData(this.packs[who].slice(at, at + size)).then(trim); p.catch(() => this.ready.delete(key)); } this.ready.set(key, p); if (this.ready.size > 48) this.ready.delete(this.ready.keys().next().value); return p;
+    if (!p) { const [at, size] = this.find(who, clip); p = ctx.decodeAudioData(this.packs[who].slice(at, at + size)).then(trim); p.catch(() => this.ready.delete(key)); } this.ready.set(key, p); if (this.ready.size > 48) this.ready.delete(this.ready.keys().next().value); return p;
   }
   // say them one after the other. on.start, on.end(whether it was heard to the end); false when it cannot be said this way
   say(who, clips, { start = () => {}, end = () => {} } = {}) {

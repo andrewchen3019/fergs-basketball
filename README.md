@@ -37,15 +37,17 @@ You can do that, too (five on five): one reach is hardly ever a foul, but keep p
 One on one: first to 11, unless you choose otherwise. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.
 
-Five on five: full court, first to 21 unless you choose otherwise, 24 seconds to shoot. Everybody first chooses who to be; the computer plays the rest.
+Five on five: full court, first to 21 unless you choose otherwise, 24 seconds to shoot. First the teams take turns to draft the twenty players: five who begin and five for the bench. Then you put your lineup in order and choose whom you play; the computer plays the rest.
 
-| | Team Green | Team Duke |
-| --- | --- | --- |
-| Point guard: fast, passes and steals | #3 Mini Fergs | #2 Lion |
-| Shooting guard: hits threes | #12 Target Bear | #14 Duke Bear |
-| Small forward: a bit of everything | #24 Cinnamon Bear | #21 Scarf Bear |
-| Power forward: strong inside, rebounds | #34 Hoppy | #1 Zion Bear |
-| Center: slow, but blocks, rebounds and is hard to move | #52 Poonda | #33 Bunny |
+| Position | Players |
+| --- | --- |
+| Point guard: quick, handles and passes | #3 Mini Fergs, #2 Lion, #10 Coca-Cola Bear, #4 Piggy (also SG) |
+| Shooting guard: threes | #12 Target Bear, #14 Duke Bear, #7 Purple Miffy (also SF), #8 Pink Miffy (also SF), #11 Longhorn |
+| Small forward: a bit of everything | #24 Cinnamon Bear, #21 Scarf Bear (also SG), #22 Smokey Bear (also PF) |
+| Power forward: inside and rebounds | #34 Hoppy, #1 Zion Bear, #15 French Bunny, #30 Sweater Monkey (also C) |
+| Center: slow, but blocks, rebounds and is hard to move | #52 Poonda, #33 Bunny, #44 Rainbow Monkey, #50 Polar Bear |
+
+Whenever the ball is dead (after a basket, out of bounds, at a foul and between free throws) press U, or tap the button, to put somebody from the bench in. Press it during play and the board opens at the next dead ball. If you take your own player out, you go on as the one who replaces him. Teams without a person are changed by the computer.
 
 The choosing screen shows how good each of them is at ten things. Two players on the same team play together, on different
 teams against each other. Look at a teammate, or at a place on the court, and click to pass there; on a phone, tap them. After a basket or
@@ -140,9 +142,10 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/versus.js` | the same match with a player on either side |
 | `src/brains.js`, `src/contact.js`, `src/floor.js` | how the computer plays five on five; collisions, fouls and free throws; the court and the teams |
 | `src/five.js` | five on five: passing, the full court, and the eight played by the computer |
-| `src/roster.js` | the two teams: names, numbers, positions, heights and ratings, and how much a rating changes |
-| `src/picker.js` | choosing a player; its pictures come from `tools/portraits.html` |
-| `src/players.js`, `src/plush.js` | the ten of five on five in their jerseys, and how plush stands, walks and throws. `tools/export_players.py` makes `public/models/five` from the original models |
+| `src/roster.js` | the twenty players: names, numbers, positions, heights and ratings, and how much a rating changes |
+| `src/draft.js`, `src/bench.js` | sharing out the players, and substitutions with the computer's coach |
+| `src/picker.js` | the screens of the draft, the lineup and substitutions; the pictures come from `tools/portraits.html` |
+| `src/players.js`, `src/plush.js` | the players of five on five in their jerseys, and how plush stands, walks and throws. `tools/export_players.py` makes `public/models/five` from the original models |
 | `src/hoops.js` | what it looks and sounds like, and the controls |
 | `src/body.js`, `src/limbs.js` | how a player moves: feet that step, hands that go to the ball, leaning, landing and falling; and limbs that bend |
 | `src/eyes.js` | first person: which way each player looks, the camera, and steering from there |

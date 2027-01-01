@@ -4,7 +4,8 @@
 // else through the server. The guest does not wait to see its own moves (predict.js). Between the two players:
 //   {t:'i', ...}   the guest's stick and buttons (see Buttons)     {t:'s', ...}  the match as it is now (see Feed)
 //   {t:'away', on}  the other one opened a menu or left the page
-//   {t:'pick', w, ok}  who this player would like to be in five on five, and whether that is settled; {t:'go', picks}  the host begins
+//   {t:'pick', what, a}  what the guest does in the draft (picker.js); {t:'draft', s}  the draft as it is now; {t:'go', play, squads}  the host begins
+//   {t:'subs', squad}  the guest would like to replace somebody
 //   {t:'rtc', ...}  about the direct line. The others also have a number `n`, to keep them in order
 import { blend } from './blend.js';
 import { Direct, InOrder } from './direct.js';

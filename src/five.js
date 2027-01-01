@@ -1,26 +1,26 @@
-// Five on five over the whole court: Team Green ('F', 'F1' to 'F4') against Team Duke ('D', 'D1' to 'D4'); who they are and what
-// each is good at is in roster.js. A person can play any of the ten. Whoever is not played by a person is played by the computer, through the same buttons a person has. The moves, shots, dunks and the ball are those
+// Five on five over the whole court: Team Green ('F', 'F1' to 'F4') against Team Duke ('D', 'D1' to 'D4'). These are places, one for
+// each position; who stands in them is in roster.js, and changes when somebody is replaced (bench.js). A person can play any of the ten. Whoever is not played by a person is played by the computer, through the same buttons a person has. The moves, shots, dunks and the ball are those
 // of the one-on-one (match.js, versus.js), which know one basket at the origin: whenever it is Team Duke's turn to act
 // the whole court is turned round (`frame`), so that everybody always attacks the origin. Outside of update() everything is
 // as Team Green sees it: they attack u = 0, Team Duke u = LONG.
-import { Contact } from './contact.js';
+import { Bench, FRESH, short, long } from './bench.js';
 import { player, COURT, ARC, BALL_R, G } from './match.js';
-import { ROSTER, teamOf, trait } from './roster.js';
+import { ROSTER, SQUADS, teamOf, trait } from './roster.js';
 import { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, LINE, REST, clamp, gap, rival, big } from './floor.js';
 
 export { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, teamOf };
 const START = { PG: [10.6, 0], SG: [6.6, 5], SF: [6.6, -5], PF: [2, -5], C: [2.4, 2.8] };
 const RUNNING = new Set(['play', 'scored', 'dead', 'inbound', 'foul', 'free']); // everybody may move
 
-export class Five extends Contact {
-  constructor(rnd = Math.random, { first = 'F', people = ['F', 'D'], skill = {} } = {}) {
-    super(rnd); this.lasts({ goal: GOAL }); this.people = people; this.skill = { F: SKILL[skill.F] || SKILL.normal, D: SKILL[skill.D] || SKILL.normal }; this.tip(first);
+export class Five extends Bench {
+  constructor(rnd = Math.random, { first = 'F', people = ['F', 'D'], skill = {}, squads = SQUADS } = {}) {
+    super(rnd); if (squads) this.seats(squads); this.lasts({ goal: GOAL }); this.people = people; this.skill = { F: SKILL[skill.F] || SKILL.normal, D: SKILL[skill.D] || SKILL.normal }; this.tip(first);
   }
   get five() { return true; }
   get tempo() { return 0.8; }
   get ids() { return IDS; }
   tall(w) { return ROSTER[w].height; }
-  kin(w) { return w === 'F' ? 'F' : 'D'; } // only Mini Fergs is built like Fergs
+  kin(w) { return ROSTER[w].model === 'minifergs' ? 'F' : 'D'; } // only Mini Fergs is built like Fergs
   trait(w, k) { return trait(w, k); }
   // a person has it easier against weaker opponents
   ease(w) { return this.people.includes(w) ? clamp(1 / this.skill[rival(teamOf(w))].aim, 0.95, 1.25) : 1; }
@@ -34,11 +34,11 @@ export class Five extends Contact {
 
   // the start: the first team has the ball near the middle
   tip(first) {
-    Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, fouls: {}, team5: { F: 0, D: 0 } }); this.kickOff(first);
+    Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, fouls: {}, team5: { F: 0, D: 0 } }); if (this.squads) this.rest(); this.kickOff(first);
   }
   kickOff(first) {
     this.side = 'F'; Object.assign(this, { pass: null, shot: null, clear: null, call: null, ai: {}, men: {}, menT: 0, menOf: null, play: null, free: null, places: null, late: null, charge: 0, taker: null, inb: null, grace: 0, from: null, lastTouch: first });
-    for (const w of IDS) { Object.assign(this[w], player(), { armed: false, held: 0, base: 0, pressed: false, asked: false, stealT: 0, fresh: 1, breath: 1, winded: false, sprint: false, post: false, fade: false, arm: 0, duty: false, out: false, bump: 0, burst: 0, hit: null }); this.ai[w] = { t: 0, on: true, mode: 'off' }; }
+    for (const w of IDS) { Object.assign(this[w], player(), FRESH); this.ai[w] = { t: 0, on: true, mode: 'off' }; }
     this.frame(first);
     TEAM[first].forEach((w, i) => { const s = START[ROSTER[w].pos]; Object.assign(this[w], { u: s[0] + (i ? 1.5 : 0), v: s[1] * 0.85, face: Math.PI }); });
     TEAM[rival(first)].forEach((w, i) => { const s = i ? START[ROSTER[w].pos] : [8.6, 0]; Object.assign(this[w], { u: s[0] - 0.6, v: s[1] * 0.62, face: 0 }); });
@@ -176,6 +176,7 @@ export class Five extends Contact {
     this.time += dt; this.actor = null;
     if (this.phase === 'check') { if ((this.wait -= dt) <= 0) this.phase = 'play'; this.as(teamOf(this.has), () => this.carry()); return; }
     if (this.phase === 'over' || this.timed(dt)) { this.frame('F'); return; }
+    if (this.squads) this.swaps();
     this.step(dt, inp); this.actor = null; this.frame('F');
   }
   step(dt, inp) {
@@ -241,13 +242,13 @@ export class Five extends Contact {
   state() {
     const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace, set, goal, left, secs, extra } = this, cut = (x) => Math.round(x * 100) / 100;
     const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t), p.slam.side, p.slam.how || 0] : 0, p.move ? p.move.name : 0, p.swipe ? [p.swipe.kind, cut(p.swipe.u), cut(p.swipe.v), cut(p.swipe.y)] : 0]; });
-    return { people, team5: this.team5, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, goal, left: left === null ? null : cut(left), secs, extra, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
+    return { people, squads: short(this.squads), team5: this.team5, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, goal, left: left === null ? null : cut(left), secs, extra, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
   }
 }
 const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down', 'stun', 'sprint', 'wind', 'fade', 'stance', 'hands', 'box'];
 // what state() put in short, whole again
 export function unpack(m) {
-  const { o, ...rest } = m; IDS.filter((w) => !m.people.includes(w)).forEach((w, i) => {
+  const { o, ...rest } = m; if (typeof rest.squads === 'string') rest.squads = long(rest.squads); IDS.filter((w) => !m.people.includes(w)).forEach((w, i) => {
     const a = o[i], p = player(); NUMS.forEach((k, j) => { p[k] = a[j]; }); p.sprint = !!p.sprint; for (const k of ['fade', 'stance', 'hands', 'box']) p[k] = !!p[k]; const [s, v, h] = a.slice(NUMS.length); p.slam = s ? { style: s[0], t: s[1], side: s[2], how: s[3] || null, u: 0, v: 0 } : null; p.swipe = h ? { kind: h[0], u: h[1], v: h[2], y: h[3], t: 0 } : null; p.move = v ? { name: v, t: 0, secs: 1, u: 0, v: 0 } : null; rest[w] = p;
   });
   return rest;
@@ -255,7 +256,7 @@ export function unpack(m) {
 
 // for predict.js: the match at the guest's end, of which only his own player is moved on
 export class FiveGhost extends Five {
-  constructor(from, me = 'D') { super(() => 0.5); Object.assign(this, structuredClone(from), { side: 'F', pass: null, from: null, call: null, me }); }
+  constructor(from, me = 'D') { super(() => 0.5, { squads: null }); Object.assign(this, structuredClone(from), { side: 'F', pass: null, from: null, call: null, me }); }
   static moving = RUNNING;
   timed() { return false; }
   say() {}

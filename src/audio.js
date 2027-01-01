@@ -329,7 +329,7 @@ export const audio = {
     if (!ctx) return; const t = ctx.currentTime, g = gain(0), trill = ctx.createOscillator(), depth = gain(0.35), body = gain(0.65); trill.frequency.value = 38; trill.connect(depth).connect(body.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.02); g.gain.setValueAtTime(0.1, t + 0.42); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.6);
     body.connect(g).connect(world); trill.start(t); trill.stop(t + 0.62); for (const f of [2350, 2920]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.05); o.connect(body); o.start(t); o.stop(t + 0.62); }
   },
-  buzzer() { play('horn', { vol: 0.35, rate: 0.7 }); },
+  buzzer(vol = 0.35) { play('horn', { vol, rate: 0.7 }); },
   click() { play('click', { vol: 0.4 }); },
 
   success() { play('jingle', { vol: 0.5 }); [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => glock(f * (i < 4 ? 2 : 1), 0.05 + i * 0.14, 0.34)); play('jingle', { vol: 0.4, delay: 0.75, rate: 0.95 }); },

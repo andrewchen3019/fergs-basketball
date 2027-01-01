@@ -1,13 +1,14 @@
 // Every recording the commentators need, worked out from src/lines.js: {who: 0 or 1, text, mood, rank}. The most needed come first
 import * as L from '../src/lines.js';
-import { ROSTER } from '../src/roster.js';
+import { PLAYERS } from '../src/roster.js';
 
-const NAMES = ['Fergs', ...Object.values(ROSTER).map((p) => p.name)], TEAMS = ['Team Green', 'Team Duke'];
+const NAMES = ['Fergs', ...Object.values(PLAYERS).map((p) => p.name)], TEAMS = ['Team Green', 'Team Duke'];
+const LOUD_ONLY = ['Coca-Cola Bear', 'Rainbow Monkey', 'Sweater Monkey']; // the play-by-play man only has these names shouted (booth.js uses that one): it saves credits
 const moodOf = (kind) => Object.keys(L.MOOD).find((m) => L.MOOD[m].includes(kind)) || 'calm';
 
 export function script() {
   const all = new Map(), add = (who, text, mood, rank) => { const k = `${who}|${text}`; if (!all.has(k)) all.set(k, { who, text, mood, rank }); };
-  for (const n of [...NAMES, ...TEAMS]) { add(0, `${n}!`, 'shouting', 0); add(0, `${n}.`, 'calm', 0); add(1, `${n}.`, 'calm', 0); }
+  for (const n of [...NAMES, ...TEAMS]) { add(0, `${n}!`, 'shouting', 0); if (!LOUD_ONLY.includes(n)) add(0, `${n}.`, 'calm', 0); add(1, `${n}.`, 'calm', 0); }
   const take = (who, kind, templates, rank) => templates.forEach((t, i) => {
     const range = /\{n:(\d+)-(\d+)\}/.exec(t), ns = range ? Array.from({ length: range[2] - range[1] + 1 }, (_, j) => +range[1] + j) : [0];
     for (const n of ns) for (const c of L.fill(t.replace(/\{[abpt]\}/g, '{X}').replace(/\{[sq]\}|\{move\}/g, '{X}'), { X: '~', n }).clips) if (!c.startsWith('~')) add(who, c, moodOf(kind), rank + i);

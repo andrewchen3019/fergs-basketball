@@ -22,9 +22,13 @@ STRANDS = 16000
 WIDTH = 0.0118
 # parts: the beginning of an object's name -> where it belongs ('arm' and 'leg' are split into left and right; None: left out)
 # torso: what the jersey is fitted round; hem, neck: its lower and upper edge, as a share of the torso's height
+# hips: where the legs are joined on, when trousers hide it
 # crown: the top of the head without ears; pitch: degrees the toes are turned down, for a flat sole
 # eyes: how far they are pulled out of the face, where fewer triangles would bury them
+# one: all the fur is one mesh, and each strand belongs to the part it grows on; big: what is longer than this keeps more triangles
 # shrink: accessories made smaller towards a point (and moved aside), so that the number can be read
+MIFFY = dict(scale=25, torso=['Pear shaped body'], hem=0.16, neck=0.95, one='Short pile', crown='Head', parts={
+        'Pear shaped body': 'body', 'Floppy arm': 'arm', 'Rounded foot': 'leg', 'Folded side label': None, 'Woven label': None, 'Label border': None, 'Woven bunny': None, '': 'head'})
 CAST = {
     'targetbear': dict(scale=18, torso=['Soft body'], hem=0.2, neck=0.93, eyes=('Inset eye', 0.05), crown='Soft round face', parts={
         'Soft body': 'body', 'Little arm': 'arm', 'Seated leg': 'leg', 'Padded foot': 'leg', 'Paw stitches': 'leg', 'Pleated velvet bow': 'bow', 'Rolled edge': 'bow', 'Bow centre': 'bow', '': 'head'}, shrink={'bow': (0.42, 1.02)}),
@@ -44,6 +48,24 @@ CAST = {
         'Pear-shaped torso': 'body', 'Cotton tail': 'body', 'Forepaw': 'arm', 'Hind paw': 'leg', '': 'head'}),
     'dukebear': dict(scale=1, torso=['Sweatshirt', 'Belly'], hem=0.3, neck=0.93, pitch=16, crown='Head • rounded', parts={
         'Belly': 'body', 'Sweatshirt': 'body', 'Hem': 'body', 'Hood': None, 'Letter': None, 'Outline': None, 'Arm': 'arm', 'Gathered': 'arm', 'Cuff': 'arm', 'Boot': 'leg', 'Sole': 'leg', '': 'head'}),
+    'sweatermonkey': dict(scale=0.42, big=0.45, torso=['Sweater', 'Seat'], hem=0.3, neck=0.93, crown='Sock head', colours={'Sweater': (0.49, 0.0, 0.0), 'Striped sleeve': ((0.29, 0.32, 0.02), (0.49, 0.0, 0.0), (0.97, 0.12, 0.0), (0.25, 0.14, 0.39))}, parts={
+        'Seat': 'body', 'Sweater': 'body', 'Turned hem': None, 'Top stitching': None, 'Rolled collar': 'body', 'Leg': 'leg', 'Arm': 'arm', 'Striped sleeve': 'arm', '': 'head'}),
+    'polarbear': dict(scale=0.5, big=0.45, torso=['Tummy'], hem=0.16, neck=0.9, crown='Head', parts={
+        'Tummy': 'body', 'Arm': 'arm', 'Leg': 'leg', 'Foot': 'leg', 'Toe pad': 'leg', 'Neck ribbon': 'body', 'Bow': 'bow', 'Ribbon end': None, 'Knot': 'bow', '': 'head'}, shrink={'bow': (0.6, 0.95)}),
+    'piggy': dict(scale=0.62, big=0.45, torso=['Bean filled tummy', 'Ruff'], hem=0.14, neck=0.9, crown='Head', parts={
+        'Bean filled tummy': 'body', 'Ruff': 'body', 'Tail': 'body', 'Soft arm': 'arm', 'Front trotter': 'arm', 'Soft leg': 'leg', 'Back trotter': 'leg', '': 'head'}),
+    'longhorn': dict(scale=0.62, big=0.45, torso=['Tummy'], hem=0.14, neck=0.92, crown='Head', parts={
+        'Tummy': 'body', 'Foreleg': 'arm', 'Fore hoof': 'arm', 'Pressed seam Fore': 'arm', 'Short stitches Fore': 'arm', 'Hind leg': 'leg', 'Hind hoof': 'leg', 'Pressed seam Hind': 'leg', 'Short stitches Hind': 'leg', '': 'head'}),
+    'smokeybear': dict(scale=0.5, big=0.45, torso=['Belly'], hem=0.1, neck=0.9, crown='Head', hips=(0.42, 1.55, 0), parts={
+        'Belly': 'body', 'Belt': 'body', 'Bartack': 'body', 'Top stitch': 'body', 'Fly stitching': 'body', 'Trouser leg': 'leg', 'Turn up': 'leg', 'Cuff seam': 'leg', 'Pocket': None, 'Outer seam': 'leg', 'Paw': 'leg', 'Resting arm': 'arm', 'Bent arm': 'arm', 'Thumb': 'arm', '': 'head'}),
+    'rainbowmonkey': dict(scale=12.5, torso=['Stuffed torso'], hem=0.18, neck=0.92, one='Short pile', crown='Striped head', parts={
+        'Stuffed torso': 'body', 'Candy stripe sleeve': 'arm', 'Ribbed mitten': 'arm', 'Candy stripe leg': 'leg', 'Ribbed sock': 'leg', 'Rolled cuff': 'near', 'Tail': 'body', 'Scarf': 'body', 'Fringe': 'body', 'Heart': None, '': 'head'}),
+    'cocacolabear': dict(scale=27, torso=['Bean body'], hem=0.2, neck=0.9, one='Short pile', crown='Polar bear head', parts={
+        'Bean body': 'body', 'Forepaw': 'arm', 'Seated haunch': 'leg', 'Upturned back paw': 'leg', 'Toe embroidery': 'leg', 'Red pin': None, 'Pin lettering': None, '': 'head'}),
+    'frenchbunny': dict(scale=15, torso=['Body', 'Tummy panel'], hem=0.16, neck=0.93, one='Short pile', crown='Head', parts={
+        'Body': 'body', 'Tummy panel': 'body', 'Cotton tail': 'body', 'Soft arm': 'arm', 'Cream mitten': 'arm', 'Hind leg': 'leg', '': 'head'}),
+    'pinkmiffy': MIFFY,
+    'purplemiffy': MIFFY,
     'minifergs': dict(scale=1, torso=['Head and belly'], span=(0.17, 0.53), jersey_only=True, parts={'Head and belly': 'body', '': None}),
 }
 FINISH = {'plush': 0.86, 'cloth': 0.8, 'satin': 0.4, 'gloss': 0.13}
@@ -196,23 +218,37 @@ def main(name, source, out):
     bpy.context.view_layer.update()
     K, rng = cast['scale'], np.random.default_rng(7)
     keys = sorted(cast['parts'], key=len, reverse=True)
-    base = lambda o: o.name.split('.0')[0]
+    base = lambda o: o.name.split('.0')[0].removeprefix('Nap \u2022 ')
     group = lambda o: cast['parts'][next(k for k in keys if base(o).startswith(k))]
     kinds = ('MESH', 'CURVE', 'CURVES')
-    objs = [o for o in bpy.context.scene.objects if o.type in kinds and base(o) != 'Sweep' and not lies_under(o, cast.get('without', '\0'))]
+    objs = [o for o in bpy.context.scene.objects if o.type in kinds and not base(o).startswith('Sweep') and not lies_under(o, cast.get('without', '\0'))]
     skin, fur = [], []  # [group, co, tri, col, fin, name], [group, strands, colours]
     for o in objs:
+        if base(o) == cast.get('one'):
+            whole = o
+            continue
         g = group(o)
-        if g is None:
+        if g is None and not cast.get('one'):
             continue
         if o.type == 'CURVES' or 'pile' in o.name:
             pts, col = strands_of(o)
             fur.append([g, pts * K, col, o.name])
             continue
         n = sum(len(p.vertices) - 2 for p in o.data.polygons) if o.type == 'MESH' else 0
-        big = n > 5000 and K > 1 or n > 2900 and K == 1
+        big = max((o.matrix_world @ Vector(a) - o.matrix_world @ Vector(b)).length for a in o.bound_box for b in o.bound_box) * K > cast['big'] if 'big' in cast else n > 5000 and K > 1 or n > 2900 and K == 1
         co, tri, col, fin = mesh_of(o, 1500 if big else 200 if o.type == 'CURVE' else 360)
+        for k, tones in cast.get('colours', {}).items():  # striped by a texture: in rings along the limb
+            if base(o).startswith(k):
+                x = co[tri].mean(1)[:, 0]
+                col = np.tile(np.array(tones), (len(col), 1)).reshape(-1, 1, 3).repeat(3, 1) if np.ndim(tones) == 1 else np.array(tones)[(np.abs(x) * 9).astype(int) % len(tones)][:, None].repeat(3, 1)
         skin.append([g, co * K, tri, col, fin, o.name])
+    if cast.get('one'):  # every strand goes with the part whose skin its root is on
+        pts, col = strands_of(whole)
+        pts = pts * K
+        d = np.stack([cKDTree(s[1][np.unique(s[2])]).query(pts[:, 0])[0] for s in skin])
+        on = d.argmin(0)
+        fur += [[s[0], pts[on == i], col[on == i], s[5]] for i, s in enumerate(skin) if s[0] is not None and (on == i).any()]
+        skin = [s for s in skin if s[0] is not None]
     if name == 'dukebear':
         world = {o.name: np.array(o.matrix_world) for o in objs}
         for part, pts, col in old_fur(source.replace('.glb', '.fur')):
@@ -232,6 +268,9 @@ def main(name, source, out):
         if s[0] == 'near':
             c = s[1].mean(0)
             s[0] = min(limbs, key=lambda l: np.linalg.norm(l[1] - c, axis=1).min())[0]
+            for f in fur:
+                if f[0] == 'near' and f[3] == s[5]:
+                    f[0] = s[0]
     # left and right apart: 0 is at -x, 1 at +x
     split = []
     for g, co, tri, col, fin, nm in skin:
@@ -313,6 +352,8 @@ def main(name, source, out):
             q = np.argsort(d)
             n = max(4, len(q) // 7)
             near, far = co[q[:n]].mean(0), co[q[-n:]].mean(0)
+            if g == 'leg' and 'hips' in cast:
+                near = np.array(cast['hips']) * [1 if i else -1, 1, 1]
             way = (far - near) / np.linalg.norm(far - near)
             if g == 'arm':
                 turn = between(way, (0, 1, 0))
@@ -370,7 +411,7 @@ def main(name, source, out):
     parts['jersey'] = dict(at=place['body'].tolist(), jersey=(jv, jn, juv, jt))
 
     # ---------------------------------------------------------------- the fur
-    face = cKDTree(np.concatenate([s[1][np.unique(s[2])] for s in skin if s[0] == 'head' and any(k in s[5].lower() for k in ('eye', 'bead', 'nose', 'stitch', 'smile', 'fork', 'mouth', 'seam', 'bezel'))] or [np.full((1, 3), 99.0)]))
+    face = cKDTree(np.concatenate([s[1][np.unique(s[2])] for s in skin if s[0] == 'head' and any(k in s[5].lower() for k in ('eye', 'bead', 'nose', 'stitch', 'smile', 'fork', 'mouth', 'seam', 'bezel', 'oval', 'lid', 'iris', 'pupil', 'nostril', 'lip'))] or [np.full((1, 3), 99.0)]))
     kept = []
     for g, pts, col, nm in fur:
         if g == 'head' and 'nose' not in nm.lower():  # combed off the eyes, the nose and the mouth

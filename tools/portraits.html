@@ -10,18 +10,18 @@
   import { preloadTextures } from '../src/materials.js';
   import { loadSquad, makePlayer } from '../src/players.js';
   import { animateResident, stand, aimArm } from '../src/plush.js';
-  import { ROSTER } from '../src/roster.js';
+  import { PLAYERS } from '../src/roster.js';
   const q = new URLSearchParams(location.search), full = q.get('view') === 'full', W = full ? 380 : 320, H = full ? 480 : 352, turn = +(q.get('turn') || (full ? 0 : 0.35)), step = +(q.get('step') || 0), up = q.has('sit') ? 0 : 1;
   await Promise.all([loadAssets(), preloadTextures(), loadSquad()]);
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95;
   const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture; s.environmentIntensity = 0.55; const sun = new THREE.DirectionalLight('#fff', 1.9); sun.position.set(2, 3, 4); s.add(sun);
-  for (const w of Object.keys(ROSTER)) {
+  for (const t of q.get('team') || 'FD') for (const w of Object.keys(PLAYERS)) {
     if (q.has('only') && !q.get('only').split(',').includes(w)) continue;
-    const o = makePlayer(w), h = ROSTER[w].height, u = o.userData; s.add(o); o.rotation.y = turn;
+    const o = makePlayer(w, t), h = PLAYERS[w].height + PLAYERS[w].top * 0.8, u = o.userData; s.add(o); o.rotation.y = turn;
     if (u.rig) { animateResident(o, 0, 0.1); stand(o, up, step, 1.2); for (const i of [0, 1]) aimArm(o, i, new THREE.Vector3((i ? 1 : -1) * 0.75, q.has('raise') ? 1 : -0.6, 0.35), 1, 1); }
     const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 30); if (full) { cam.position.set(0, 0.75, 4.6); cam.lookAt(0, 0.72, 0); } else { const d = h * 2.05; cam.position.set(0, h * 0.8, d); cam.lookAt(0, h * 0.78, 0); }
-    s.updateMatrixWorld(true); r.render(s, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(r.domElement, 0, 0); c.dataset.name = ROSTER[w].model;
-    const f = document.createElement('figure'); f.append(c, document.createElement('br'), ROSTER[w].name); document.body.append(f); s.remove(o);
+    s.updateMatrixWorld(true); r.render(s, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(r.domElement, 0, 0); c.dataset.name = `${PLAYERS[w].model}-${t}`;
+    const f = document.createElement('figure'); f.append(c, document.createElement('br'), PLAYERS[w].name); document.body.append(f); s.remove(o);
   }
   document.title = 'ready';
 </script>

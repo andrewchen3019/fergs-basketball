@@ -91,7 +91,7 @@ export class Caller {
   // a shot that missed: was it a bad idea? The more often, the less patient they get
   judge(s) {
     const P = this.story.of(s.w), own = this.story.people.includes(s.w), a = this.name(s.w); if (s.bad && (own || s.bad === 'heave')) { this.then(this.scold(s), 6, 0.1); return; }
-    if (P.streak <= -3 && (own || P.streak % 2 === 1 || Math.random() < 0.3)) { this.told.add(`${s.w}cold${P.streak}`); this.then(this.line(FORM, 'cold', { a, n: (-P.streak) }), 5); }
+    if (P.streak <= -3 && (own || P.streak % 2 === 1 || Math.random() < 0.3)) { this.told.add(`${this.story.key(s.w)}cold${P.streak}`); this.then(this.line(FORM, 'cold', { a, n: (-P.streak) }), 5); }
   }
   scold(s) { const l = BAD[s.bad], k = Math.min(s.times, l.length) - 1; return this.line({ x: l[k] }, 'x', { a: this.name(s.w), n: s.times }, `bad-${s.bad}-${k}`); }
 
@@ -125,18 +125,18 @@ export class Caller {
   observe(m) {
     const S = this.story, all = m.ids || ['F', 'D'], list = [], add = (key, weight, kind, o, book = FORM) => { if (!this.told.has(key) && weight > 0) list.push({ key, weight, text: () => this.line(book, kind, o) }); };
     for (const w of all) {
-      const P = S.of(w), a = this.name(w), own = S.people.includes(w), k = own ? 2.4 : 1, of = (n, t) => ({ a, n, q: [n, t] }), sk = S.skills(w);
-      if (P.threes >= 2) add(`${w}fire${P.threes}`, 6 * k, 'fire', { a, n: (P.threes) }); if (P.streak <= -3) add(`${w}cold${P.streak}`, 3 * k, 'cold', { a, n: (-P.streak) });
-      if (P.ta >= 3) { const q = P.tm / P.ta; add(`${w}t${P.ta}`, 4 * k, !P.tm ? 'threeNone' : P.tm === 1 && Math.random() < 0.5 ? 'threeOne' : q < 0.34 ? 'threeBad' : 'threeGood', of(P.tm, P.ta)); if (q >= 0.34 && q < 0.45) list.pop(); }
-      if (P.ra >= 3) { const q = P.rm / P.ra; if (q <= 0.45) add(`${w}r${P.ra}`, 4 * k, 'rimBad', of(P.rm, P.ra)); else if (q >= 0.75) add(`${w}r${P.ra}`, 2 * k, 'rimGood', of(P.rm, P.ra)); }
-      if (P.fga >= 5) { const q = P.fgm / P.fga; if (q <= 0.34) add(`${w}f${P.fga}`, 3 * k, 'fgBad', of(P.fgm, P.fga)); else if (q >= 0.6) add(`${w}f${P.fga}`, 3 * k, 'fgGood', of(P.fgm, P.fga)); }
-      if (P.faced >= 3) { const q = P.allowed / P.faced; if (q <= 0.34) add(`${w}d${q <= 0.34}${P.faced >> 2}`, 3 * k, 'lock', of(P.allowed, P.faced)); else if (q >= 0.6) add(`${w}d${q <= 0.34}${P.faced >> 2}`, 3 * k, 'leaky', of(P.allowed, P.faced)); }
-      for (const b in P.by) if (P.by[b] >= 2) { const s = S.skills(b), kind = s.strength > s.speed + 10 ? 'beatenStrength' : s.speed >= s.handle ? 'beatenSpeed' : 'beatenHandle'; add(`${w}by${b}${P.by[b] >> 1}`, 4 * k, kind, { a: this.name(b), b: a }); }
-      if (own && P.lane >= 2) add(`${w}lane${P.lane}`, 5, 'lane', { a }); if (own && P.open >= 2) add(`${w}open${P.open}`, 5, 'open', { a, n: (P.open) }); if (own && P.whiff >= 3) add(`${w}reach${P.whiff >> 1}`, 4, 'reach', { a });
-      if (P.tov >= 3) add(`${w}to${P.tov}`, 3 * k, 'turnover', { a, n: (P.tov) }); if (P.reb >= 4) add(`${w}reb${P.reb >> 1}`, 2 * k, 'rebounds', of(P.reb)); if (P.ast >= 2) add(`${w}ast${P.ast}`, 2 * k, 'assists', of(P.ast)); if (P.stl >= 2) add(`${w}stl${P.stl}`, 2 * k, 'steals', of(P.stl)); if (P.blk >= 2) add(`${w}blk${P.blk}`, 2 * k, 'blocks', of(P.blk)); if (P.fta >= 3) add(`${w}ft${P.fta}`, 1.5 * k, 'ft', of(P.ftm, P.fta)); if (P.foul >= 2) add(`${w}foul${P.foul}`, 2 * k, 'fouls', of(P.foul));
-      if (P.pts >= 5 && all.every((x) => x === w || S.of(x).pts < P.pts)) add(`${w}pts${P.pts}`, 3 * k, 'points', of(P.pts)); if (this.five && m.time > 120 && !P.fga && !P.ast && !P.reb) add(`${w}quiet`, own ? 4 : 0.5, 'quietOne', { a });
+      const id = S.key(w), P = S.of(w), a = this.name(w), own = S.people.includes(w), k = own ? 2.4 : 1, of = (n, t) => ({ a, n, q: [n, t] }), sk = S.skills(w);
+      if (P.threes >= 2) add(`${id}fire${P.threes}`, 6 * k, 'fire', { a, n: (P.threes) }); if (P.streak <= -3) add(`${id}cold${P.streak}`, 3 * k, 'cold', { a, n: (-P.streak) });
+      if (P.ta >= 3) { const q = P.tm / P.ta; add(`${id}t${P.ta}`, 4 * k, !P.tm ? 'threeNone' : P.tm === 1 && Math.random() < 0.5 ? 'threeOne' : q < 0.34 ? 'threeBad' : 'threeGood', of(P.tm, P.ta)); if (q >= 0.34 && q < 0.45) list.pop(); }
+      if (P.ra >= 3) { const q = P.rm / P.ra; if (q <= 0.45) add(`${id}r${P.ra}`, 4 * k, 'rimBad', of(P.rm, P.ra)); else if (q >= 0.75) add(`${id}r${P.ra}`, 2 * k, 'rimGood', of(P.rm, P.ra)); }
+      if (P.fga >= 5) { const q = P.fgm / P.fga; if (q <= 0.34) add(`${id}f${P.fga}`, 3 * k, 'fgBad', of(P.fgm, P.fga)); else if (q >= 0.6) add(`${id}f${P.fga}`, 3 * k, 'fgGood', of(P.fgm, P.fga)); }
+      if (P.faced >= 3) { const q = P.allowed / P.faced; if (q <= 0.34) add(`${id}d${q <= 0.34}${P.faced >> 2}`, 3 * k, 'lock', of(P.allowed, P.faced)); else if (q >= 0.6) add(`${id}d${q <= 0.34}${P.faced >> 2}`, 3 * k, 'leaky', of(P.allowed, P.faced)); }
+      for (const b in P.by) if (P.by[b] >= 2) { const s = S.skills(b), kind = s.strength > s.speed + 10 ? 'beatenStrength' : s.speed >= s.handle ? 'beatenSpeed' : 'beatenHandle'; add(`${id}by${b}${P.by[b] >> 1}`, 4 * k, kind, { a: this.name(b), b: a }); }
+      if (own && P.lane >= 2) add(`${id}lane${P.lane}`, 5, 'lane', { a }); if (own && P.open >= 2) add(`${id}open${P.open}`, 5, 'open', { a, n: (P.open) }); if (own && P.whiff >= 3) add(`${id}reach${P.whiff >> 1}`, 4, 'reach', { a });
+      if (P.tov >= 3) add(`${id}to${P.tov}`, 3 * k, 'turnover', { a, n: (P.tov) }); if (P.reb >= 4) add(`${id}reb${P.reb >> 1}`, 2 * k, 'rebounds', of(P.reb)); if (P.ast >= 2) add(`${id}ast${P.ast}`, 2 * k, 'assists', of(P.ast)); if (P.stl >= 2) add(`${id}stl${P.stl}`, 2 * k, 'steals', of(P.stl)); if (P.blk >= 2) add(`${id}blk${P.blk}`, 2 * k, 'blocks', of(P.blk)); if (P.fta >= 3) add(`${id}ft${P.fta}`, 1.5 * k, 'ft', of(P.ftm, P.fta)); if (P.foul >= 2) add(`${id}foul${P.foul}`, 2 * k, 'fouls', of(P.foul));
+      if (P.pts >= 5 && all.every((x) => x === w || S.of(x).pts < P.pts)) add(`${id}pts${P.pts}`, 3 * k, 'points', of(P.pts)); if (this.five && m.time - (S.met.get(id)?.at ?? 0) > 120 && !P.fga && !P.ast && !P.reb) add(`${id}quiet`, own ? 4 : 0.5, 'quietOne', { a });
       // who he is
-      const near = m.has === w || own ? 1 : 0.25; for (const x in STRONG) if (sk[x] >= 86) add(`${w}+${x}`, 1.1 * near, x, { a }, STRONG); const no = { three: P.tm, rebound: P.reb > 2, block: P.blk, inside: P.rm > 1 }; for (const x in WEAK) if (sk[x] <= 38 && !no[x]) add(`${w}-${x}`, 0.7 * near, x, { a }, WEAK);
+      const near = m.has === w || own ? 1 : 0.25; for (const x in STRONG) if (sk[x] >= 86) add(`${id}+${x}`, 1.1 * near, x, { a }, STRONG); const no = { three: P.tm, rebound: P.reb > 2, block: P.blk, inside: P.rm > 1 }; for (const x in WEAK) if (sk[x] <= 38 && !no[x]) add(`${id}-${x}`, 0.7 * near, x, { a }, WEAK);
     }
     const d = m.score.F - m.score.D, n = Math.abs(d), t = d > 0 ? 'F' : 'D'; if (n >= 5) add(`up${t}${n}`, 2, 'ahead', { t: this.team(t), n: (n) }); else if (n <= 1 && m.score.F > 3) add(`even${m.score.F}`, 1.5, 'even'); if (m.team5) for (const x of ['F', 'D']) if (m.team5[x] && m.team5[x] >= m.toGive) add(`limit${x}`, 4, 'limit', { t: this.team(x) }); add(`air${Math.floor(m.time / 90)}`, 0.8, 'air');
     let x = Math.random() * list.reduce((q, l) => q + l.weight, 0); for (const l of list) if ((x -= l.weight) <= 0) { this.told.add(l.key); return l.text(); } return null;

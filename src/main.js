@@ -42,17 +42,17 @@ function home() {
   mode(five); audio.startMusic('home');
   document.getElementById('home-duel').classList.toggle('hidden', touch.on); // it takes a keyboard
 }
-// five on five: first everybody chooses who to be
+// five on five: first the players are shared out
 function pick(kind, on = five) {
   if (!on) { begin(kind, false); return; }
   audio.unlock(); court.hoops.caller.wake(); ui.home(null); const online = kind === 'host' || kind === 'guest', to = link;
-  picker = choose({ kind: online ? 'online' : kind, me: kind === 'guest' ? 1 : 0, send: (m) => to?.send(m), ready: loadSquad(), done: (picks) => { picker = null; begin(kind, true, picks); }, back: home });
+  picker = choose({ kind: online ? 'online' : kind, me: kind === 'guest' ? 1 : 0, send: (m) => to?.send(m), ready: loadSquad(), done: (picks, squads) => { picker = null; begin(kind, true, picks, squads); }, back: home });
 }
-function begin(kind, on, picks) {
+function begin(kind, on, picks, squads) {
   audio.unlock(); court.hoops.caller.wake(); if (phone) fillScreen();
   ui.home(null); ui.hideOverlay(); ui.showHUD(true);
   court.startSound(); audio.startMusic('play');
-  court.hoops.start(kind, link, on, picks); grab();
+  court.hoops.start(kind, link, on, picks, 0, squads); grab();
 }
 // the tutorial: first alone against Duke Bear, then with a team
 function learn(part = 1) {
@@ -84,11 +84,11 @@ function connect(code = null) {
       // `localhost` means another computer to everybody else
       const local = /^(localhost|127\.|\[::1\])/.test(url.hostname); if (local && lan) url.hostname = lan;
       const note = !local ? '' : lan ? '<p>The other player has to be on the same network as you.</p>' : '<p><b>Only this computer can reach the game now.</b> To play with another one, stop the game and start it with: npm run dev -- --host</p>';
-      ui.overlay('Your room', `<p><b>${five ? '5 on 5' : '1 on 1'}, ${keptLength(five).name.toLowerCase()}.</b> Send this link, or the code, to the other player. ${five ? 'Then you both choose your player, on the same team or against each other.' : 'You play Fergs, they play Duke Bear.'}</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
+      ui.overlay('Your room', `<p><b>${five ? '5 on 5' : '1 on 1'}, ${keptLength(five).name.toLowerCase()}.</b> Send this link, or the code, to the other player. ${five ? 'Then you take turns to draft your players, against each other or together.' : 'You play Fergs, they play Duke Bear.'}</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
         { label: 'Copy link', first: true, onClick: () => navigator.clipboard?.writeText(url.href).then(() => ui.toast('Copied', 1200), () => prompt('The link:', url.href)) ?? prompt('The link:', url.href) }, ...back]);
     },
     start: (how) => pick(code ? 'guest' : 'host', how.five),
-    message: (m) => { if (m.t === 'pick' || m.t === 'go') picker?.hear(m); else court.hoops.message(m); },
+    message: (m) => { if (m.t === 'pick' || m.t === 'draft' || m.t === 'go') picker?.hear(m); else court.hoops.message(m); },
     lost(text) { link = picker = null; court.hoops.stop(); ui.home(null); ui.overlay('Play online', `<p>${text}</p>`, [{ label: 'Try again', onClick: online }, { label: 'Home', secondary: true, onClick: home }]); },
   }, { five });
   link.connect(code);
@@ -101,6 +101,7 @@ function menu() {
   ui.overlay('Paused', `<div class="volume"></div><div class="help">${touch.help.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>`, [
     { label: 'Resume', onClick: () => ui.hideOverlay() },
     { label: 'Stop playing', secondary: true, onClick: () => { ui.hideOverlay(); court.hoops.stop(); } },
+    ...(court.hoops.five && !court.hoops.lesson && !court.hoops.done ? [{ label: 'Substitutions', secondary: true, onClick: () => { ui.hideOverlay(); court.hoops.calls = true; } }] : []),
     { label: audio.muted ? 'Sound: off' : 'Sound: on', secondary: true, onClick: () => { if (audio.toggleMute()) court.hoops.caller.hush(); again(); } },
     { label: court.hoops.caller.on ? 'Commentary: on' : 'Commentary: off', secondary: true, onClick: () => { court.hoops.caller.toggle(); again(); } },
     { label: court.hoops.auto ? 'Replays: automatic' : 'Replays: off', secondary: true, onClick: () => { replays(); again(); } },

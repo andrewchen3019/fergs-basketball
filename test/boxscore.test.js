@@ -4,21 +4,21 @@ import assert from 'node:assert/strict';
 import { Match } from '../src/match.js';
 import { STILL } from '../src/versus.js';
 import { Five } from '../src/five.js';
-import { ROSTER } from '../src/roster.js';
+import { ROSTER, PLAYERS } from '../src/roster.js';
 import { Story } from '../src/story.js';
 import { Caller } from '../src/caller.js';
 import { boxScore, boxHTML } from '../src/boxscore.js';
 import { clip } from '../src/clip.js';
 
-const IDS = Object.keys(ROSTER), seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }, dt = 1 / 60, names = Object.fromEntries(Object.entries(ROSTER).map(([w, p]) => [w, p.name]));
+const IDS = Object.keys(ROSTER), seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }, dt = 1 / 60, names = Object.fromEntries([...Object.entries(ROSTER), ...Object.entries(PLAYERS)].map(([w, p]) => [w, p.name]));
 
 test('the box score adds up to the score, in both kinds of game', () => {
   for (const five of [true, true, false, false]) {
     const seed = Math.floor(Math.random() * 1e6), m = five ? new Five(seeded(seed), { people: [] }) : new Match('normal', seeded(seed)), s = new Story(); s.begin(m, ['F']);
     for (let k = 0; m.phase !== 'over' && k < 60 * 1500; k++) { const mine = m.has === 'F'; m.update(dt, five ? {} : mine ? { ...STILL, u: -m.F.u / 8, v: -m.F.v / 8, sprint: true, shoot: k % 300 < 60 && m.charge < 0.6 } : { ...STILL, post: true }); for (const e of m.events) s.hear(e, m); m.events.length = 0; }
     const who = five ? names : { F: 'Fergs', D: 'Duke Bear' }, b = boxScore(s, m, who); assert.equal(m.phase, 'over', `seed ${seed}`);
-    for (const t of b.teams) { assert.equal(t.rows.length, five ? 5 : 1); assert.equal(t.total[0], m.score[t.t], `seed ${seed}`); assert.equal(t.rows.reduce((n, r) => n + r.cells[0], 0), t.score); for (const r of [...t.rows.map((r) => r.cells), t.total]) { const [fm, fa] = r[1].split('-').map(Number), [tm, ta] = r[2].split('-').map(Number), ft = five ? r[3].split('-').map(Number) : [0, 0]; assert.ok(fm <= fa && tm <= ta && tm <= fm && ta <= fa && ft[0] <= ft[1]); assert.equal(r[0], 2 * fm + tm + ft[0]); } }
-    assert.equal(b.best[0], m.winner); const html = boxHTML(b, who, ['F'], 'Over', 'Space'); assert.doesNotMatch(html, /undefined|NaN|null/); for (const w of five ? IDS : ['F', 'D']) assert.ok(html.includes(who[w])); assert.equal(html.split('class="me"').length, 2);
+    for (const t of b.teams) { if (five) assert.ok(t.rows.length >= 5 && t.rows.length <= 10); else assert.equal(t.rows.length, 1); assert.equal(t.total[0], m.score[t.t], `seed ${seed}`); assert.equal(t.rows.reduce((n, r) => n + r.cells[0], 0), t.score); for (const r of [...t.rows.map((r) => r.cells), t.total]) { const [fm, fa] = r[1].split('-').map(Number), [tm, ta] = r[2].split('-').map(Number), ft = five ? r[3].split('-').map(Number) : [0, 0]; assert.ok(fm <= fa && tm <= ta && tm <= fm && ta <= fa && ft[0] <= ft[1]); assert.equal(r[0], 2 * fm + tm + ft[0]); } }
+    assert.equal(five ? s.met.get(b.best).t : b.best, m.winner); const html = boxHTML(b, who, ['F'], 'Over', 'Space'); assert.doesNotMatch(html, /undefined|NaN|null/); for (const w of five ? [...s.met.keys()] : ['F', 'D']) assert.ok(html.includes(who[w])); assert.equal(html.split('class="me"').length, 2);
   }
 });
 
