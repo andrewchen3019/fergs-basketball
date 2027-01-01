@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 
 // keys that always work
-export const COMMON_CONTROLS = [['P', 'Music on / off'], ['N B', 'Next / previous song'], ['M', 'Mute'], ['G', 'Graphics quality'], ['V', 'Commentary on / off'], ['L', 'Automatic replays on / off'], ['H', 'Show / hide the controls']];
+export const COMMON_CONTROLS = [['P', 'Music on / off'], ['N B', 'Next / previous song'], ['M', 'Mute'], ['G', 'Graphics quality'], ['V', 'Commentary on / off'], ['L', 'Automatic replays on / off'], ['- =', 'Commentators quieter / louder'], ['H', 'Show / hide the controls']];
 const fold = (id) => { const on = $(id).classList.toggle('open'); $(id).querySelector('button').setAttribute('aria-expanded', on); };
 {
   const b = $('hud-controls').querySelector('button');
@@ -30,6 +30,11 @@ export const ui = {
     t.classList.remove('hidden');
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+  },
+  // a slider for how loud the commentators are, kept in step wherever there is one
+  volume(box, audio, onZero) {
+    box.innerHTML = '<label>Commentators <input type="range" min="0" max="200" step="10" aria-label="How loud the commentators are"><b></b></label>'; const i = box.querySelector('input'), show = () => { i.value = Math.round(audio.commentary * 100); box.querySelector('b').textContent = `${i.value}%`; };
+    i.oninput = () => { audio.commentary = i.value / 100; if (!audio.commentary) onZero(); show(); }; i.onchange = () => i.blur(); /* or the keys would move it instead of the player */ show(); return show;
   },
   // Show a modal card. buttons: [{label, secondary, first (has the focus), onClick}]
   overlay(title, bodyHtml, buttons = [], look = '') {

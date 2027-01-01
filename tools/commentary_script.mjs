@@ -13,7 +13,7 @@ export function script() {
     for (const n of ns) for (const c of L.fill(t.replace(/\{[abpt]\}/g, '{X}').replace(/\{[sq]\}|\{move\}/g, '{X}'), { X: '~', n }).clips) if (!c.startsWith('~')) add(who, c, moodOf(kind), rank + i);
   });
   for (const k in L.CALL) take(0, k, L.CALL[k], 1);
-  for (const [book, rank] of [[L.WHY, 1], [L.MISTAKE, 1], [L.FORM, 2], [L.STRONG, 3], [L.WEAK, 4], [L.END, 3]]) for (const k in book) take(1, k, book[k], rank);
+  for (const [book, rank] of [[L.WHY, 1], [L.MISTAKE, 1], [L.FOULED, 1], [L.FORM, 2], [L.STRONG, 3], [L.WEAK, 4], [L.END, 3]]) for (const k in book) take(1, k, book[k], rank);
   for (const k in L.BAD) L.BAD[k].forEach((l, i) => take(1, i ? `${k}${i}` : k, l, 1));
   for (const k in L.MOVES) add(1, `${L.MOVES[k]}.`, 'calm', 1);
   for (let n = 0; n <= 23; n++) { add(0, L.cap(L.num(n)), 'calm', 2); add(0, `to ${L.num(n)}`, 'calm', 2); }

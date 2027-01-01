@@ -63,7 +63,9 @@ behind a basket, what a player is good at, and how he is doing, with numbers. Th
 harsher with somebody who keeps taking the same bad shot. V turns them off.
 
 After an interesting basket (a dunk, a steal or a pass that led to it, a move that beat somebody, one that ties the game...) the replay
-starts by itself, from the play that led to it. Space skips it, L turns automatic replays off, and R still asks for one at any time.
+starts by itself, from the play that led to it. Every foul is shown again as well. Space skips a replay, L turns automatic replays off, and R still asks for one at any time.
+
+After a game the box score shows everybody's points, shooting, rebounds, assists, steals, blocks, turnovers and fouls.
 
 **New here?** *Tutorial* on the start screen teaches the moves one at a time, alone against Duke Bear and then with a team. Any step can
 be skipped.
@@ -122,7 +124,7 @@ With two at one keyboard the mouse passes for whoever has the ball, in their hal
 
 Hold the shoot button and let go in the green; a quick tap is a pump fake. The ball goes
 where you look, so look at the basket; from far behind the arc even a perfect release seldom goes in. Keep the button held in the air at your own basket for a tip-in or a putback dunk. The green is small on free throws. Close to the basket it is a dunk or a layup.
-For everybody: R instant replay, Q stop, H controls, T view from behind or through your own eyes, X keep looking at the ball or the basket, P N B music, M mute, V commentary, L automatic replays, G graphics quality.
+For everybody: R instant replay, Q stop, H controls, T view from behind or through your own eyes, X keep looking at the ball or the basket, P N B music, M mute, V commentary, L automatic replays, - and = make the commentators quieter or louder (there is a slider in the controls panel, too), G graphics quality.
 
 Some keyboards cannot report many keys at once. If presses go missing with two at one keyboard, plug in a second one.
 
@@ -147,6 +149,7 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/story.js`, `src/caller.js`, `src/lines.js` | what happened in the game and to whom; the commentators; what they can say |
 | `src/booth.js`, `public/commentary/` | puts the commentators' recordings together to whole lines; the recordings. Where one is missing, the browser's own voice reads the line |
 | `src/replay.js`, `src/clip.js` | the instant replay, and which moments it shows |
+| `src/boxscore.js` | the box score after a game |
 | `src/lessons.js` | the tutorial |
 | `src/fans.js` | the voices, claps and chants of the crowd, made in the browser without recordings |
 | `src/arena/` | the stadium and the crowd |

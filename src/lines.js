@@ -77,6 +77,10 @@ export const FORM = {
 export const MISTAKE = {
   steal: ['Careless. Protect the ball, or pass it earlier.', 'Lazy with the ball. That gets punished at this level.'], steal2: ['He gave it away again! Stop dribbling into traffic.'], pass: ['Nobody was there. Look first, then pass.'], block: ['He brought it right to him. A pump fake would have helped.', 'He never saw him. Look before you jump.', 'Too soft. Go up strong, or don\u2019t go up at all.'], clock: ['That is a wasted trip. Start your move earlier.', 'Somebody has to make a decision out there.', 'Nobody wanted to shoot it. That\u2019s a problem.', 'Good defense, but no plan at all.'], charge: ['Out of control. Go around him, not through him.'], foul: ['Silly foul. Move your feet, and keep your hands back.'], bonus: ['And that is why you don\u2019t keep fouling. It costs free throws now.'],
 };
+// while a foul is shown again
+export const FOULED = {
+  shooting: ['Watch the arm. He gets him right on the shot.', 'He is late, and he hits him on the way up.'], reach: ['Look at that. All hand, no ball.'], charge: ['The defender is set. That is a charge, every time.'], block: ['He never got his feet set. Good call.'], push: ['You can\u2019t just run through people.'],
+};
 // after the last basket
 export const END = { heave: ['And please, no more shots from half court next time.'], bad: ['Next time, get open first, and then shoot.'], defense: ['The defense has to get better. Stay in front of your man.'], threes: ['Fewer threes, and more drives, would help him.'], turnovers: ['He has to look after the ball better.'], good: ['{a}. A fine performance. He should be proud of that.'], nothing: ['There is a lot of work to do.'], some: ['Not bad. Something to build on.'] };
 // the two of them, when nothing happens: one says something, the other answers

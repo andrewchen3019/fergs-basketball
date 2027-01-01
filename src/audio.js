@@ -234,8 +234,8 @@ const glock = (freq, delay = 0, vol = 0.3, o = {}) => play('glock', { rate: freq
 // the crowd's voices (see fans.js)
 const fans = makeFans(() => (ensure() && ctx.state === 'running' ? [ctx, world, send] : null));
 // the commentators (see booth.js), past the room: they sit at a microphone
-let desk = null;
-const booth = new Booth(() => { if (!ensure() || ctx.state !== 'running') return null; if (!desk) { desk = gain(1.15); desk.connect(master); } return [ctx, desk]; }, `${import.meta.env.BASE_URL}commentary/`);
+let desk = null, voices = 1; try { const v = parseFloat(localStorage.getItem('fergs-commentary-volume')); if (v >= 0 && v <= 2) voices = v; } catch { /* as loud as they were made */ }
+const booth = new Booth(() => { if (!ensure() || ctx.state !== 'running') return null; if (!desk) { desk = gain(1.15 * voices); desk.connect(master); } return [ctx, desk]; }, `${import.meta.env.BASE_URL}commentary/`);
 const box = jukebox(() => (ensure() ? [ctx, music] : null));
 
 // how a surface sounds underfoot: [recording, loudness, speed] layers
@@ -250,6 +250,9 @@ export const audio = {
     if (on) { ctx.suspend(); } else ctx.resume();
   },
   toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : MASTER; return muted; },
+  // how loud the commentators are: 0 to 2, 1 is as they were recorded
+  get commentary() { return voices; },
+  set commentary(v) { voices = Math.round(Math.min(2, Math.max(0, v)) * 10) / 10; if (desk) ease(desk.gain, 1.15 * voices, 0.04); try { localStorage.setItem('fergs-commentary-volume', voices); } catch { /* not kept */ } },
   get muted() { return muted; },
   play, // for the scenes' own sounds
   around,

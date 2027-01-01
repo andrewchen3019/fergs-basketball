@@ -96,7 +96,7 @@ function connect(code = null) {
 function menu() {
   if (!court.hoops.kind || ui.overlayOpen) return;
   const box = audio.jukebox;
-  ui.overlay('Paused', `<div class="help">${touch.help.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>`, [
+  ui.overlay('Paused', `<div class="volume"></div><div class="help">${touch.help.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>`, [
     { label: 'Resume', onClick: () => ui.hideOverlay() },
     { label: 'Stop playing', secondary: true, onClick: () => { ui.hideOverlay(); court.hoops.stop(); } },
     { label: audio.muted ? 'Sound: off' : 'Sound: on', secondary: true, onClick: () => { if (audio.toggleMute()) court.hoops.caller.hush(); again(); } },
@@ -105,9 +105,11 @@ function menu() {
     ...(box.songs.length ? [{ label: box.on ? 'Music: on' : 'Music: off', secondary: true, onClick: () => { box.toggle(); again(); } }] : []),
     { label: `Graphics: ${quality.level}`, secondary: true, onClick: () => { quality.cycle(); again(); } },
     ...(canFill() ? [{ label: document.fullscreenElement ? 'Leave full screen' : 'Full screen', secondary: true, onClick: async () => { await fillScreen(!document.fullscreenElement); again(); } }] : []),
-  ], 'menu');
+  ], 'menu'); ui.volume(document.querySelector('#overlay-body .volume'), audio, hush);
 }
 const again = () => { ui.hideOverlay(); menu(); };
+const hush = () => court?.hoops.caller.hush(), showVolume = ui.volume(document.getElementById('volume'), audio, hush);
+function louder(n) { audio.commentary = audio.commentary + n * 0.1; if (!audio.commentary) hush(); showVolume(); ui.toast(`Commentators ${Math.round(audio.commentary * 100)}%`, 1000); }
 function confirmLeave() {
   if (document.pointerLockElement) document.exitPointerLock();
   ui.overlay('Stop playing?', court.hoops.online ? '<p>The game ends for the other player too.</p>' : '', [
@@ -159,6 +161,7 @@ ui.onMenu(menu);
 function keys() {
   if (input.justPressed('KeyM')) { const off = audio.toggleMute(); if (off) court.hoops.caller.hush(); ui.toast(off ? 'Muted' : 'Sound on', 1000); }
   if (input.justPressed('KeyV')) ui.toast(court.hoops.caller.toggle() ? 'Commentary on' : 'Commentary off', 1000);
+  const loud = (input.justPressed('Equal') || input.justPressed('NumpadAdd')) - (input.justPressed('Minus') || input.justPressed('NumpadSubtract')); if (loud && court) louder(loud);
   if (input.justPressed('KeyL') && court) ui.toast(replays() ? 'Automatic replays on' : 'Automatic replays off', 1000);
   if (input.justPressed('KeyG')) quality.cycle();
   if (input.justPressed('KeyH')) ui.toggleControls();

@@ -4,7 +4,7 @@
 // (speech synthesis). Everything is in the captions too.
 import { TEAMS, namesFor } from './roster.js';
 import { Story } from './story.js';
-import { CALL, WHY, STRONG, WEAK, BAD, FORM, MISTAKE, END, BANTER, MOVES, fill } from './lines.js';
+import { CALL, WHY, STRONG, WEAK, BAD, FORM, MISTAKE, FOULED, END, BANTER, MOVES, fill } from './lines.js';
 
 // what is said, with the recordings it is made of; clips is null for what nobody has recorded
 export class Say { constructor(text, clips = null) { this.text = text; this.clips = clips; } toString() { return this.text; } }
@@ -12,8 +12,8 @@ const join = (...all) => { const l = all.filter(Boolean); return l.length ? new 
 const KEY = 'fergs-commentary', RANK = { over: 9, tip: 8, block: 7, ankles: 7, shooting: 7, bonus: 7, charge: 7, steal: 6, foul: 6, heave: 6, clock: 5, slow: 5, blowby: 4, shook: 4, ftgood: 4, astray: 4, loose: 4, second: 3, late: 3, long: 3, buzzer: 3, rebound: 2, out: 2, up: 1, inbound: 1, pass: 0 };
 
 export class Caller {
-  constructor({ muted = () => false, onTalk = () => {}, booth = null } = {}) {
-    this.booth = booth; this.muted = muted; this.onTalk = onTalk; this.bags = {}; this.now = 0; this.story = new Story(); this.reset();
+  constructor({ muted = () => false, onTalk = () => {}, booth = null, volume = () => 1 } = {}) {
+    this.booth = booth; this.volume = volume; this.muted = muted; this.onTalk = onTalk; this.bags = {}; this.now = 0; this.story = new Story(); this.reset();
     try { this.on = localStorage.getItem(KEY) !== 'off'; } catch { this.on = true; }
     this.synth = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
   }
@@ -48,7 +48,7 @@ export class Caller {
     const token = this.token = {}, mine = () => this.token === token, over = () => { this.token = null; this.until = Math.min(this.until, this.now + 0.3); this.onTalk(false); };
     if (heard && this.booth.say(who, clips, { start: (secs) => { if (mine()) { this.until = this.now + secs + 0.4; this.onTalk(true); } }, end: () => { if (mine()) over(); } })) return true; if (!this.synth) return true;
     try {
-      const u = new SpeechSynthesisUtterance(text), v = this.voice(who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US'; u.rate = (who ? 1.06 : 1.12) + hot * 0.14; u.pitch = (who && (this.same || !v) ? 0.78 : 1) + hot * (who ? 0.1 : 0.25); u.volume = 1;
+      const u = new SpeechSynthesisUtterance(text), v = this.voice(who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US'; u.rate = (who ? 1.06 : 1.12) + hot * 0.14; u.pitch = (who && (this.same || !v) ? 0.78 : 1) + hot * (who ? 0.1 : 0.25); u.volume = Math.min(1, this.volume());
       u.onstart = () => { if (mine()) this.onTalk(true); }; u.onend = () => { if (mine()) over(); }; u.onerror = () => { if (mine()) { this.token = null; this.onTalk(false); } }; /* no voice here: the line stays to be read */ this.synth.speak(u);
     } catch { /* the caption is there */ }
     return true;
@@ -67,7 +67,8 @@ export class Caller {
     if (this.idle > this.gap && this.now > this.until) { this.gap = 5 + Math.random() * 4; if (m.phase !== 'free' && !this.told.has('banter') && Math.random() < 0.12) { this.told.add('banter'); this.chat = this.now; this.banter(); return; } const o = this.observe(m); if (o) this.speak(o, 2, 0, 1); else this.idle = 0; }
   }
   // the replay runs: he explains what is seen
-  replayed() { const r = this.basket; if (!r || r.explained || this.queue?.rank >= 8) return; r.explained = true; this.queue = null; this.then(this.explain(r, true), 6, 0.1, 4); }
+  replayed(foul = null) {
+    if (foul) { if (!this.queue && FOULED[foul.kind]) this.then(this.line(FOULED, foul.kind), 6, 0, 4); return; } const r = this.basket; if (!r || r.explained || this.queue?.rank >= 8) return; r.explained = true; this.queue = null; this.then(this.explain(r, true), 6, 0.1, 4); }
 
   // m: the match as it is right after
   event(e, m) {

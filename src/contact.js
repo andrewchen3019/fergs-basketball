@@ -52,7 +52,7 @@ export class Contact extends Brains {
   brush(a, b) {
     const up = (w) => { const p = this[w]; return p.slam || (p.y > 0.12 && ((this.has === w && this.charge > 0) || (this.shot?.who === w && this.shot.t < 0.3))); }, on = up(a) ? a : up(b) ? b : null; if (!on || this.late) return; const by = on === a ? b : a, p = this[on], q = this[by];
     if (q.y < 0.12 || q.hit === on) return; q.hit = on; const c = Math.hypot(q.vu - p.vu, q.vv - p.vv); if (this.rnd() > ((p.slam ? 0.11 : 0.05) + clamp(c - 1.8, 0, 3) * 0.045) * (q.swipe?.good ? 0.3 : 1) / Math.max(1, this.trait(by, 'block'), this.trait(by, 'strength'))) return; // a good shot blocker goes up straight
-    const n = this.points(on); if (this.shot || (p.slam && this.rnd() < 0.45)) { this.late = { by, on, n, t: 0 }; q.stun = 0.4; return; } // he gets the shot off: first see whether it goes in
+    const n = this.points(on); if (this.shot || (p.slam && this.rnd() < 0.45)) { this.late = { by, on, n, t: 0 }; this.say('contact', by, on); q.stun = 0.4; return; } // he gets the shot off: first see whether it goes in
     this.foul(by, on, 'shooting', p.slam ? 2 : n);
   }
   // hitting the arm instead of the ball
