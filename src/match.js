@@ -312,6 +312,15 @@ export class Match {
     if (!out) return false;
     this.extra++; this.left = Math.min(60, this.secs); this.last = null; const w = this.rnd() < 0.5 ? 'F' : 'D'; this.kickOff(w); this.say('overtime', w); return true;
   }
+  // How the team with the ball should play with so little time left, or null if there is nothing special about it. hold: it keeps
+  // the ball and lets the clock run, kill: to the very end; last: nobody else will have the ball before the end; chase: it is
+  // behind and has to hurry, three: only a three helps
+  endgame(t) {
+    const L = this.left; if (L === null || L <= 0) return null; const m = this.score[t] - this.score[t === 'F' ? 'D' : 'F'], last = this.clock >= L - 0.1;
+    if (m > 0) return last ? { hold: true, kill: true, last } : this.five /* alone it is too easy to lose the ball */ && L < Math.min(60, this.secs / 4) && this.clock > 7 ? { hold: true } : null;
+    if (m === 0) return last ? { hold: L > 7, last } : null;
+    return last || L < Math.min(45, this.secs / 4) ? { chase: true, last, three: m <= -3 && (last || m < -5) } : null;
+  }
   kickOff(w) { this.check(w); }
   update(dt, inp) {
     this.time += dt;
@@ -456,6 +465,15 @@ export class Match {
     const all = lane ? ['two', 'tomahawk', 'windmill', 'spin360'] : ['two', 'tomahawk'], left = all.filter((s) => s !== this.lastDunk); return (this.lastDunk = left[Math.floor(this.rnd() * left.length)]);
   }
 
+  // ahead with the time nearly up, Duke Bear does not shoot: he dribbles, and keeps away from Fergs
+  runOut(dt) {
+    const { F, D } = this, near = this.apart(); D.post = false; if (this.plan) this.plan.t = 0;
+    if ((this.runT = (this.runT || 0) - dt) <= 0) {
+      this.runT = 0.3; let top = -99; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, u = D.u + Math.cos(a) * 2, v = D.v + Math.sin(a) * 2, out = Math.max(0, Math.abs(v) - 6.4, u - 10.5, 1.5 - u), k = Math.min(5, Math.hypot(u - F.u, v - F.v)) - out * 4 + 0.5 * Math.cos(a - (this.runA ?? a)); if (k > top) { top = k; this.runTo = a; } }
+      this.runA = this.runTo;
+    }
+    const go = near < 2.8 ? 1 : 0; this.body(D, dt, Math.cos(this.runA) * go, Math.sin(this.runA) * go, 4.4 * this.level.legs); this.turn(D, go ? this.runA : Math.atan2(F.v - D.v, F.u - D.u), dt);
+  }
   duke(dt) {
     const { F, D } = this, r = this.dist(D);
     if (D.slam) { this.soar('D', dt); return; }
@@ -474,6 +492,8 @@ export class Match {
       }
       if (this.clear) { const a = Math.atan2(D.v, Math.max(D.u, 0.4)); this.plan = { u: Math.cos(a) * 7.3, v: clamp(Math.sin(a) * 7.3, -6.4, 6.4), side: this.plan?.side || 1, t: 0, there: 0 }; }
       if (!this.plan) { const to = this.pick(), a = (this.rnd() - 0.5) * 2.1; this.plan = { u: Math.cos(a) * to, v: Math.sin(a) * to, side: this.rnd() < 0.5 ? -1 : 1, t: 0, there: 0 }; }
+      const E = this.endgame('D'); if (E?.hold && !this.clear && (E.kill || this.dist(F) < r + 0.5)) { this.runOut(dt); return; }
+      if (E?.three && E.last && Math.hypot(this.plan.u, this.plan.v) < 7.1) { const a = Math.atan2(D.v, Math.max(D.u, 0.4)); this.plan = { ...this.plan, u: Math.cos(a) * 7.3, v: clamp(Math.sin(a) * 7.3, -6.4, 6.4) }; }
       const P = this.plan; P.t += dt;
       let gu = P.u - D.u, gv = P.v - D.v; const L = Math.hypot(gu, gv); gu /= L || 1; gv /= L || 1;
       const fu = F.u - D.u, fv = F.v - D.v, fd = Math.hypot(fu, fv) || 1;
@@ -504,7 +524,7 @@ export class Match {
       this.body(D, dt, gu * g, gv * g, (this.charge ? 5 : F.sprint ? 5.5 : 4.6) * this.level.legs); // out at him as soon as he goes up
       this.turn(D, Math.atan2(F.v - D.v, F.u - D.u), dt);
       if (this.leap > 0 && D.stun <= 0 && this.charge && (this.leap -= dt) <= 0 && D.y === 0 && this.apart() < 1.9) { D.vy = JUMP; D.y = 0.01; }
-      if (!this.charge && !F.move && D.stun <= 0 && this.apart() < 0.95 && F.y === 0 && this.rnd() < this.level.poke * (F.post ? 0.07 : F.sprint ? 1.2 : 1) * dt) this.swipe();
+      if (!this.charge && !F.move && D.stun <= 0 && this.apart() < 0.95 && F.y === 0 && this.rnd() < this.level.poke * (this.endgame('F')?.kill ? 2.5 : 1) /* he needs the ball now */ * (F.post ? 0.07 : F.sprint ? 1.2 : 1) * dt) this.swipe();
       return;
     }
     D.hands = D.stance = false;

@@ -184,7 +184,7 @@ export class Five extends Contact {
     if (this.phase === 'scored' || this.phase === 'dead') this.restart(dt); if (this.phase === 'over') return;
     if (this.phase === 'play' && this.has && (this.clock -= dt) <= 0 && !this[this.has].slam && !this.charge) { this.say('clock', this.has); this.award(rival(teamOf(this.has))); }
     if (this.phase === 'inbound' && (this.inb.t -= dt) <= 0) { const { w, u, v } = this.inb; this.say('slow', w); Object.assign(this.ball, { u, v }); this.award(rival(teamOf(w))); }
-    for (const w of IDS) { const p = this[w]; if (p.y === 0) p.hit = null; }
+    for (const w of IDS) { const p = this[w]; if (p.y === 0) p.hit = null; if (p.ram) p.ram = Math.max(0, p.ram - dt * 0.15); if (p.pester) p.pester = Math.max(0, p.pester - dt * 0.8); }
     if (this.phase === 'foul' && (this.wait -= dt) <= 0) { if (this.free) this.lineUp(); else { Object.assign(this.ball, this.spot, { y: BALL_R }); this.award(this.next); this.wait = 0.2; } }
     if (this.phase === 'line' || this.phase === 'free') this.line(dt);
     if (this.late && ((this.late.t += dt) > 3 || (this.has && !this[this.has].slam && this.has !== this.late.on) || (this.shot?.touched && this.ball.y < 2.2))) this.settle(false);
@@ -233,6 +233,7 @@ export class Five extends Contact {
       if (this.has && teamOf(this.has) === teamOf(w)) { this.call = { w, t: 1.5 }; this.say('call', w); }
     }
     if (p.duty) { const to = this.places?.[w] || (this.taker?.w === w ? this.taker : null), g = to ? this.go(p, to.u, to.v, 0.1) : REST; i.u = g.u; i.v = g.v; i.sprint = false; } // to his place behind the line, and there he stays
+    if (i.steal && theirs) { this.poked(w); if (this.phase !== 'play') return; }
     super.person(w, dt, i);
   }
 
@@ -262,6 +263,8 @@ export class FiveGhost extends Five {
   rob() {}
   brush() {}
   crashInto() {}
+  rammed() {}
+  poked() {}
   slap() {}
   threw() {}
   launch() {}
