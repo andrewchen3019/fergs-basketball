@@ -138,7 +138,7 @@ export class Caller {
       // who he is
       const near = m.has === w || own ? 1 : 0.25; for (const x in STRONG) if (sk[x] >= 86) add(`${w}+${x}`, 1.1 * near, x, { a }, STRONG); const no = { three: P.tm, rebound: P.reb > 2, block: P.blk, inside: P.rm > 1 }; for (const x in WEAK) if (sk[x] <= 38 && !no[x]) add(`${w}-${x}`, 0.7 * near, x, { a }, WEAK);
     }
-    const d = m.score.F - m.score.D, n = Math.abs(d), t = d > 0 ? 'F' : 'D'; if (n >= 5) add(`up${t}${n}`, 2, 'ahead', { t: this.team(t), n: (n) }); else if (n <= 1 && m.score.F > 3) add(`even${m.score.F}`, 1.5, 'even'); if (m.team5) for (const x of ['F', 'D']) if (m.team5[x] >= 4) add(`limit${x}`, 4, 'limit', { t: this.team(x) }); add(`air${Math.floor(m.time / 90)}`, 0.8, 'air');
+    const d = m.score.F - m.score.D, n = Math.abs(d), t = d > 0 ? 'F' : 'D'; if (n >= 5) add(`up${t}${n}`, 2, 'ahead', { t: this.team(t), n: (n) }); else if (n <= 1 && m.score.F > 3) add(`even${m.score.F}`, 1.5, 'even'); if (m.team5) for (const x of ['F', 'D']) if (m.team5[x] && m.team5[x] >= m.toGive) add(`limit${x}`, 4, 'limit', { t: this.team(x) }); add(`air${Math.floor(m.time / 90)}`, 0.8, 'air');
     let x = Math.random() * list.reduce((q, l) => q + l.weight, 0); for (const l of list) if ((x -= l.weight) <= 0) { this.told.add(l.key); return l.text(); } return null;
   }
   // after the game: how the one who was played did

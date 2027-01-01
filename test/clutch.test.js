@@ -32,3 +32,10 @@ test('whoever grabs again and again, or keeps running into people, is called for
   const grab = rough((k) => ({ steal: k % 10 === 0 })), ram = rough(() => ({ sprint: true })), calm = rough((k, d) => ({ steal: k % 90 === 0 && d < 1.4 }));
   assert.ok(grab > 0.6, `${grab}`); assert.ok(ram > 0.6, `${ram}`); assert.ok(calm < 0.35 && calm < grab - 0.3, `${calm}`);
 });
+
+test('a short game has fewer fouls to give, and near the end every foul of both teams gives free throws', () => {
+  const at = (secs, left, goal = 999, score = { F: 4, D: 2 }, extra = 0) => Object.assign(new Five(seeded(1)), { secs, left, goal, score, extra }).toGive;
+  assert.deepEqual([at(120, 110), at(300, 250), at(600, 500), at(null, null, 11), at(null, null, 21), at(null, null, 31)], [1, 2, 3, 1, 2, 3]);
+  assert.deepEqual([at(120, 24), at(300, 60), at(600, 120), at(300, 50, 999, undefined, 1), at(null, null, 21, { F: 17, D: 3 })], [0, 0, 0, 0, 0]); assert.equal(at(300, 61), 2);
+  for (const t of ['F', 'D']) { const m = new Five(seeded(2), { people: ['F'] }); m.lasts({ goal: 999, secs: 300 }); m.left = 40; m.phase = 'play'; m.give(t); m.foul(t === 'F' ? 'D' : 'F', t, 'reach'); assert.equal(m.free.left, 2); }
+});

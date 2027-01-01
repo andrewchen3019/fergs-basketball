@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match } from '../src/match.js';
 import { STILL } from '../src/versus.js';
-import { Five, BONUS, LONG, TEAM } from '../src/five.js';
+import { Five, LONG, TEAM } from '../src/five.js';
 import { ROSTER } from '../src/roster.js';
 import { Caller } from '../src/caller.js';
 import { clip } from '../src/clip.js';
@@ -14,8 +14,8 @@ import { readFileSync, statSync } from 'node:fs';
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }, dt = 1 / 60;
 const booth = (m, people = ['F']) => { const c = new Caller(), said = []; c.on = true; const speak = c.speak.bind(c); c.speak = (text, rank, hot, who = 0) => { const ok = speak(text, rank, hot, who); if (ok) said.push({ text: String(text), who }); return ok; }; c.begin(m, people); c.said = said; c.wait = (secs) => { for (let i = 0; i < secs * 20; i++) { c.idle = 0; c.tick(0.05, m); } }; return c; };
 
-test('after four fouls of a team every further one gives free throws, before that only one on a shooter', () => {
-  const m = new Five(seeded(3), { people: ['F'] }); for (let i = 1; i <= BONUS + 2; i++) { m.phase = 'play'; m.give('D'); m.free = null; m.foul('F', 'D', i % 2 ? 'reach' : 'block'); const e = m.events.filter((x) => x[0] === 'foul').pop(); assert.equal(e[4], i > BONUS ? 2 : 0); assert.equal(e[5], i > BONUS); assert.equal(!!m.free, i > BONUS); }
+test('after the fouls a team has to give every further one gives free throws, before that only one on a shooter', () => {
+  const m = new Five(seeded(3), { people: ['F'] }), BONUS = m.toGive; assert.equal(BONUS, 2); for (let i = 1; i <= BONUS + 2; i++) { m.phase = 'play'; m.give('D'); m.free = null; m.foul('F', 'D', i % 2 ? 'reach' : 'block'); const e = m.events.filter((x) => x[0] === 'foul').pop(); assert.equal(e[4], i > BONUS ? 2 : 0); assert.equal(e[5], i > BONUS); assert.equal(!!m.free, i > BONUS); }
   assert.deepEqual(m.team5, { F: BONUS + 2, D: 0 }); m.phase = 'play'; m.give('F'); m.foul('D', 'F', 'reach'); assert.equal(m.free, null, 'the others have not used up theirs');
   for (let i = 0; i < 60 * 25 && m.phase !== 'play'; i++) m.update(dt, { F: STILL }); assert.equal(m.phase === 'play' || m.phase === 'inbound', true); m.tip('F'); assert.deepEqual(m.team5, { F: 0, D: 0 });
 });

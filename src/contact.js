@@ -6,12 +6,17 @@ import { COURT } from './match.js';
 import { ROSTER, teamOf } from './roster.js';
 import { LONG, TEAM, IDS, ROOM, EDGE, LINE, clamp, gap, rival } from './floor.js';
 
-export const BONUS = 4; // so many fouls a team has to give: after that the other one shoots two free throws for every foul
 const HARD = 5.4, HARDER = 6; // metres per second at which somebody falls: a person's full sprint; the computer's players take more care
 const LINE_AT = 4.2; // the free throw line
 const LANE = [[1.0, 2.75, 0], [1.0, -2.75, 0], [2.0, 2.75, 1], [2.0, -2.75, 1], [3.0, 2.75, 0]]; // along the lane: [u, v, is it for the shooter's team?]
 
 export class Contact extends Brains {
+  // So many fouls a team has to give: after that the other one shoots two free throws for every foul. Fewer in a short game,
+  // and none at all in the last fifth of it, so that at the end both teams are in the bonus
+  get toGive() {
+    const { F, D } = this.score; if (this.left !== null ? this.extra > 0 || this.left <= this.secs / 5 : Math.max(F, D) >= this.goal * 0.8) return 0;
+    return this.left !== null ? (this.secs <= 120 ? 1 : this.secs <= 300 ? 2 : 3) : this.goal <= 11 ? 1 : this.goal <= 21 ? 2 : 3;
+  }
   collide(dt, only = null) {
     const inside = (p) => {
       if (p.out) { // who throws the ball in is off the court, and afterwards steps back onto it
@@ -72,7 +77,7 @@ export class Contact extends Brains {
   slap(w, on, sure = 0) { if (this.phase === 'play' && this.has === on && !this[on].slam && this.rnd() < Math.max(sure, (this.charge ? 0.09 : 0.02) + this.often((this[w].pester || 0) - 0.5))) this.foul(w, on, this.charge ? 'shooting' : 'reach', this.charge ? this.points(on) : 0); }
 
   foul(by, on, kind, shots = 0) {
-    const t = teamOf(on), p = this[on], bonus = ++this.team5[teamOf(by)] > BONUS; this.fouls[by] = (this.fouls[by] || 0) + 1; this[by].ram = this[by].pester = 0; if (!shots && bonus) shots = 2; this.late = null; this.phase = 'foul'; this.wait = 1.7; this.call = null; this.spot = { u: this.ball.u, v: this.ball.v };
+    const t = teamOf(on), p = this[on], bonus = ++this.team5[teamOf(by)] > this.toGive; this.fouls[by] = (this.fouls[by] || 0) + 1; this[by].ram = this[by].pester = 0; if (!shots && bonus) shots = 2; this.late = null; this.phase = 'foul'; this.wait = 1.7; this.call = null; this.spot = { u: this.ball.u, v: this.ball.v };
     if (kind === 'shooting' && this.has === on) Object.assign(p, { down: 1.3, stun: 1.4 });
     for (const w of IDS) { const o = this[w]; if (o.slam) { o.vy = 0; } Object.assign(o, { slam: null, move: null, twist: 0, wind: 0, post: false }); if (o.y > 0 && !o.vy) o.vy = -0.01; }
     const b = this.ball; if (this.has) Object.assign(b, { vu: 0, vv: 0, vy: 0 }); Object.assign(this, { has: null, shot: null, pass: null, charge: 0, hopped: false, inb: null, taker: null });

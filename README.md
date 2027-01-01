@@ -58,7 +58,7 @@ good the others are.
 
 You guard the player of your own position until you switch. He has an arrow with "YOUR MAN" over his head, orange when he has the ball,
 and a label under the score says who and where he is. In the stance you slide along with him by yourself. Most hard knocks only bounce
-you off; after four fouls of a team, every further one gives the others two free throws (five on five). Your man also has a red ring at his feet, and the little court shows everybody on the half where the ball is, with the numbers that pass to
+you off; a team has one to three fouls to give, depending on how long the game is, and after that every further one gives the others two free throws (five on five). In the last fifth of a game both teams are in the bonus. Your man also has a red ring at his feet, and the little court shows everybody on the half where the ball is, with the numbers that pass to
 your teammates. The others remember how you play: they come closer to somebody who lives from threes, sag off and help against one who
 always drives, lean to the side he likes, stop jumping at fakes and go past one who keeps reaching; more so on the harder levels.
 

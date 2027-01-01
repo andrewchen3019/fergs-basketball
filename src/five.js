@@ -8,7 +8,6 @@ import { player, COURT, ARC, BALL_R, G } from './match.js';
 import { ROSTER, teamOf, trait } from './roster.js';
 import { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, LINE, REST, clamp, gap, rival, big } from './floor.js';
 
-export { BONUS } from './contact.js';
 export { LONG, GOAL, SHOT_CLOCK, THROW_IN, TEAM, IDS, SKILL, teamOf };
 const START = { PG: [10.6, 0], SG: [6.6, 5], SF: [6.6, -5], PF: [2, -5], C: [2.4, 2.8] };
 const RUNNING = new Set(['play', 'scored', 'dead', 'inbound', 'foul', 'free']); // everybody may move
