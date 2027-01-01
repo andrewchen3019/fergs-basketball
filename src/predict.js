@@ -13,6 +13,7 @@ export class Ghost extends Versus {
   constructor(from) { super(() => 0.5); Object.assign(this, structuredClone(from)); }
   say() {}
   rob() {}
+  timed() { return false; } // the host keeps the time
   launch() {} // he holds the ball up until the host lets go of it
   slam() { this.D.armed = false; }
   step(dt, inp) {

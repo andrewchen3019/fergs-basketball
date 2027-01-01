@@ -63,7 +63,7 @@ export class Caller {
 
   tick(dt, m, taped = false) {
     this.now += dt; this.idle += dt; if (this.now - this.chat > 100) this.told.delete('banter'); const q = this.queue; if (q && this.now >= this.until) { this.queue = null; if (this.now < q.by) this.speak(q.text, q.rank, q.hot, q.who); } if (this.now > this.until + 0.8 && !this.queue) { this.rank = -1; this.caption(''); }
-    if (taped || !m || m.phase === 'over') return; if (m.has && m.phase === 'play' && m.clock < 4.5 && m.clock > 3 && !this.warned) { this.warned = true; this.speak(this.line(CALL, 'late'), RANK.late, 0.4); } if (m.clock > 8) this.warned = false;
+    if (taped || !m || m.phase === 'over') return; if (m.has && m.phase === 'play' && m.clock < 4.5 && m.clock > 3 && !(m.left != null && m.left <= m.clock + 0.1) /* that is the game clock */ && !this.warned) { this.warned = true; this.speak(this.line(CALL, 'late'), RANK.late, 0.4); } if (m.clock > 8) this.warned = false;
     if (this.idle > this.gap && this.now > this.until) { this.gap = 5 + Math.random() * 4; if (m.phase !== 'free' && !this.told.has('banter') && Math.random() < 0.12) { this.told.add('banter'); this.chat = this.now; this.banter(); return; } const o = this.observe(m); if (o) this.speak(o, 2, 0, 1); else this.idle = 0; }
   }
   // the replay runs: he explains what is seen

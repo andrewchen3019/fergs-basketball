@@ -24,6 +24,7 @@ import { Body } from './body.js';
 import { fade, sight } from './fade.js';
 import { Radar } from './radar.js';
 import { Lesson } from './lessons.js';
+import { clockText, kept as keptLength } from './length.js';
 import { boxScore, boxHTML } from './boxscore.js';
 
 const TALL = 1.05; // Duke Bear's height sitting down, in metres (Fergs is 0.9)
@@ -102,18 +103,18 @@ export class Hoops {
     const { canvas: c, board } = this.arena, g = c.getContext('2d'), m = this.match, W = c.width, H = c.height; g.fillStyle = '#050a1c'; g.fillRect(0, 0, W, H); g.fillStyle = '#0a2a7c'; g.fillRect(0, 0, W, 64); g.fillRect(0, H - 64, W, 64);
     g.textAlign = 'center'; g.textBaseline = 'middle'; const say = (s, x, y, px, col = '#fff', f = 'Arial, sans-serif') => { g.font = `800 ${px}px ${f}`; g.fillStyle = col; g.fillText(s, x, y); };
     say('CAMERON INDOOR', W / 2, 34, 36, '#fff', 'Georgia, serif');
-    if (m && this.kind) { say(this.five ? TEAMS.F.short : 'FERGS', 130, 104, 34, '#8dff9a'); say(this.five ? TEAMS.D.short : 'DUKE BEAR', 375, 104, 34, '#8fb8ff'); say(m.score.F, 130, 200, 130, '#ffd76a'); say(m.score.D, 375, 200, 130, '#ffd76a'); if (!note) { say(this.time, W / 2, 158, 40, '#ff9a20', 'monospace'); say(this.left, W / 2, 214, 54, '#ff4030', 'monospace'); } say(note || `FIRST TO ${m.goal ?? WIN}`, W / 2, H - 31, 34); } else { say('MERRY', W / 2, 130, 76, '#ff5a5a', 'Georgia, serif'); say('CHRISTMAS', W / 2, 222, 76, '#7dff9a', 'Georgia, serif'); say('LET\u2019S GO DUKE!', W / 2, H - 31, 38); }
+    if (m && this.kind) { say(this.five ? TEAMS.F.short : 'FERGS', 130, 104, 34, '#8dff9a'); say(this.five ? TEAMS.D.short : 'DUKE BEAR', 375, 104, 34, '#8fb8ff'); say(m.score.F, 130, 200, 130, '#ffd76a'); say(m.score.D, 375, 200, 130, '#ffd76a'); if (!note) { say(this.time, W / 2, 158, 40, '#ff9a20', 'monospace'); say(this.left, W / 2, 214, 54, '#ff4030', 'monospace'); } say(note || (m.left != null ? (m.extra ? 'OVERTIME' : `${Math.round(m.secs / 60) || ''} MINUTES`.trim()) : `FIRST TO ${m.goal ?? WIN}`), W / 2, H - 31, 34); } else { say('MERRY', W / 2, 130, 76, '#ff5a5a', 'Georgia, serif'); say('CHRISTMAS', W / 2, 222, 76, '#7dff9a', 'Georgia, serif'); say('LET\u2019S GO DUKE!', W / 2, H - 31, 38); }
     board.needsUpdate = true;
   }
   // the clocks over the baskets and on the board: how long they have played, and the shot clock; between games the time of day
   clocks() {
-    const m = this.match, on = !!this.kind && !!m, s = Math.floor(on ? m.time : 0), d = new Date(), time = on ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`, left = on ? this.shotClock() : ''; if (time === this.time && left === this.left) return; this.time = time; this.left = left;
+    const m = this.match, on = !!this.kind && !!m, s = Math.floor(on ? m.time : 0), due = on && m.left != null, d = new Date(), time = due ? clockText(m.left) : on ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`, left = on ? this.shotClock() : ''; if (time === this.time && left === this.left) return; this.time = time; this.left = left;
     const { canvas: c, face } = this.arena.clock, g = c.getContext('2d'); g.fillStyle = '#050505'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 52px monospace'; g.fillStyle = '#ff9a20'; g.fillText(time, c.width / 2, 36); g.font = '800 88px monospace'; g.fillStyle = '#ff3020'; g.fillText(left, c.width / 2, 108); face.needsUpdate = true;
     if (on && !this.tape.on) this.draw();
   }
   shotClock() { const m = this.match; return `${m.phase === 'free' ? (m.has ? Math.max(0, Math.ceil(m.free?.t ?? 0)) : '') : m.inb ? Math.max(0, Math.ceil(m.inb.t)) : m.phase === 'play' && m.has ? Math.max(0, Math.ceil(m.clock)) : ''}`; }
   hud() {
-    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'hoops'; this.el.innerHTML = '<div class="score"><span class="f">Fergs</span><b></b><i></i><b></b><span class="d">Duke Bear</span><em><u></u></em><em class="his"><u></u></em></div><div class="say"></div><div class="blocked"><b class="big">Blocked!</b><span></span></div><div class="meter"><u></u><s></s></div><div class="look"></div><div class="card"></div><div class="card second"></div><div class="turn"></div><div class="man"></div><div class="box"></div><div class="lesson"></div><div class="hint"><kbd>R</kbd> Instant replay</div><div class="dot"></div><div class="ball">Ball</div><div class="grab">Click to look around with the mouse</div><div class="tape"><i></i><span>Replay</span><small></small></div>'; document.getElementById('hud').append(this.el); const q = (s) => this.el.querySelector(s); this.ui = { n: this.el.querySelectorAll('b'), clock: q('i'), say: q('.say'), meter: q('.meter'), ok: q('.meter u'), breath: q('em'), his: q('.his'), pin: q('s'), hint: q('.hint'), skip: q('.tape small'), what: q('.tape span'), man: q('.man'), box: q('.box'), lesson: q('.lesson'), blocked: q('.blocked'), dot: q('.dot'), ball: q('.ball'), grab: q('.grab'), look: q('.look'), cards: this.el.querySelectorAll('.card'), turn: q('.turn'), of: { F: q('.f'), D: q('.d') }, radar: new Radar(this.el) }; }
+    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'hoops'; this.el.innerHTML = '<div class="score"><span class="f">Fergs</span><b></b><i></i><time></time><b></b><span class="d">Duke Bear</span><em><u></u></em><em class="his"><u></u></em></div><div class="say"></div><div class="blocked"><b class="big">Blocked!</b><span></span></div><div class="meter"><u></u><s></s></div><div class="look"></div><div class="card"></div><div class="card second"></div><div class="turn"></div><div class="man"></div><div class="box"></div><div class="lesson"></div><div class="hint"><kbd>R</kbd> Instant replay</div><div class="dot"></div><div class="ball">Ball</div><div class="grab">Click to look around with the mouse</div><div class="tape"><i></i><span>Replay</span><small></small></div>'; document.getElementById('hud').append(this.el); const q = (s) => this.el.querySelector(s); this.ui = { n: this.el.querySelectorAll('b'), clock: q('i'), game: q('time'), say: q('.say'), meter: q('.meter'), ok: q('.meter u'), breath: q('em'), his: q('.his'), pin: q('s'), hint: q('.hint'), skip: q('.tape small'), what: q('.tape span'), man: q('.man'), box: q('.box'), lesson: q('.lesson'), blocked: q('.blocked'), dot: q('.dot'), ball: q('.ball'), grab: q('.grab'), look: q('.look'), cards: this.el.querySelectorAll('.card'), turn: q('.turn'), of: { F: q('.f'), D: q('.d') }, radar: new Radar(this.el) }; }
     return this.ui;
   }
   tell(text, secs = 1.3, good = null) { const h = this.hud(); h.say.textContent = text; h.say.className = `say on ${good === null ? '' : good ? 'good' : 'bad'}`; h.say.style.animation = 'none'; void h.say.offsetWidth; h.say.style.animation = ''; this.sayT = secs; }
@@ -178,11 +179,12 @@ export class Hoops {
   again() {
     if (this.five) { this.match = new Five(Math.random, { first: this.first, people: this.people, skill: { [other(teamOf(this.lead))]: this.lesson ? 'easy' : this.chooses ? this.skill : 'normal' } }); this.game++; }
     else if (this.two) { this.match = new Versus(); this.match.reset(this.first); this.game++; } else this.match = new Match(this.lesson ? 'easy' : this.ratings);
-    const w = this.first; this.first = other(w); // the other one begins the next game
+    if (!this.lesson && this.kind !== 'guest') this.match.lasts(keptLength(this.five)); const w = this.first; this.first = other(w); // the other one begins the next game
     this.done = this.shown = false; this.hud().box.classList.remove('on'); this.el.classList.remove('boxed'); this.eyes.clear(); this.burst.stop(); for (const c of this.hud().cards) c.classList.remove('on'); this.guarded = {}; this.hud().blocked.className = 'blocked'; this.note = undefined; this.wait = this.want = this.rerun = 0; this.tape.clear(); this.scores();
     if (this.kind !== 'guest') this.opening(w);
   }
-  opening(w) { if (this.lesson) { this.caller.hush(); this.chantT = 1e9; this.lesson.begin(); return; } this.caller.begin(this.match, this.kind === 'duel' ? this.people : [this.me]); this.chantT = 12; this.tell(this.five ? `${TEAMS[teamOf(w)].name}\u2019s ball, first to ${this.match.goal}!` : this.two ? `${this.own && w === this.me ? 'Your' : `${this.names[w]}\u2019${w === 'F' ? '' : 's'}`} ball, first to ${this.match.goal ?? WIN}!` : `${this.match.level.name}. Your ball, first to ${WIN}!`, 2.2); }
+  aimText() { const m = this.match; return m.left == null ? `first to ${m.goal}` : `${Math.round(m.secs / 60)} minutes`; }
+  opening(w) { if (this.lesson) { this.caller.hush(); this.chantT = 1e9; this.lesson.begin(); return; } this.caller.begin(this.match, this.kind === 'duel' ? this.people : [this.me]); this.chantT = 12; this.tell(this.five ? `${TEAMS[teamOf(w)].name}\u2019s ball, ${this.aimText()}!` : this.two ? `${this.own && w === this.me ? 'Your' : `${this.names[w]}\u2019${w === 'F' ? '' : 's'}`} ball, ${this.aimText()}!` : `${this.match.level.name}. Your ball, ${this.aimText()}!`, 2.2); }
   stop() {
     if (!this.kind) return; this.ui.box.classList.remove('on'); this.el.classList.remove('boxed'); this.lesson = null; this.ui.lesson.classList.remove('on');
     this.caller.hush(); audio.fans.stop(); this.tape.clear(); this.note = undefined; this.el.classList.remove('on'); this.kind = this.match = this.link = null; this.me = this.lead = 'F'; this.second = 'D'; this.five = false; this.dunked = null; this.court.split(false); this.field(false);
@@ -225,7 +227,7 @@ export class Hoops {
   // how loud the crowd is, its chants, and the commentator's moments of quiet
   atmosphere(dt) {
     const m = this.match, f = audio.fans; if (this.away) { this.caller.hush(); f.feel(0, dt); return; } if (this.tape.on || !m) { if (m) this.caller.tick(dt, m, true); f.feel(0.4, dt); return; }
-    if (!this.lesson) this.caller.tick(dt, m); f.start(); const goal = m.goal ?? WIN, near = Math.max(m.score.F, m.score.D) >= goal - 3 ? 0.25 : 0, up = m.shot && !m.has && m.phase === 'play' ? 0.75 : 0, late = m.phase === 'play' && m.has && m.clock < 5 ? 0.35 : 0;
+    if (!this.lesson) this.caller.tick(dt, m); f.start(); const goal = m.goal ?? WIN, near = m.left != null ? (m.left < 30 && Math.abs(m.score.F - m.score.D) < 5 ? 0.3 : 0) : Math.max(m.score.F, m.score.D) >= goal - 3 ? 0.25 : 0, up = m.shot && !m.has && m.phase === 'play' ? 0.75 : 0, late = m.phase === 'play' && m.has && m.clock < 5 ? 0.35 : 0;
     f.feel(clamp(Math.max(this.joy, up, late) + near, 0, 1), dt);
     if (m.phase === 'play' && (this.chantT -= dt) <= 0) { this.chantT = 16 + Math.random() * 14; f.chant(m.has && teamOf(m.has) === 'F' ? 'defense' : 'letsgo', this.t); } // it is Duke's house
   }
@@ -309,6 +311,8 @@ export class Hoops {
   }
   // what is told in the same words in every kind of game
   told([what, a, b, s, much]) {
+    if (what === 'time') { audio.buzzer(); return true; }
+    if (what === 'overtime') { this.tell(`Overtime!\n${clockText(this.match.left)} more, ${this.five ? TEAMS[a].name : this.names[a]} has the ball`, 2.2, true); this.joy = 1; return true; }
     const my = this.kind === 'solo' || this.online ? a === this.me : null, sits = this.kind === 'duel' ? this.people.includes(a) : a === this.me, name = (w) => (w === this.me && this.kind !== 'duel' ? 'you' : this.names[w]);
     if (what === 'shot') { this.card(a, b); return true; }
     if (what === 'contest') { this.guards(a, b, s, much); return true; }
@@ -375,7 +379,7 @@ export class Hoops {
     if (won) audio.success();
     this.draw(`${squad(w).toUpperCase()} WINS!`);
     const keys = this.chooses ? 'Space: play again \u00b7 E: difficulty \u00b7 R: replay \u00b7 Q: stop' : `Space${this.kind === 'duel' ? ' or Enter' : ''}: play again \u00b7 R: replay \u00b7 Q: stop`;
-    const title = `${won && (this.own || this.pal || !this.two) ? 'You win' : `${squad(w)} wins`} ${Math.max(s.F, s.D)} to ${Math.min(s.F, s.D)}!`; this.ui.say.classList.remove('on'); this.sayT = 0; this.ui.box.innerHTML = boxHTML(boxScore(this.caller.story, this.match, this.names), this.names, this.kind === 'duel' ? this.people : [this.me], title, touch.on ? '' : keys); this.ui.box.classList.add('on'); this.el.classList.add('boxed');
+    const title = `${won && (this.own || this.pal || !this.two) ? 'You win' : `${squad(w)} wins`} ${Math.max(s.F, s.D)} to ${Math.min(s.F, s.D)}${this.match.extra ? ' after overtime' : ''}!`; this.ui.say.classList.remove('on'); this.sayT = 0; this.ui.box.innerHTML = boxHTML(boxScore(this.caller.story, this.match, this.names), this.names, this.kind === 'duel' ? this.people : [this.me], title, touch.on ? '' : keys); this.ui.box.classList.add('on'); this.el.classList.add('boxed');
   }
   meter() {
     const h = this.ui, m = this.match, two = this.two, bar = (el, k, on, out) => { el.classList.toggle('on', on); el.classList.toggle('out', out); el.firstElementChild.style.width = `${k * 100}%`; };
@@ -383,7 +387,7 @@ export class Hoops {
     // online each player sees only his own shots; the guest's bar runs here, not where the match is
     const on = m.charge > 0 && (this.kind === 'duel' ? this.people.includes(m.has) : m.has === this.me), shot = on ? m.shotNow(m.has) : null, w = m.window(), at = this.kind === 'guest' ? clamp((this.buttons.held - m[this.me].base) / METER, 0, 1) : m.charge;
     if (on && m.phase === 'free') h.say.classList.remove('on');
-    h.meter.classList.toggle('on', on); h.clock.textContent = this.shotClock(); h.clock.classList.toggle('late', m.phase === 'play' && !!m.has && m.clock < 5);
+    h.meter.classList.toggle('on', on); h.clock.textContent = this.shotClock(); h.game.textContent = m.left == null ? '' : clockText(m.left); h.game.classList.toggle('late', m.left != null && m.left < 10); h.clock.classList.toggle('late', m.phase === 'play' && !!m.has && m.clock < 5);
     h.meter.classList.toggle('right', m.has === this.second);
     if (shot) { h.meter.classList.toggle('guarded', shot.cover > 0.55); h.meter.classList.toggle('fair', shot.cover > 0.25 && shot.cover <= 0.55); h.meter.classList.toggle('open', shot.cover <= 0.25); h.look.textContent = m.phase === 'free' ? '' : `${shot.name} \u00b7 ${shot.cover < 0.08 ? 'open' : `${Math.round(shot.cover * 100)}% contested`}`; }
     if (on) { h.pin.style.left = `${at * 100}%`; h.ok.style.left = `${(IDEAL - w) * 100}%`; h.ok.style.width = `${w * 200}%`; }

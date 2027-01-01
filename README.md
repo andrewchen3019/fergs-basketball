@@ -30,10 +30,12 @@ Close to the basket, steering straight at it is a dunk and to the side a layup. 
 steer under the basket for a reverse layup. In the air, steer for the side of the rim to finish on. Two different dribble moves in a row are a combo,
 which is harder to follow, and so is a sudden sprint out of a walk. Guards get going and stop quickly, centers do not.
 
-One on one: first to 11. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
+Choose on the home screen how long a game is: to a number of points, or 2, 5 or 10 minutes. The clock only runs while the ball is in play, a shot in the air at the buzzer still counts, and if the score is even there is a minute of overtime.
+
+One on one: first to 11, unless you choose otherwise. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.
 
-Five on five: full court, first to 21, 24 seconds to shoot. Everybody first chooses who to be; the computer plays the rest.
+Five on five: full court, first to 21 unless you choose otherwise, 24 seconds to shoot. Everybody first chooses who to be; the computer plays the rest.
 
 | | Team Green | Team Duke |
 | --- | --- | --- |
@@ -149,6 +151,7 @@ Some keyboards cannot report many keys at once. If presses go missing with two a
 | `src/story.js`, `src/caller.js`, `src/lines.js` | what happened in the game and to whom; the commentators; what they can say |
 | `src/booth.js`, `public/commentary/` | puts the commentators' recordings together to whole lines; the recordings. Where one is missing, the browser's own voice reads the line |
 | `src/replay.js`, `src/clip.js` | the instant replay, and which moments it shows |
+| `src/length.js` | how long a game is: points or minutes |
 | `src/boxscore.js` | the box score after a game |
 | `src/lessons.js` | the tutorial |
 | `src/fans.js` | the voices, claps and chants of the crowd, made in the browser without recordings |

@@ -1,3 +1,4 @@
+import { lengths, kept as keptLength, keep as keepLength } from './length.js';
 import * as THREE from 'three';
 import { loadAssets } from './models.js';
 import { loadPlush } from './plush.js';
@@ -29,6 +30,7 @@ let five = false; try { five = localStorage.getItem('fergs-five') === '1'; } cat
 function mode(on) {
   five = on; if (on) loadSquad().catch(() => {}); try { localStorage.setItem('fergs-five', on ? '1' : '0'); } catch { /* not kept */ }
   for (const b of document.querySelectorAll('#home-mode button')) { const is = !!b.dataset.five === on; b.setAttribute('aria-checked', is); b.onclick = () => mode(!!b.dataset.five); }
+  const s = document.querySelector('#home-length select'); s.innerHTML = lengths(on).map((l) => `<option value="${l.id}">${l.name}</option>`).join(''); s.value = keptLength(on).id; s.onchange = () => keepLength(s.value, on);
 }
 
 // ------------------------------------------------------------------ the screens before a game
@@ -82,7 +84,7 @@ function connect(code = null) {
       // `localhost` means another computer to everybody else
       const local = /^(localhost|127\.|\[::1\])/.test(url.hostname); if (local && lan) url.hostname = lan;
       const note = !local ? '' : lan ? '<p>The other player has to be on the same network as you.</p>' : '<p><b>Only this computer can reach the game now.</b> To play with another one, stop the game and start it with: npm run dev -- --host</p>';
-      ui.overlay('Your room', `<p><b>${five ? '5 on 5' : '1 on 1'}.</b> Send this link, or the code, to the other player. ${five ? 'Then you both choose your player, on the same team or against each other.' : 'You play Fergs, they play Duke Bear.'}</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
+      ui.overlay('Your room', `<p><b>${five ? '5 on 5' : '1 on 1'}, ${keptLength(five).name.toLowerCase()}.</b> Send this link, or the code, to the other player. ${five ? 'Then you both choose your player, on the same team or against each other.' : 'You play Fergs, they play Duke Bear.'}</p><p id="room-code">${c}</p><p id="room-link">${url.href}</p>${note}<p>Waiting for the other player\u2026</p>`, [
         { label: 'Copy link', first: true, onClick: () => navigator.clipboard?.writeText(url.href).then(() => ui.toast('Copied', 1200), () => prompt('The link:', url.href)) ?? prompt('The link:', url.href) }, ...back]);
     },
     start: (how) => pick(code ? 'guest' : 'host', how.five),

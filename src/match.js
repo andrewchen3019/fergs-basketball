@@ -80,7 +80,7 @@ export const player = () => ({ twist: 0, move: null, hand: 1, down: 0, u: 0, v: 
 
 export class Match {
   // ratings: as made by rated(), or the name of a level
-  constructor(ratings = 'normal', rnd = Math.random) { this.ratings = typeof ratings === 'string' ? rated(MARK[ratings] ?? 50) : ratings; this.level = skilled(this.ratings); this.habits = new Habits(clamp(this.ratings.onball / 65, 0, 1.4)); this.rnd = rnd; this.events = []; this.F = player(); this.D = player(); this.ball = { u: 0, v: 0, y: 1, vu: 0, vv: 0, vy: 0 }; this.reset(); }
+  constructor(ratings = 'normal', rnd = Math.random) { this.ratings = typeof ratings === 'string' ? rated(MARK[ratings] ?? 50) : ratings; this.level = skilled(this.ratings); this.habits = new Habits(clamp(this.ratings.onball / 65, 0, 1.4)); this.rnd = rnd; this.events = []; this.lasts(); this.F = player(); this.D = player(); this.ball = { u: 0, v: 0, y: 1, vu: 0, vv: 0, vy: 0 }; this.reset(); }
   reset() { this.fresh = 1; this.score = { F: 0, D: 0 }; this.time = 0; this.played = 0; this.lost = 0; this.winner = null; this.check('F'); }
   // the longer they play the worse Duke Bear gets at everything, as fast as his stamina lets him
   tire(dt) {
@@ -286,15 +286,42 @@ export class Match {
   // Up to the rim with somebody squarely in the way: only the strong, or who has backed him down, dunk over him; the others have to lay it up past him
   through(who) { const s = this[who].slam, o = this.foe(who); if (s.style === 'layup' || !this.walled(who, o)) return; const k = this.trait(who, 'strength') / this.trait(o, 'strength'); if (this.rnd() > (s.post ? 0.6 : 0.16) * k * this.trait(who, 'inside')) { s.style = 'layup'; if (who === 'F' || this.versus) this.style = 'layup'; } }
   // `look`, if it is there, is the way he looks (as `face`), which his body follows. inp: {u, v} where Fergs wants to go (at most 1 long), shoot, post and sprint: held, steal: just pressed
+  // ------------------------------------------------------------------ how long the game is (length.js)
+  // to `goal` points, or `secs` seconds: then `left` is what is left of them, else null. extra: how many overtimes there were
+  lasts({ goal = WIN, secs = null } = {}) { this.goal = goal; this.secs = this.left = secs; this.extra = 0; this.last = null; }
+  // the clock runs while the ball is in play. At zero a shot that is on its way still counts; true if the game or the period is over
+  timed(dt) {
+    if (this.left === null) return false;
+    if (this.left > 0) {
+      if (this.phase !== 'play') return false;
+      this.left = Math.max(0, this.left - dt); this.clock = Math.min(this.clock, this.left + dt); /* no time for more */ if (this.left > 0) return false;
+      this.last = this.has; this.say('time');
+    }
+    if (!['play', 'inbound', 'dead', 'check'].includes(this.phase) || this.flies()) return false;
+    return this.settled();
+  }
+  // is there still a shot that counts after the buzzer?
+  flies() {
+    const b = this.ball, s = this.shot; if (this.late) return true; if (this.has) return this.has === this.last && !!this[this.has].slam;
+    return !!s && !(s.touched && b.y < 2.2) && !(b.vy < 0 && b.y < 0.7);
+  }
+  // somebody has won, or they go on for another minute; false if the game simply goes on
+  settled() {
+    const { F, D } = this.score, out = this.left !== null && this.left <= 0;
+    if (out ? F !== D : this.left === null && Math.max(F, D) >= this.goal) { this.phase = 'over'; this.winner = F > D ? 'F' : 'D'; this.has = null; this.charge = 0; this.say('over', this.winner); return true; }
+    if (!out) return false;
+    this.extra++; this.left = Math.min(60, this.secs); this.last = null; const w = this.rnd() < 0.5 ? 'F' : 'D'; this.kickOff(w); this.say('overtime', w); return true;
+  }
+  kickOff(w) { this.check(w); }
   update(dt, inp) {
     this.time += dt;
     const { F, D } = this;
     if (!inp.shoot) this.armed = true; F.pressed = !!inp.shoot;
     if (this.phase === 'check') { if ((this.wait -= dt) <= 0) this.phase = 'play'; this.carry(); return; }
-    if (this.phase === 'over') return;
+    if (this.phase === 'over' || this.timed(dt)) return;
     if (this.phase === 'scored') {
       this.fly(dt); this.body(F, dt, 0, 0, 4); this.body(D, dt, 0, 0, 4); this.apartFrom(dt);
-      if ((this.wait -= dt) <= 0) { if (Math.max(this.score.F, this.score.D) >= WIN) { this.phase = 'over'; this.winner = this.score.F > this.score.D ? 'F' : 'D'; this.say('over', this.winner); } else this.check(other(this.scorer)); }
+      if ((this.wait -= dt) <= 0) { if (!this.settled()) this.check(other(this.scorer)); }
       return;
     }
     if (this.has && (this.clock -= dt) <= 0 && !F.slam && !D.slam && !D.wind && !this.charge) { this.say('clock', this.has); this.check(other(this.has)); return; }

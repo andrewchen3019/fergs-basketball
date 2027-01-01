@@ -15,10 +15,9 @@ const RUNNING = new Set(['play', 'scored', 'dead', 'inbound', 'foul', 'free']); 
 
 export class Five extends Contact {
   constructor(rnd = Math.random, { first = 'F', people = ['F', 'D'], skill = {} } = {}) {
-    super(rnd); this.people = people; this.skill = { F: SKILL[skill.F] || SKILL.normal, D: SKILL[skill.D] || SKILL.normal }; this.tip(first);
+    super(rnd); this.lasts({ goal: GOAL }); this.people = people; this.skill = { F: SKILL[skill.F] || SKILL.normal, D: SKILL[skill.D] || SKILL.normal }; this.tip(first);
   }
   get five() { return true; }
-  get goal() { return GOAL; }
   get tempo() { return 0.8; }
   get ids() { return IDS; }
   tall(w) { return ROSTER[w].height; }
@@ -36,7 +35,10 @@ export class Five extends Contact {
 
   // the start: the first team has the ball near the middle
   tip(first) {
-    this.side = 'F'; Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, pass: null, shot: null, clear: null, call: null, ai: {}, men: {}, menT: 0, menOf: null, play: null, free: null, places: null, late: null, fouls: {}, team5: { F: 0, D: 0 }, taker: null, inb: null, grace: 0, from: null, lastTouch: first });
+    Object.assign(this, { score: { F: 0, D: 0 }, time: 0, winner: null, fouls: {}, team5: { F: 0, D: 0 } }); this.kickOff(first);
+  }
+  kickOff(first) {
+    this.side = 'F'; Object.assign(this, { pass: null, shot: null, clear: null, call: null, ai: {}, men: {}, menT: 0, menOf: null, play: null, free: null, places: null, late: null, charge: 0, taker: null, inb: null, grace: 0, from: null, lastTouch: first });
     for (const w of IDS) { Object.assign(this[w], player(), { armed: false, held: 0, base: 0, pressed: false, asked: false, stealT: 0, fresh: 1, breath: 1, winded: false, sprint: false, post: false, fade: false, arm: 0, duty: false, out: false, bump: 0, burst: 0, hit: null }); this.ai[w] = { t: 0, on: true, mode: 'off' }; }
     this.frame(first);
     TEAM[first].forEach((w, i) => { const s = START[ROSTER[w].pos]; Object.assign(this[w], { u: s[0] + (i ? 1.5 : 0), v: s[1] * 0.85, face: Math.PI }); });
@@ -86,9 +88,9 @@ export class Five extends Contact {
   finish(p, ...a) { const w = this.actor || this.has; return !this.people.includes(w) && this.room(w) < 1.15 && this.rnd() < 1.1 - 0.5 * this.trait(w, 'inside') ? 'layup' : super.finish(p, ...a); }
   basket(dunk) {
     const s = this.shot, t = teamOf(s.who); this.score[t] += s.points;
-    if ((this.phase === 'free' || this.late) && this.score[t] < GOAL) { this.scorer = t; this.lastTouch = t; this.say('score', s.who, s.points, dunk, s.style); if (this.late) this.settle(true); else this.shot = null; return; } // there is another free throw to come
+    if ((this.phase === 'free' || this.late) && this.score[t] < this.goal) { this.scorer = t; this.lastTouch = t; this.say('score', s.who, s.points, dunk, s.style); if (this.late) this.settle(true); else this.shot = null; return; } // there is another free throw to come
     this.free = this.late = null; if (this.places) this.unline(); this.scorer = t; this.phase = 'scored'; this.wait = 1.6; this.lastTouch = t; this.say('score', s.who, s.points, dunk, s.style);
-    if (this.score[t] < GOAL) this.sendOut(rival(t), { u: COURT.back - LINE, v: this.ball.v < 0 ? -2.1 : 2.1 }); // from behind the line under the basket
+    if (this.score[t] < this.goal && this.left !== 0) this.sendOut(rival(t), { u: COURT.back - LINE, v: this.ball.v < 0 ? -2.1 : 2.1 }); // from behind the line under the basket
   }
   // Team `t` gets the ball, out of bounds: one of them goes to `at`, behind the line, and throws it in. Whoever is near does,
   // but the point guard only if he must: he is the one to bring it up. duty: he goes there by himself, even a person;
@@ -174,7 +176,7 @@ export class Five extends Contact {
   update(dt, inp) {
     this.time += dt; this.actor = null;
     if (this.phase === 'check') { if ((this.wait -= dt) <= 0) this.phase = 'play'; this.as(teamOf(this.has), () => this.carry()); return; }
-    if (this.phase === 'over') return;
+    if (this.phase === 'over' || this.timed(dt)) { this.frame('F'); return; }
     this.step(dt, inp); this.actor = null; this.frame('F');
   }
   step(dt, inp) {
@@ -212,7 +214,7 @@ export class Five extends Contact {
   // after a basket or a dead ball
   restart(dt) {
     this.wait -= dt; if (this.wait > 0) return;
-    if (this.phase === 'scored' && Math.max(this.score.F, this.score.D) >= GOAL) { this.phase = 'over'; this.winner = this.score.F > this.score.D ? 'F' : 'D'; this.say('over', this.winner); return; }
+    if (this.phase === 'scored' && this.settled()) return;
     const s = this.taker, p = this[s.w]; if (!s.told) { s.told = true; this.say('takes', s.w); }
     if (gap(p, s) > 0.15 && this.wait > -6) return;
     Object.assign(p, { u: s.u, v: s.v, vu: 0, vv: 0 }); this.phase = 'inbound'; this.give(s.w); this.inb = { w: s.w, u: s.u, v: s.v, t: THROW_IN }; this.play = null; this.ai[s.w].t = 1 + this.rnd() * 0.8; this.say('inbound', s.w);
@@ -237,9 +239,9 @@ export class Five extends Contact {
   // ------------------------------------------------------------------ for the other end of a connection
   // the two people whole, the others in short
   state() {
-    const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace, set } = this, cut = (x) => Math.round(x * 100) / 100;
+    const { ball, people, has, charge, style, phase, winner, time, clock, clear, score, stepped, moveT, hopped, grace, set, goal, left, secs, extra } = this, cut = (x) => Math.round(x * 100) / 100;
     const o = IDS.filter((w) => !people.includes(w)).map((w) => { const p = this[w]; return [...NUMS.map((k) => cut(p[k] || 0)), p.slam ? [p.slam.style, cut(p.slam.t), p.slam.side, p.slam.how || 0] : 0, p.move ? p.move.name : 0, p.swipe ? [p.swipe.kind, cut(p.swipe.u), cut(p.swipe.v), cut(p.swipe.y)] : 0]; });
-    return { people, team5: this.team5, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
+    return { people, team5: this.team5, team: this.team, man: Object.fromEntries(people.map((w) => [w, this.manOf(w)])), ...Object.fromEntries(people.map((w) => [w, this[w]])), ball, has, charge, style, phase, winner, time, clock, clear, shot: this.shot, score, stepped, moveT, hopped: !!hopped, grace, set, goal, left: left === null ? null : cut(left), secs, extra, o, pass: this.pass && { by: this.pass.by, to: this.pass.to, u: cut(this.pass.u), v: cut(this.pass.v), T: cut(this.pass.T), loose: this.pass.loose }, inb: this.inb && { w: this.inb.w, u: cut(this.inb.u), v: cut(this.inb.v), t: cut(this.inb.t) }, free: this.free && { ...this.free, t: cut(this.free.t), gap: 0 } };
   }
 }
 const NUMS = ['u', 'v', 'y', 'vu', 'vv', 'face', 'twist', 'hand', 'arm', 'down', 'stun', 'sprint', 'wind', 'fade', 'stance', 'hands', 'box'];
@@ -255,6 +257,7 @@ export function unpack(m) {
 export class FiveGhost extends Five {
   constructor(from, me = 'D') { super(() => 0.5); Object.assign(this, structuredClone(from), { side: 'F', pass: null, from: null, call: null, me }); }
   static moving = RUNNING;
+  timed() { return false; }
   say() {}
   rob() {}
   brush() {}

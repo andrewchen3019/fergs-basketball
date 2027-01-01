@@ -41,10 +41,10 @@ export class Versus extends Match {
       p.pressed = shoot; if (!shoot) p.armed = true;
     }
     if (this.phase === 'check') { if ((this.wait -= dt) <= 0) this.phase = 'play'; this.carry(); return; }
-    if (this.phase === 'over') return;
+    if (this.phase === 'over' || this.timed(dt)) return;
     if (this.phase === 'scored') {
       this.fly(dt); for (const w of BOTH) this.body(this[w], dt, 0, 0, 4); this.apartFrom(dt);
-      if ((this.wait -= dt) <= 0) { if (Math.max(this.score.F, this.score.D) >= WIN) { this.phase = 'over'; this.winner = this.score.F > this.score.D ? 'F' : 'D'; this.say('over', this.winner); } else this.check(other(this.scorer)); }
+      if ((this.wait -= dt) <= 0) { if (!this.settled()) this.check(other(this.scorer)); }
       return;
     }
     if (this.has && (this.clock -= dt) <= 0 && !this.F.slam && !this.D.slam && !this.charge) { this.say('clock', this.has); this.check(other(this.has)); return; }
@@ -144,7 +144,7 @@ export class Versus extends Match {
 
   // ------------------------------------------------------------------ for the other end of a connection
   state() {
-    const { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped, moveT, hopped, set } = this;
-    return { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped, moveT, hopped: !!hopped, set };
+    const { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped, moveT, hopped, set, goal, left, secs, extra } = this;
+    return { F, D, ball, has, charge, style, phase, winner, time, clock, clear, shot, score, stepped, moveT, hopped: !!hopped, set, goal, left, secs, extra };
   }
 }
