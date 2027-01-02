@@ -6,7 +6,7 @@ import { COURT } from './match.js';
 import { ROSTER, teamOf } from './roster.js';
 import { LONG, TEAM, IDS, ROOM, EDGE, LINE, clamp, gap, rival } from './floor.js';
 
-const HARD = 5.4, HARDER = 6; // metres per second at which somebody falls: a person's full sprint; the computer's players take more care
+const HARD = 5.2, HARDER = 5.8; // metres per second at which somebody falls: a person's full sprint; the computer's players take more care
 const LINE_AT = 4.2; // the free throw line
 const LANE = [[1.0, 2.75, 0], [1.0, -2.75, 0], [2.0, 2.75, 1], [2.0, -2.75, 1], [3.0, 2.75, 0]]; // along the lane: [u, v, is it for the shooter's team?]
 
@@ -48,8 +48,8 @@ export class Contact extends Brains {
   // two of them ran into each other as hard as they could; x, y: how fast each was
   crashInto(a, b, x, y, nu, nv) {
     const hit = x > y ? b : a, by = x > y ? a : b, s = x > y ? -1 : 1, /* it is the faster one who ran into the other, however heavy they are */ p = this[hit], q = this[by], h = this.has;
-    // Most hard knocks are not worth a whistle: he bounces off, and they play on. The one with the ball is only to blame when the other one stood there first
-    const set = Math.hypot(p.vu, p.vv) < 1.6, call = h === by ? (set ? 0.4 : 0) : Math.max(h === hit ? 0.25 : 0.12, this.often(q.ram));
+    // Not every hard knock is worth a whistle: else he bounces off, and they play on. The one with the ball is only to blame when the other one stood there first
+    const set = Math.hypot(p.vu, p.vv) < 1.6, call = h === by ? (set ? 0.55 : 0.08) : Math.max(h === hit ? 0.36 : 0.24, this.often(q.ram));
     if (this.rnd() >= call) { Object.assign(q, { vu: q.vu * 0.1, vv: q.vv * 0.1, move: null, twist: 0, bump: 0.5 }); q.stun = Math.max(q.stun, h === by ? 0.2 : 0.4); this.say('bump', hit, by); return; }
     Object.assign(p, { vu: s * nu * 2.4, vv: s * nv * 2.4, down: 1.5, stun: 1.6, move: null, twist: 0 }); q.vu *= 0.1; q.vv *= 0.1; q.stun = Math.max(q.stun, 0.4); q.move = null; q.twist = 0; q.bump = 0.5; this.say('crash', hit, by);
     this.foul(by, hit, h === by ? 'charge' : h === hit ? 'block' : 'push');
@@ -57,24 +57,24 @@ export class Contact extends Brains {
   // a shooter, and somebody who has jumped at him
   brush(a, b) {
     const up = (w) => { const p = this[w]; return p.slam || (p.y > 0.12 && ((this.has === w && this.charge > 0) || (this.shot?.who === w && this.shot.t < 0.3))); }, on = up(a) ? a : up(b) ? b : null; if (!on || this.late) return; const by = on === a ? b : a, p = this[on], q = this[by];
-    if (q.y < 0.12 || q.hit === on) return; q.hit = on; const c = Math.hypot(q.vu - p.vu, q.vv - p.vv); if (this.rnd() > ((p.slam ? 0.11 : 0.05) + clamp(c - 1.8, 0, 3) * 0.045) * (q.swipe?.good ? 0.3 : 1) / Math.max(1, this.trait(by, 'block'), this.trait(by, 'strength'))) return; // a good shot blocker goes up straight
+    if (q.y < 0.12 || q.hit === on) return; q.hit = on; const c = Math.hypot(q.vu - p.vu, q.vv - p.vv); if (this.rnd() > ((p.slam ? 0.21 : 0.14) + clamp(c - 1.8, 0, 3) * 0.07) * (q.swipe?.good ? 0.3 : 1) / Math.max(1, this.trait(by, 'block'), this.trait(by, 'strength'))) return; // a good shot blocker goes up straight
     const n = this.points(on); if (this.shot || (p.slam && this.rnd() < 0.45)) { this.late = { by, on, n, t: 0 }; this.say('contact', by, on); q.stun = 0.4; return; } // he gets the shot off: first see whether it goes in
     this.foul(by, on, 'shooting', p.slam ? 2 : n);
   }
-  // Once is an accident. Whoever keeps running into people, or keeps grabbing at the one with the ball, wants to foul, and gets
+  // One reach that misses the ball hits the arm now and then. Whoever keeps running into people, or keeps grabbing at the one with the ball, wants to foul, and gets
   // his whistle: that stops the clock. ram, pester: how often he did lately (they fade, see step)
   often(n) { return clamp(((n || 0) - 1) * 0.3, 0, 0.85); }
   rammed(by, hit) {
     const p = this[by]; if (this.phase !== 'play' || this.has === by || !p.sprint || p.stance || p.box || p.y > 0.1 || p.bump > 0 || this[hit].slam || p.slam || !this.has || teamOf(this.has) === teamOf(by)) return;
     if (!this.people.includes(by) && !this.mustFoul(teamOf(by))) return; // the computer's players only do it when they have to
-    p.ram = Math.min(4, (p.ram || 0) + 1); if (this.rnd() < this.often(p.ram * 1.3)) { this.say('bump', hit, by); this.foul(by, hit, this.has === hit ? 'block' : 'push'); }
+    p.ram = Math.min(4, (p.ram || 0) + 1); if (this.rnd() < this.often(p.ram * 1.8)) { this.say('bump', hit, by); this.foul(by, hit, this.has === hit ? 'block' : 'push'); }
   }
   poked(w) {
     const p = this[w], h = this.has; if (this.phase !== 'play' || !h || teamOf(h) === teamOf(w) || gap(p, this[h]) > 1.7) return;
-    p.pester = Math.min(6, (p.pester || 0) + 1); if (p.pester > 2.5 && gap(p, this[h]) < 1.2 && !this[h].slam && this.rnd() < 0.14 * (p.pester - 2)) this.slap(w, h, 1);
+    p.pester = Math.min(6, (p.pester || 0) + 1); if (p.pester > 1.6 && gap(p, this[h]) < 1.2 && !this[h].slam && this.rnd() < 0.2 * (p.pester - 1)) this.slap(w, h, 1);
   }
   // hitting the arm instead of the ball
-  slap(w, on, sure = 0) { if (this.phase === 'play' && this.has === on && !this[on].slam && this.rnd() < Math.max(sure, (this.charge ? 0.09 : 0.02) + this.often((this[w].pester || 0) - 0.5))) this.foul(w, on, this.charge ? 'shooting' : 'reach', this.charge ? this.points(on) : 0); }
+  slap(w, on, sure = 0) { if (this.phase === 'play' && this.has === on && !this[on].slam && this.rnd() < Math.max(sure, (this.charge ? 0.34 : 0.22) * (this[w].stance ? 0.6 : 1) + this.often((this[w].pester || 0) - 0.5))) this.foul(w, on, this.charge ? 'shooting' : 'reach', this.charge ? this.points(on) : 0); }
 
   foul(by, on, kind, shots = 0) {
     const t = teamOf(on), p = this[on], bonus = ++this.team5[teamOf(by)] > this.toGive; this.fouls[by] = (this.fouls[by] || 0) + 1; this[by].ram = this[by].pester = 0; if (!shots && bonus) shots = 2; this.late = null; this.phase = 'foul'; this.wait = 1.7; this.call = null; this.spot = { u: this.ball.u, v: this.ball.v };

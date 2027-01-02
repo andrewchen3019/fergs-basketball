@@ -254,7 +254,7 @@ export class Match {
         const l = Math.hypot(s.u - a.u, s.v - a.v, s.y - a.y), r = (low ? 0.95 : 1) + (this.tall(w) - 1.2) * 0.25; if (l > r) { s.u = a.u + (s.u - a.u) * r / l; s.v = a.v + (s.v - a.v) * r / l; s.y = a.y + (s.y - a.y) * r / l; } // no farther than his arm
         if (open && s.t > (low ? 0.11 : s.kind === 'block' ? 0.07 : 0.1) /* the arm needs that long to get there, and it has to be seen */ && Math.hypot(b.u - s.u, b.v - s.v, b.y - s.y) < BALL_R + 0.07) this.meets(w, s);
       } else if (!s.hit && !s.over) { s.over = true; if (low) this.whiff(w); }
-      if (s.t > (low ? 0.46 : 0.48)) p.swipe = null;
+      if (s.t > (low ? 0.64 : 0.56)) p.swipe = null; // his arm stays out for a moment, for all to see
     }
   }
   meets(w, s) {

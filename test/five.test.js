@@ -174,7 +174,7 @@ test('a basket in spite of the foul counts, with one more free throw; a miss giv
   }
 });
 
-test('they give each other room, keep their eyes on the ball, leave nobody alone with it, and fouls stay rare', () => {
+test('they give each other room, keep their eyes on the ball, leave nobody alone with it, and there are some fouls, but not too many', () => {
   let room = 0, n = 0, back = 0, all = 0, open = 0, fouls = 0, shots = 0; const G = 10;
   for (let g = 1; g <= G; g++) {
     const m = new Five(seeded(g * 47), { first: g % 2 ? 'D' : 'F', people: [] });
@@ -184,7 +184,7 @@ test('they give each other room, keep their eyes on the ball, leave nobody alone
       let near = 9; for (const d of TEAM[t === 'F' ? 'D' : 'F']) { const p = m[d], a = Math.atan2(h.v - p.v, h.u - p.u) - p.face; if (Math.cos(a) < -0.2) back++; all++; near = Math.min(near, Math.hypot(p.u - h.u, p.v - h.v)); } if (near > 2.6) open++;
     } assert.equal(m.phase, 'over');
   }
-  assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 0.2 && fouls / G < 4, `${fouls / G} fouls`); assert.ok(shots > 0);
+  assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 1 && fouls / G < 7, `${fouls / G} fouls`); assert.ok(shots > 0);
 });
 
 for (const w of ['F', 'D1']) test(`${w}: a perfect release from the other end hardly ever goes in, and never while he looks at his own basket`, () => {

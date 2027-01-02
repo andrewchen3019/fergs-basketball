@@ -28,9 +28,9 @@ test('one on one: Duke Bear dribbles the clock out when he is ahead', () => {
 
 // F beside the one with the ball: how soon is he called for a foul?
 const rough = (how, n = 16) => { let fouls = 0; for (let s = 1; s <= n; s++) { const m = new Five(seeded(s * 7919), { first: 'D', people: ['F'] }); for (let k = 0; k < 900 && m.phase !== 'play'; k++) m.update(dt, {}); m.events.length = 0; let f = false; for (let k = 0; k < 60 * 12 && !f; k++) { const h = m.has && teamOf(m.has) === 'D' ? m[m.has] : null, du = h ? h.u - m.F.u : 0, dv = h ? h.v - m.F.v : 0, d = Math.hypot(du, dv) || 1; m.update(dt, { F: h ? { ...STILL, u: du / d, v: dv / d, ...how(k, d) } : STILL }); f = m.events.some((e) => e[0] === 'foul' && e[1] === 'F'); m.events.length = 0; } if (f) fouls++; } return fouls / n; };
-test('whoever grabs again and again, or keeps running into people, is called for a foul; one reach now and then is none', () => {
-  const grab = rough((k) => ({ steal: k % 10 === 0 })), ram = rough(() => ({ sprint: true })), calm = rough((k, d) => ({ steal: k % 90 === 0 && d < 1.4 }));
-  assert.ok(grab > 0.6, `${grab}`); assert.ok(ram > 0.6, `${ram}`); assert.ok(calm < 0.35 && calm < grab - 0.3, `${calm}`);
+test('whoever grabs again and again, or keeps running into people, is called for a foul soon; a reach now and then is called sometimes', () => {
+  const grab = rough((k) => ({ steal: k % 10 === 0 })), ram = rough(() => ({ sprint: true })), calm = rough((k, d) => ({ steal: k % 240 === 0 && d < 1.4 }), 40);
+  assert.ok(grab > 0.8, `${grab}`); assert.ok(ram > 0.8, `${ram}`); assert.ok(calm > 0.05 && calm < 0.6 && calm < grab - 0.3, `${calm}`);
 });
 
 test('a short game has fewer fouls to give, and near the end every foul of both teams gives free throws', () => {

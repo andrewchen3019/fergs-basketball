@@ -317,7 +317,7 @@ export class Brains extends Versus {
       if (a.bite > 0 && (a.bite -= dt) <= 0) { i.shoot = true; i.hands = false; p.bit = true; }
       if ((this.charge > 0.12 || q.slam) && near < 2) { if (a.seen2 !== h) { a.seen2 = h; a.leap = this.rnd() < (q.slam ? 0.3 : 0.62) * sk.jump * Math.min(1.25, this.trait(w, 'block')) * (1 - 0.45 * this.knows(w, h, 'fake')) ? 0.05 + this.rnd() * 0.22 : 9; } if ((a.leap -= dt) <= 0) { i.shoot = true; a.leap = 9; } } else if (!this.charge && !q.slam) a.seen2 = null;
       if (grab && on) { i.stance = false; if (near < 1.2 && !this.charge && !q.slam && this.rnd() < 9 * dt) i.steal = true; } // he grabs him
-      else if (near < 1.25 && !this.charge && !(this.left !== null && this.left < 20 && this.score[t] > this.score[rival(t)]) /* ahead: no foolish foul now */ && this.rnd() < 0.08 * sk.hands * this.trait(w, 'steal') * dt) i.steal = true;
+      else if (near < 1.25 && !this.charge && !(this.left !== null && this.left < 20 && this.score[t] > this.score[rival(t)]) /* ahead: no foolish foul now */ && this.rnd() < 0.12 * sk.hands * this.trait(w, 'steal') * dt) i.steal = true;
     }
     return i;
   }

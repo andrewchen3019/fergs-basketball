@@ -32,7 +32,7 @@ which is harder to follow, and so is a sudden sprint out of a walk. Guards get g
 
 Choose on the home screen how long a game is: to a number of points, or 2, 5 or 10 minutes. The clock only runs while the ball is in play, a shot in the air at the buzzer still counts, and if the score is even there is a minute of overtime. Near the end the computer's players mind the clock: ahead they dribble it out, behind they hurry, go for a three if they need one, and foul on purpose.
 
-You can do that, too (five on five): one reach is hardly ever a foul, but keep pressing the steal button beside the one with the ball, or keep sprinting into somebody, and the whistle comes.
+You can do that, too (five on five): a reach that misses is a foul now and then. Keep pressing the steal button beside the one with the ball, or keep sprinting into somebody, and the whistle comes soon. Whoever reaches has a bright ring round his hand, a streak behind it and REACH! over his head; green means he got the ball, red is a foul.
 
 One on one: first to 11, unless you choose otherwise. Baskets count two, or three from behind the arc. After a rebound or a steal, take the ball back past the arc.
 The first ball is drawn at random; the other player gets it in the next game.

@@ -13,12 +13,12 @@ export class Burst {
     const one = (map, over) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: !over, fog: false, toneMapped: false })); s.visible = false; s.renderOrder = over ? 8 : 5; parent.add(s); return s; };
     const soft = glow(); this.ring = one(ring(), true); this.star = one(star(), true); this.core = one(this.star.material.map, true); this.trail = Array.from({ length: 16 }, () => Object.assign(one(soft, false), { age: 9 })); this.t = 9; this.next = 0; this.at = new THREE.Vector3(); this.spot = new THREE.Vector3(); this.parent = parent;
   }
-  fire(at, color) { this.t = 0; this.next = 0; for (const s of [this.ring, this.star, this.core]) s.material.rotation = Math.random() * 6; this.at.copy(at); for (const s of [this.ring, this.star, ...this.trail]) s.material.color.set(color); }
+  fire(at, color, tail = true) { this.t = 0; this.tail = tail; this.next = 0; for (const s of [this.ring, this.star, this.core]) s.material.rotation = Math.random() * 6; this.at.copy(at); for (const s of [this.ring, this.star, ...this.trail]) s.material.color.set(color); }
   stop() { this.t = 9; for (const s of [this.ring, this.star, this.core, ...this.trail]) { s.visible = false; s.age = 9; } }
   update(dt, ball) {
     this.t += dt; const k = this.t / FLASH, on = k < 1;
     for (const [s, o] of [[this.ring, 1 - k], [this.star, 1 - k * k], [this.core, 1 - k * 1.6]]) { s.visible = on && o > 0; s.material.opacity = Math.max(0, o); }
-    if (this.t < TRAIL && this.t >= this.next) { this.next = this.t + EVERY; const s = this.trail.reduce((a, b) => (b.age > a.age ? b : a)); s.age = 0; s.position.copy(ball); }
+    if (this.tail && this.t < TRAIL && this.t >= this.next) { this.next = this.t + EVERY; const s = this.trail.reduce((a, b) => (b.age > a.age ? b : a)); s.age = 0; s.position.copy(ball); }
     for (const s of this.trail) { s.age += dt; const o = 1 - s.age / FADE; s.visible = o > 0; if (o > 0) { s.material.opacity = o * 0.75; s.scale.setScalar(0.16 + 0.3 * o); } }
   }
   // for the picture of one camera: near by it is smaller, so that it does not fill the view; and whoever is right there sees
