@@ -25,7 +25,7 @@ export class Brains extends Versus {
   // the chance of a bot to make a shot from where he is
   odds(w, cover = clamp(this.cover(w) * 1.4, 0, 0.95) /* they will have a hand up by then */, kind = '') {
     const r = this.dist(this[w]), base = kind === 'Tip-in' ? 0.55 : r < 2.3 ? 0.84 : r < 5 ? 0.6 : r < 7.4 ? 0.565 : 0.565 - (r - 7.4) * 0.2;
-    return clamp(base * this.trait(w, r < 2.3 ? 'inside' : r > ARC ? 'three' : 'mid') * this.skill[teamOf(w)].aim * (1 - (r < 2.3 ? 0.46 : r > ARC ? 0.58 : 0.54) * cover) * (this[w].got > this.time - 1.6 && r > 5 && kind !== 'Tip-in' ? 1.06 : 1), 0, 0.93);
+    return clamp(base * this.trait(w, r < 2.3 ? 'inside' : r > ARC ? 'three' : 'mid') * this.skill[teamOf(w)].aim * (1 - (r < 2.3 ? 0.46 : r > ARC ? 0.69 : 0.54) * cover) * (this[w].got > this.time - 1.6 && r > 5 && kind !== 'Tip-in' ? 1.06 : 1), 0, 0.93);
   }
   value(w) { return this.odds(w) * this.points(w); }
   // what a drive to the basket is worth from here: less with somebody in front, and less for each who can help

@@ -23,7 +23,7 @@ test('a defender hears how well he guarded a shot', () => {
 });
 
 test('the same shot is easier on Easy, and a little harder on Hard', () => {
-  const odds = (level) => { const m = put(new Match(level, seeded(1)), { u: 7, v: 0 }, { u: 12, v: 6 }); return m.shotNow('F', 'jump').odds; }; assert.ok(odds('easy') > odds('normal') * 1.15 && odds('normal') > odds('hard') && odds('hard') > odds('normal') * 0.9);
+  const odds = (level) => { const m = put(new Match(level, seeded(1)), { u: 7, v: 0 }, { u: 12, v: 6 }); return m.shotNow('F', 'jump').odds; }; assert.ok(odds('easy') > odds('normal') * 1.1 && odds('normal') > odds('hard') && odds('hard') > odds('normal') * 0.9);
   const five = (skill) => { const m = new Five(seeded(1), { people: ['F1'], skill: { D: skill } }); m.phase = 'play'; m.give('F1'); for (const w of m.ids) Object.assign(m[w], { u: 20, v: 5 }); Object.assign(m.F1, { u: 7, v: 0 }); return m.shotNow('F1', 'jump').odds; }; assert.ok(five('easy') > five('normal') && five('normal') >= five('hard'));
 });
 

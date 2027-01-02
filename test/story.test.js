@@ -70,3 +70,9 @@ test('everything they can say has been recorded, and the pieces of a line are fo
 test('a line that nobody recorded is still said, and one that was recorded comes first', () => {
   const c = new Caller({ booth: { has: (w, l) => l[0] === 'Nothing but net!', load() {}, stop() {} } }); for (let i = 0; i < 5; i++) assert.equal(String(c.line(CALL, 'mid', { a: 'Lion' })), 'Nothing but net!'); assert.match(String(c.line(CALL, 'charge')), /Offensive foul/); assert.equal(c.speak(c.line(CALL, 'charge'), 5), c.on);
 });
+
+test('steering along with his man does not undo the help of the stance, and against the computer there is some without it', () => {
+  const m = new Match('normal', seeded(2)); m.check('D'); m.phase = 'play'; Object.assign(m.F, { u: 5, v: 0 }); Object.assign(m.D, { u: 6.2, v: 0.5, vu: 0, vv: 2 });
+  const low = { ...STILL, post: true }; assert.ok(m.shadow('F', { ...low, v: -1 }).v > 0, 'a step too far is put right'); assert.ok(m.shadow('F', { ...STILL, u: 1 }).v > 0.2); assert.deepEqual(m.shadow('F', STILL), STILL, 'whoever does nothing stands still');
+  const D = new Five(seeded(1), { people: ['F', 'D'] }); D.has = 'D'; assert.ok(!D.backed('F')); D.has = 'D1'; assert.ok(D.backed('F'));
+});

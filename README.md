@@ -16,7 +16,7 @@ A steal or a block counts only when the hand touches the ball: you see the arm g
 How good a shot is and how well you let it go are two things. Distance, how closely you are guarded, whether you are on the move, your
 breath and your player's skill make the chance; letting go in the green keeps all of it, just beside the green a part, and further off
 nothing. The green is wider when the shot is a good one. After each shot a small card shows the chance it had, what it was, and what it lacked if it was a poor one.
-With a perfect release an open three goes in about 70 times in 100, a lightly guarded one 60, a heavily guarded one 40 and a smothered one 25; an open
+With a perfect release an open three goes in about 80 times in 100, a lightly guarded one 70, a heavily guarded one 55 and a smothered one 40 (the amber beside the green is a smaller chance, and the frame of the bar is green, yellow or red by how likely the shot is); an open
 jumper 70, and an open layup nearly always. On Easy everything goes in more often, and a dribble move works more often.
 On defense a card says how well you guarded a shot. Alone against Easy or Normal opponents, a ring on the floor shows where to stand: green while you are
 there, yellow and red as you lose your man. In five on five the number over a teammate is the key that passes to him, and it is green when the way is free.

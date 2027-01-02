@@ -56,6 +56,7 @@ export class Versus extends Match {
     if (this.has) this.carry(dt); else { this.fly(dt); if (this.phase === 'play') this.loose(); } this.hands(dt);
   }
 
+  backed() { return false; }
   helps() { return 0.6; } // the same for both
   person(who, dt, inp) { inp = this.shadow(who, inp);
     const p = this[who], o = this[this.foe(who)], mine = this.has === who;

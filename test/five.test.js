@@ -194,7 +194,7 @@ for (const w of ['F', 'D1']) test(`${w}: a perfect release from the other end ha
       for (let i = 0; i < 240 && !in_ && !(i > 70 && (m.has || m.shot?.touched && m.ball.y < 2)); i++) { m.update(dt, { [w]: { ...STILL, look, shoot: i > 2 && i <= 2 + frames } }); for (const x of m.events) { if (x[0] === 'release') e = x; if (x[0] === 'score') in_ = true; } m.events.length = 0; } assert.equal(e[1] === 'away', away); if (in_) good++;
     } return good / N;
   }, few = (most, ...a) => { const k = made(...a); assert.ok(k <= most, `${a}: ${k}`); };
-  { const open = made(7, false); assert.ok(open > 0.42 && open < 0.85, `an open three: ${open}`); } few(0.15, 18, false); few(0.1, 23, false); for (const d of [5, 18, 23]) few(0, d, true, 32, 15);
+  { const open = made(7, false); assert.ok(open > 0.6 && open < 0.97, `an open three: ${open}`); } few(0.15, 18, false); few(0.1, 23, false); for (const d of [5, 18, 23]) few(0, d, true, 32, 15);
   for (const d of [4.2, 7, 9, 18, 23]) for (const k of [44, 58]) few(0.2, d, false, k, 20); // held too long: no help from the backboard
 });
 

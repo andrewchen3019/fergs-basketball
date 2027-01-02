@@ -3,7 +3,7 @@
 // half court: `u` runs out from under the rim towards the middle line, `v` across, `y` up, all in metres.
 // 'F' is Fergs, 'D' is Duke Bear. First to WIN, a basket from behind the arc counts 3, and whoever is scored on has the ball next.
 // After a steal or a rebound play goes on; the new owner first has to take the ball back past the arc.
-import { shotOf, kept, feet, NEAR } from './shot.js';
+import { shotOf, kept, feet, near } from './shot.js';
 import { Habits } from './habits.js';
 
 export const RIM_Y = 3.05, RIM_R = 0.2286, BALL_R = 0.12, ARC = 6.75, WIN = 11, CLOCK = 14, IDEAL = 0.62;
@@ -73,7 +73,7 @@ const FLIGHT = { two: 0.55, tomahawk: 0.55, windmill: 0.68, spin360: 0.7, frog: 
 const EUROSTEP = 0.42; // seconds: a step to one side, then a long one to the other
 // The glass with its frame, its mount and the clock on top, as boxes [from, to] of u, y, v
 export const BOARD = [[[-0.46, 2.78, -0.94], [-0.35, 3.99, 0.94]], [[-0.82, 3.14, -0.26], [-0.42, 3.66, 0.26]], [[-0.61, 4.04, -0.41], [-0.4, 4.52, 0.41]]];
-const GATHER = 0.2, HOME = 25.5 /* in five on five the basket he defends is at the other end (LONG) */, STANCE = 0.95, HANDS_UP = 0.62; // seconds of gathering before a dunk or a layup; how fast one is in a defensive stance (he cannot sprint in it, but is quick to change direction), and with his hands up
+const GATHER = 0.2, HOME = 25.5 /* in five on five the basket he defends is at the other end (LONG) */, STANCE = 0.95, HANDS_UP = 0.62, SLIDE = 1.08; // seconds of gathering before a dunk or a layup; how fast one is in a defensive stance (he cannot sprint in it, but is quick to change direction), and with his hands up
 const GIRTH = 0.74, TALL = { F: 1.02, D: 1.1 }, WIDE = { F: 0.25, D: 0.4 }; // how near they get to each other, and the size of each one
 const STEEP = { F: 1.05, D: 0.85 }; // how far round the side of the rim, in radians, a dunk can end
 export const player = () => ({ twist: 0, move: null, hand: 1, down: 0, u: 0, v: 0, y: 0, vu: 0, vv: 0, vy: 0, face: 0, stun: 0, slam: null, wind: 0, stance: false, hands: false, box: false, burst: 0 });
@@ -113,8 +113,8 @@ export class Match {
   race(dt) {
     const h = this.has; if (!h) { this.ahead = null; return; } const p = this[h], o = this.foe(h), q = this[o], d = Math.hypot(q.u - p.u, q.v - p.v), r = this.dist(p) || 1, front = ((q.u - p.u) * -p.u + (q.v - p.v) * -p.v) / ((d || 1) * r); this.beatT = (this.beatT || 0) - dt;
     if (d < 1.9 && front > 0.35) { this.ahead = { h, o, t: 0.7 }; return; } const A = this.ahead; if (!A) return; if (A.h !== h || (A.t -= dt) <= 0) { this.ahead = null; return; }
-    if (this.beatT > 0 || A.o !== o || d > 1.9 || r > this.dist(q) + (this.time - (p.lastAt ?? -9) < 1.2 ? 0.12 : -0.05) /* after a move it takes less */ || p.y > 0 || p.slam || -(p.vu * p.u + p.vv * p.v) / r < 2.2 * this.tempo) return;
-    this.ahead = null; this.beatT = 2; p.burst = 0.6; q.beat = this.time; q.stun = Math.max(q.stun, q.stance ? 0.1 : this.five ? (this.led(h) ? 0.24 : 0.17) : this.versus || o === 'F' ? 0.24 : this.daze(0.3)); this.habits.side(h, Math.sign((q.v - p.v) * -p.u + (q.u - p.u) * p.v) || 1); this.say('blowby', h, o);
+    if (this.beatT > 0 || A.o !== o || d > 1.9 || r > this.dist(q) + (this.backed(o) ? -0.22 : 0) + (this.time - (p.lastAt ?? -9) < 1.2 ? 0.12 : -0.05) /* after a move it takes less */ || p.y > 0 || p.slam || -(p.vu * p.u + p.vv * p.v) / r < 2.2 * this.tempo) return;
+    this.ahead = null; this.beatT = 2; p.burst = 0.6; q.beat = this.time; q.stun = Math.max(q.stun, q.stance ? (this.backed(o) ? 0.06 : 0.1) : this.five && this.backed(o) ? 0.1 : this.five ? (this.led(h) ? 0.24 : 0.17) : this.versus || o === 'F' ? (this.backed(o) ? 0.14 : 0.24) : this.daze(0.3)); this.habits.side(h, Math.sign((q.v - p.v) * -p.u + (q.u - p.u) * p.v) || 1); this.say('blowby', h, o);
   }
   // From a walk to a sprint, all at once, is a move of its own: whoever is not down in his stance is a step late
   paces(w, dt) {
@@ -220,11 +220,11 @@ export class Match {
   }
   // He lets go. Whether it goes in is settled here: by how good a shot it was, and how much of that the timing leaves. The player is told all of it
   release(who, inp) {
-    const p = this[who], e = this.charge - IDEAL, w = this.window(who), miss = Math.abs(e) - w, away = this.elsewhere(p, inp); this.last = miss <= 0 ? 'good' : e < 0 ? 'early' : 'late';
-    this.say('release', away ? 'away' : this.last, who, ...(miss > 0 && miss < NEAR ? [true] : [])); // the last: only just beside the green
+    const p = this[who], e = this.charge - IDEAL, w = this.window(who), miss = Math.abs(e) - w, away = this.elsewhere(p, inp), three = this.points(who) === 3, by = near(three); this.last = miss <= 0 ? 'good' : e < 0 ? 'early' : 'late';
+    this.say('release', away ? 'away' : this.last, who, ...(miss > 0 && miss < by ? [true] : [])); // the last: only just beside the green
     if (away) { this.toss(who, inp.look); return; }
-    const s = this.shotNow(who), keep = this.phase === 'free' ? +(miss <= 0) : kept(miss), chance = this.chance(who, s, keep), good = this.rnd() < chance;
-    if (this.phase !== 'free') { this.card(who, s, miss <= 0 ? 'perfect' : `${miss < NEAR ? 'slightly' : 'too'} ${this.last}`, keep); this.habits.shot(who, this.points(who) === 3 ? 'three' : 'mid'); }
+    const s = this.shotNow(who), keep = this.phase === 'free' ? +(miss <= 0) : kept(miss, three), chance = this.chance(who, s, keep), good = this.rnd() < chance;
+    if (this.phase !== 'free') { this.card(who, s, miss <= 0 ? 'perfect' : `${miss < by ? 'slightly' : 'too'} ${this.last}`, keep); this.habits.shot(who, this.points(who) === 3 ? 'three' : 'mid'); }
     this.launch(who, ...(good ? [(this.rnd() - 0.5) * 0.05, (this.rnd() - 0.5) * 0.05] : this.astrayBy(e, miss)), this.style === 'floater' || this.style === 'hook' ? 0.6 : 0);
   }
   chance(who, s, keep) { return s.odds * keep; }
@@ -286,6 +286,8 @@ export class Match {
   // Up to the rim with somebody squarely in the way: only the strong, or who has backed him down, dunk over him; the others have to lay it up past him
   // A person gets to the rim more easily than the computer's players: he may take off from farther out, unless he has his back to it
   eager(who) { return who === 'F' || !!this.versus; }
+  // Against the computer a person gets more help to stay in front of his man; between two people a good move has to get past
+  backed(who) { return who === 'F'; }
   nearRim(who, r, in_, lane) { const p = this[who]; return this.eager(who) && !p.post ? r < 2.8 || (r < 4 && in_ > 2.2 && (lane || !this.walled(who))) : r < 2.1 || (r < 3.3 && in_ > 3.4 && lane); }
   through(who) { const s = this[who].slam, o = this.foe(who); if (s.style === 'layup' || !this.walled(who, o)) return; const k = this.trait(who, 'strength') / this.trait(o, 'strength'); if (this.rnd() > (s.post ? 0.6 : this.eager(who) ? 0.5 : 0.16) * k * this.trait(who, 'inside')) { s.style = 'layup'; if (who === 'F' || this.versus) this.style = 'layup'; } }
   // `look`, if it is there, is the way he looks (as `face`), which his body follows. inp: {u, v} where Fergs wants to go (at most 1 long), shoot, post and sprint: held, steal: just pressed
@@ -345,7 +347,7 @@ export class Match {
   }
   body(p, dt, wu, wv, speed) {
     const slides = p.slip > 0; if (slides) p.slip -= dt; if (p.stun > 0) { p.stun -= dt; wu = wv = 0; }
-    const pace = this.tempo; speed *= pace; if (p.bump > 0) { p.bump -= dt; speed *= 0.42; } /* he has just run into somebody */ if (p.burst > 0) { p.burst -= dt; if (!(p.bump > 0)) speed *= 1.18; } if (p.stance) speed *= STANCE; if (p.hands) speed *= HANDS_UP;
+    const pace = this.tempo; speed *= pace; if (p.bump > 0) { p.bump -= dt; speed *= 0.42; } /* he has just run into somebody */ if (p.burst > 0) { p.burst -= dt; if (!(p.bump > 0)) speed *= 1.18; } if (p.stance) speed *= p.quick || STANCE; if (p.hands) speed *= HANDS_UP;
     // whoever runs has to stop before he can turn back, unless he is in his stance
     const back = p.y === 0 && !p.stance && (!this.has || p !== this[this.has]) && wu * p.vu + wv * p.vv < -0.2 && Math.hypot(p.vu, p.vv) > 2.2 * pace ? 0.5 : 1;
     const k = Math.min(1, (p.y > 0 ? 2.5 : slides ? 3.5 : (p === this.D ? this.level.quick : 11) * pace * back * (p.stance ? 1.3 : 1) * this.zip(p)) * dt); p.vu += (wu * speed - p.vu) * k; p.vv += (wv * speed - p.vv) * k;
@@ -424,17 +426,17 @@ export class Match {
   mark(who) { return this.foe(who); }
   helps() { return clamp(this.level.green, 0.5, 1); }
   // Down in his stance he slides along with his man by himself, to between him and the basket. Steering still counts, and
-  // steering away from there is left to him alone
+  // steering away from there is left to him alone. Without the stance, whoever runs beside the one with the ball is helped a little
   shadow(who, inp) {
-    const p = this[who], h = this.has, k = this.helps(who); if (!(inp.stance ?? inp.post) || !k || !h || h[0] === who[0] || this.phase !== 'play' || p.y > 0 || p.stun > 0) return inp;
-    const o = this.mark(who), q = this[o]; if (!q || o[0] === who[0] || q.duty) return inp; const home = this.five ? HOME : 0, ru = home - q.u, rv = -q.v, r = Math.hypot(ru, rv) || 1, off = o === h ? Math.min(1, r * 0.6) : Math.min(2.2, r * 0.45);
-    const du = q.u + q.vu * 0.12 + ru / r * off - p.u, dv = q.v + q.vv * 0.12 + rv / r * off - p.v, e = Math.hypot(du, dv); if (e > 4) return inp; const a = Math.min(1, e * 2.5) / (e || 1), l = Math.hypot(inp.u, inp.v), s = l < 0.2 ? k : inp.u * du + inp.v * dv < -0.3 * l * e ? 0 : 0.6 * k;
+    const p = this[who], h = this.has, k = this.helps(who); const low = !!(inp.stance ?? inp.post), l = Math.hypot(inp.u, inp.v); const more = this.backed(who); if ((!low && (l < 0.2 || !more || p.sprint || p.stealT > 0.3 /* he is after the ball, or after him */)) || !k || !h || h[0] === who[0] || this.phase !== 'play' || p.y > 0 || p.stun > 0) return inp;
+    const o = this.mark(who), q = this[o]; if (!q || o[0] === who[0] || q.duty || (!low && (o !== h || Math.hypot(q.u - p.u, q.v - p.v) > 2.8))) return inp; const home = this.five ? HOME : 0, ru = home - q.u, rv = -q.v, r = Math.hypot(ru, rv) || 1, off = o === h ? Math.min(1, r * 0.6) : Math.min(2.2, r * 0.45);
+    const du = q.u + q.vu * 0.12 + ru / r * off - p.u, dv = q.v + q.vv * 0.12 + rv / r * off - p.v, e = Math.hypot(du, dv); if (e > 4) return inp; const a = Math.min(1, e * 2.5) / (e || 1), s = l < 0.2 ? k : (e > 0.9 || !more) && inp.u * du + inp.v * dv < (more ? -0.7 : -0.3) * l * e ? 0 /* so near to his place it is no wish to leave, only a step too far */ : (low && more ? 0.9 : 0.6) * k;
     return { ...inp, u: inp.u * (l < 0.2 ? 0 : 1 - s) + du * a * s, v: inp.v * (l < 0.2 ? 0 : 1 - s) + dv * a * s };
   }
   // Without the ball: a stance, hands up, or, when a shot is in the air, his body between the other one and the basket
   guards(who, inp) {
     const p = this[who], mine = this.has === who, down = p.y === 0 && p.stun <= 0 && !mine, loose = !this.has && !!this.shot, low = down && !!(inp.stance ?? inp.post);
-    p.hands = down && !!inp.hands && !!this.has; p.stance = low && !loose && !p.hands; const o = loose && low ? this[this.foe(who)] : null, box = !!o && Math.hypot(o.u - p.u, o.v - p.v) < 1.7; if (box && !p.box) this.say('box', who); p.box = box; if (box) p.boxed = this.time;
+    p.hands = down && !!inp.hands && !!this.has; p.stance = low && !loose && !p.hands; p.quick = this.backed(who) ? SLIDE : 0; const o = loose && low ? this[this.foe(who)] : null, box = !!o && Math.hypot(o.u - p.u, o.v - p.v) < 1.7; if (box && !p.box) this.say('box', who); p.box = box; if (box) p.boxed = this.time;
   }
 
   // is Duke Bear right behind his back, between him and the basket?
@@ -488,7 +490,7 @@ export class Match {
         if (D.wind > 0.2 && D.y === 0 && !D.up) { D.vy = 4; D.y = 0.01; D.up = true; }
         if (D.wind > 0.48) {
           const kind = D.hook ? 'mid' : r < 2.6 ? 'rim' : this.points('D') === 3 ? 'deep' : 'mid', aim = this.level[kind], calm = this.level[`${kind}Calm`], c = this.contest() * (D.fade || D.hook ? 0.65 : 1);
-          const base = Math.min(0.99, { rim: 0.88, mid: 0.72, deep: 0.56 }[kind] * aim) * (1 - 0.08 * calm * Math.max(0, r - 7.4)), good = this.rnd() < base * (1 - Math.min(0.95, (kind === 'rim' ? 0.5 : kind === 'deep' ? 0.8 : 0.6) * calm) * c), style = D.hook ? 'hook' : D.fade ? 'fade' : null; D.wind = 0; D.up = D.fade = D.hook = false;
+          const base = Math.min(0.99, { rim: 0.88, mid: 0.72, deep: 0.56 }[kind] * aim) * (1 - 0.08 * calm * Math.max(0, r - 7.4)), good = this.rnd() < base * (1 - Math.min(0.95, (kind === 'rim' ? 0.5 : kind === 'deep' ? 0.92 : 0.6) * calm) * c), style = D.hook ? 'hook' : D.fade ? 'fade' : null; D.wind = 0; D.up = D.fade = D.hook = false;
           D.hands = D.stance = false; this.launch('D', good ? (this.rnd() - 0.5) * 0.05 : (this.rnd() < 0.5 ? -1 : 1) * (0.24 + this.rnd() * 0.2 + Math.max(0, 0.7 - aim) * 1.6), good ? 0 : (this.rnd() - 0.5) * 0.3); if (this.shot) this.shot.style = style;
         }
         return;

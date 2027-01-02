@@ -29,7 +29,7 @@ export class Five extends Bench {
   led(w) { return this.people.includes(w); }
   zip(p) { const w = this.actor; return w && this[w] === p ? trait(w, 'speed') ** 3 * (big(w) ? 0.85 : 1.05) : 1; }
   foes(w) { return TEAM[rival(teamOf(w))]; }
-  loosely(w) { return this.people.includes(w) ? 0.6 : this.people.includes(this.has) ? 0.3 : 0.42; } // with five on each side somebody always reaches for it
+  loosely(w) { return this.people.includes(w) ? 0.6 : this.people.includes(this.has) ? 0.3 : 0.36; } // with five on each side somebody always reaches for it
   reset() { this.side = 'F'; this.score = { F: 0, D: 0 }; this.time = 0; this.winner = null; this.phase = 'over'; for (const w of IDS) this[w] ??= player(); }
 
   // the start: the first team has the ball near the middle
@@ -84,6 +84,7 @@ export class Five extends Bench {
   rob(w) { const o = this[this.has]; o.slam = o.move = null; o.twist = 0; this.take(w); o.stun = 0.6; this.say('steal', w); }
   launch(w, ...a) { super.launch(w, ...a); if (this.phase === 'free') { if (this.shot) this.shot.style = 'free'; this.threw(); } }
   // the computer's players do not dunk over everybody
+  backed(w) { return this.people.includes(w) && !this.people.includes(this.has); }
   eager(w) { return this.people.includes(w); }
   finish(p, ...a) { const w = this.actor || this.has; return !this.people.includes(w) && this.room(w) < 1.15 && this.rnd() < 1.1 - 0.5 * this.trait(w, 'inside') ? 'layup' : super.finish(p, ...a); }
   basket(dunk) {

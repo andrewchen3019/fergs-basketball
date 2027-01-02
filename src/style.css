@@ -124,6 +124,7 @@ kbd {
 #hoops .blocked.on { animation: hoops-blocked 1.7s ease-out both; } @keyframes hoops-blocked { 0% { opacity: 0; transform: translateX(-50%) scale(1.6) rotate(-2deg); } 10% { opacity: 1; transform: translateX(-50%) scale(0.94) rotate(-2deg); } 16%, 78% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-2deg); } 100% { opacity: 0; transform: translateX(-50%) scale(1) rotate(-2deg); } }
 #hoops .meter { position: absolute; top: 140px; left: 50%; width: min(300px, 60vw); height: 20px; transform: translateX(-50%); border: 3px solid #fff; border-radius: 12px; background: linear-gradient(90deg, #31415f, #b8452f); overflow: hidden; visibility: hidden; }
 #hoops .meter.on { visibility: visible; }
+#hoops .meter i { position: absolute; top: 0; bottom: 0; background: #e8b93a; }
 #hoops .meter u { position: absolute; top: 0; bottom: 0; background: #3fe05a; }
 #hoops .meter s { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2px; background: #fff; box-shadow: 0 0 5px #000; }
 #hoops .hint { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 20px; background: rgba(8, 24, 80, 0.86); font-weight: 700; opacity: 0; transition: opacity 0.25s; } #hoops .hint.on { opacity: 1; }
