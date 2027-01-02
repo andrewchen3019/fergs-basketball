@@ -84,6 +84,7 @@ export class Five extends Bench {
   rob(w) { const o = this[this.has]; o.slam = o.move = null; o.twist = 0; this.take(w); o.stun = 0.6; this.say('steal', w); }
   launch(w, ...a) { super.launch(w, ...a); if (this.phase === 'free') { if (this.shot) this.shot.style = 'free'; this.threw(); } }
   // the computer's players do not dunk over everybody
+  eager(w) { return this.people.includes(w); }
   finish(p, ...a) { const w = this.actor || this.has; return !this.people.includes(w) && this.room(w) < 1.15 && this.rnd() < 1.1 - 0.5 * this.trait(w, 'inside') ? 'layup' : super.finish(p, ...a); }
   basket(dunk) {
     const s = this.shot, t = teamOf(s.who); this.score[t] += s.points;

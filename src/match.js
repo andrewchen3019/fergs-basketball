@@ -284,7 +284,10 @@ export class Match {
   // how far the stick points to the side, seen on the way to the basket: 1 is all the way towards larger angles round the rim
   across(p) { const r = this.dist(p) || 1, i = p.steer; return i ? (i.v * p.u - i.u * p.v) / r : 0; }
   // Up to the rim with somebody squarely in the way: only the strong, or who has backed him down, dunk over him; the others have to lay it up past him
-  through(who) { const s = this[who].slam, o = this.foe(who); if (s.style === 'layup' || !this.walled(who, o)) return; const k = this.trait(who, 'strength') / this.trait(o, 'strength'); if (this.rnd() > (s.post ? 0.6 : 0.16) * k * this.trait(who, 'inside')) { s.style = 'layup'; if (who === 'F' || this.versus) this.style = 'layup'; } }
+  // A person gets to the rim more easily than the computer's players: he may take off from farther out, unless he has his back to it
+  eager(who) { return who === 'F' || !!this.versus; }
+  nearRim(who, r, in_, lane) { const p = this[who]; return this.eager(who) && !p.post ? r < 2.8 || (r < 4 && in_ > 2.2 && (lane || !this.walled(who))) : r < 2.1 || (r < 3.3 && in_ > 3.4 && lane); }
+  through(who) { const s = this[who].slam, o = this.foe(who); if (s.style === 'layup' || !this.walled(who, o)) return; const k = this.trait(who, 'strength') / this.trait(o, 'strength'); if (this.rnd() > (s.post ? 0.6 : this.eager(who) ? 0.5 : 0.16) * k * this.trait(who, 'inside')) { s.style = 'layup'; if (who === 'F' || this.versus) this.style = 'layup'; } }
   // `look`, if it is there, is the way he looks (as `face`), which his body follows. inp: {u, v} where Fergs wants to go (at most 1 long), shoot, post and sprint: held, steal: just pressed
   // ------------------------------------------------------------------ how long the game is (length.js)
   // to `goal` points, or `secs` seconds: then `left` is what is left of them, else null. extra: how many overtimes there were
@@ -366,9 +369,9 @@ export class Match {
     if (s.style === 'spin360') p.twist = Math.PI * 2 * Math.min(1, k / 0.8);
     const k0 = s.from || 0, k1 = (k - k0) / (1 - k0), h = s.u < 0.5 ? Math.min(1, k1 / 0.5) : k1; p.u = s.u + (gu - s.u) * h; p.v = s.v + (gv - s.v) * h; /* from behind the glass: under it first, then up */ p.y = 2.05 * Math.sin(k * Math.PI * 0.55); p.face = Math.atan2(-p.v, -p.u);
     if ((who === 'D' || this.versus) && !s.met && s.t > 0.25 && s.t < 0.9 && this.apart() < 1.5 && o.y > 0.2) { // the other one is up there with him
-      s.met = true; this.carry(); this.rise(this.foe(who), this.rnd() < this.level.reject * (this.versus && s.post ? 0.55 : 1) * this.trait(this.foe(who), 'block') / this.trait(who, 'inside'));
+      s.met = true; this.carry(); this.rise(this.foe(who), this.rnd() < this.level.reject * (this.versus && s.post ? 0.55 : this.versus && this.eager(who) ? 0.65 : 1) * this.trait(this.foe(who), 'block') / this.trait(who, 'inside'));
     }
-    if (who === 'F' && !this.versus && !s.met && s.t > 0.45) { s.met = true; const up = this.rnd() < 0.84 * this.level.block * (s.post ? 0.55 : 1); if (this.apart() < this.level.long - 0.15) { this.carry(); o.vy = JUMP * 1.25; o.y = Math.max(o.y, 0.25); this.rise('D', up); } }
+    if (who === 'F' && !this.versus && !s.met && s.t > 0.45) { s.met = true; const up = this.rnd() < 0.55 * this.level.block * (s.post ? 0.8 : 1); if (this.apart() < this.level.long - 0.15) { this.carry(); o.vy = JUMP * 1.25; o.y = Math.max(o.y, 0.25); this.rise('D', up); } }
     if (s.t >= 1 && who === 'D' && this.rnd() < this.level.fumble) { // off the back of the rim, and away
       p.slam = null; p.vy = p.vu = p.vv = 0; this.shot = { who, points: 2, touched: true, t: 0 }; this.has = null; this.say('rim', 5);
       Object.assign(this.ball, { u: 0.5, v: 0, y: RIM_Y + 0.3, vu: 2 + this.rnd() * 2.5, vv: (this.rnd() - 0.5) * 4, vy: 2.5 }); return;
@@ -395,7 +398,7 @@ export class Match {
       if (this.clear) { if (inp.shoot && this.armed) { this.armed = false; this.say('clear'); } return; }
       if (inp.shoot && this.armed && F.stun <= 0) {
         if (!this.charge) { const away = (wu * F.u + wv * F.v) / r, lane = this.apart() > 1.5 || this.dist(D) > r || D.down > 0;
-          if (F.y === 0 && (r < 2.1 || (r < 3.3 && in_ > 3.4 && lane))) { this.armed = false; this.slam('F', this.finish(F, r, wu, wv, away, lane)); return; }
+          if (F.y === 0 && this.nearRim('F', r, in_, lane)) { this.armed = false; this.slam('F', this.finish(F, r, wu, wv, away, lane)); return; }
           this.style = this.stepped > 0 ? 'step' : away > 0.45 ? 'fade' : F.post && r < 5.2 ? 'hook' : in_ > 2.4 && r < 4.7 ? 'floater' : 'jump';
           this.leap = 0.14 + this.rnd() * this.level.late; this.gathers('F'); this.say('gather', 'F'); }
         this.charge += dt / 0.85;
@@ -457,11 +460,11 @@ export class Match {
   }
   // how he finishes at the rim: from far out a frog's leap, sideways or in traffic a layup, else one of the dunks
   finish(p, r, wu, wv, away, lane) {
-    const q = this[this.foe(p === this.D ? 'D' : p === this.F ? 'F' : this.actor)], x = (wv * p.u - wu * p.v) / (r || 1), across = Math.abs(x), near = Math.hypot(q.u - p.u, q.v - p.v) < 1.9 && this.dist(q) < r + 0.1 && q.y < 0.3, base = Math.abs(Math.atan2(p.v, p.u));
+    const w = p === this.D ? 'D' : p === this.F ? 'F' : this.actor, easy = this.eager(w), q = this[this.foe(w)], x = (wv * p.u - wu * p.v) / (r || 1), across = Math.abs(x), near = Math.hypot(q.u - p.u, q.v - p.v) < 1.9 && this.dist(q) < r + 0.1 && q.y < 0.3, base = Math.abs(Math.atan2(p.v, p.u));
     if (base > 0.85 && x * Math.sign(p.v) < -0.15 && wv * Math.sign(p.v) < -0.6) return 'reverse'; // along the end line and under the basket to the far side, not straight at the rim
-    if (near && r > 1.3 && across > 0.35 && Math.hypot(p.vu, p.vv) > 2.2 * this.tempo) return 'euro';
+    if (near && r > 1.3 && across > (easy ? 0.5 : 0.35) && Math.hypot(p.vu, p.vv) > 2.2 * this.tempo) return 'euro';
     if (r >= 2.35) return 'frog';
-    if (across > 0.6 || (away > 0.3 && r > 0.8)) return 'layup';
+    if (across > (easy ? 0.75 : 0.6) || (away > 0.3 && r > 0.8)) return 'layup';
     const all = lane ? ['two', 'tomahawk', 'windmill', 'spin360'] : ['two', 'tomahawk'], left = all.filter((s) => s !== this.lastDunk); return (this.lastDunk = left[Math.floor(this.rnd() * left.length)]);
   }
 

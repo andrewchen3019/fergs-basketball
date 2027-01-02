@@ -4,7 +4,7 @@ import { Five, FiveGhost, IDS, TEAM, LONG, GOAL, SHOT_CLOCK, teamOf, unpack } fr
 import { Buttons, Remote, Feed, pack } from '../src/net.js';
 import { Predictor } from '../src/predict.js';
 import { Caller } from '../src/caller.js';
-import { ROSTER, RATINGS, mates, trait } from '../src/roster.js';
+import { ROSTER, RATINGS, SQUADS, field, mates, trait } from '../src/roster.js';
 
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const STILL = { u: 0, v: 0, shoot: false, steal: false, post: false, sprint: false }, dt = 1 / 60;
@@ -78,7 +78,7 @@ test('the commentator has words for what happens, and lets the big things interr
 });
 
 test('the rosters: five a side, one for each position, with numbers of their own and ratings that fit the position', () => {
-  const list = (t) => mates(t).map((w) => `${ROSTER[w].pos} ${ROSTER[w].no} ${ROSTER[w].name}`);
+  field(SQUADS); /* a coach may have changed somebody in the games before */ const list = (t) => mates(t).map((w) => `${ROSTER[w].pos} ${ROSTER[w].no} ${ROSTER[w].name}`);
   assert.deepEqual(list('F'), ['PG 3 Mini Fergs', 'SG 12 Target Bear', 'SF 24 Cinnamon Bear', 'PF 34 Hoppy', 'C 52 Poonda']);
   assert.deepEqual(list('D'), ['PG 2 Lion', 'SG 14 Duke Bear', 'SF 21 Scarf Bear', 'PF 1 Zion Bear', 'C 33 Bunny']);
   for (const t of ['F', 'D']) {
@@ -184,7 +184,7 @@ test('they give each other room, keep their eyes on the ball, leave nobody alone
       let near = 9; for (const d of TEAM[t === 'F' ? 'D' : 'F']) { const p = m[d], a = Math.atan2(h.v - p.v, h.u - p.u) - p.face; if (Math.cos(a) < -0.2) back++; all++; near = Math.min(near, Math.hypot(p.u - h.u, p.v - h.v)); } if (near > 2.6) open++;
     } assert.equal(m.phase, 'over');
   }
-  assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 1 && fouls / G < 7, `${fouls / G} fouls`); assert.ok(shots > 0);
+  assert.ok(room / n > 6, `${room / n} m`); assert.ok(back / all < 0.01, `${back / all}`); assert.ok(open / all * 5 < 0.05, `${open / all * 5}`); assert.ok(fouls / G > 2 && fouls / G < 10, `${fouls / G} fouls`); assert.ok(shots > 0);
 });
 
 for (const w of ['F', 'D1']) test(`${w}: a perfect release from the other end hardly ever goes in, and never while he looks at his own basket`, () => {

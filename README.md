@@ -16,7 +16,7 @@ A steal or a block counts only when the hand touches the ball: you see the arm g
 How good a shot is and how well you let it go are two things. Distance, how closely you are guarded, whether you are on the move, your
 breath and your player's skill make the chance; letting go in the green keeps all of it, just beside the green a part, and further off
 nothing. The green is wider when the shot is a good one. After each shot a small card shows the chance it had, what it was, and what it lacked if it was a poor one.
-With a perfect release an open three goes in about 60 times in 100, a lightly guarded one 45, a heavily guarded one 20 and a smothered one 5; an open
+With a perfect release an open three goes in about 70 times in 100, a lightly guarded one 60, a heavily guarded one 40 and a smothered one 25; an open
 jumper 70, and an open layup nearly always. On Easy everything goes in more often, and a dribble move works more often.
 On defense a card says how well you guarded a shot. Alone against Easy or Normal opponents, a ring on the floor shows where to stand: green while you are
 there, yellow and red as you lose your man. In five on five the number over a teammate is the key that passes to him, and it is green when the way is free.
@@ -26,7 +26,7 @@ A dunk or layup begins with a short gather, when it can be blocked. On defense, 
 (hold the right mouse button or F) when he shoots; a missed steal or a jump at a fake leaves you beaten. Rebounds go to whoever has position,
 has boxed out (hold C while the shot is up), jumps at the right moment, and is tall and strong.
 
-Close to the basket, steering straight at it is a dunk and to the side a layup. With somebody in the way it is a euro step round him; from the end line,
+Within about 3 metres (4 on the run) steering straight at the basket is a dunk and to the side a layup. With somebody in the way it is a euro step round him; from the end line,
 steer under the basket for a reverse layup. In the air, steer for the side of the rim to finish on. Two different dribble moves in a row are a combo,
 which is harder to follow, and so is a sudden sprint out of a walk. Guards get going and stop quickly, centers do not.
 

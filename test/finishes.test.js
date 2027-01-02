@@ -14,8 +14,8 @@ const place = (m, F, D) => { m.phase = 'play'; m.has = 'F'; Object.assign(m.F, {
 
 test('a perfect release of a three: how likely it is to go in, by how closely he is guarded', () => {
   const at = (cover, r = 7, able = 1) => shotOf({ r, three: true, style: 'jump', cover, move: 0, breath: 1, caught: false, able }).odds * 100;
-  for (const [cover, lo, hi] of [[0, 50, 65], [0.2, 35, 48], [0.66, 12, 25], [0.97, 3, 12]]) { const k = at(cover); assert.ok(k >= lo && k <= hi, `${cover}: ${k}`); }
-  assert.ok(at(0, 7, 1.3) <= 66.01); assert.ok(at(0, 12.2) < 5); for (let c = 0; c < 1; c += 0.05) assert.ok(at(c) > at(c + 0.05) || at(c) <= 2);
+  for (const [cover, lo, hi] of [[0, 62, 74], [0.2, 54, 66], [0.66, 36, 48], [0.97, 22, 33]]) { const k = at(cover); assert.ok(k >= lo && k <= hi, `${cover}: ${k}`); }
+  assert.ok(at(0, 7, 1.3) <= 74.01); assert.ok(at(0, 12.2) < 5); for (let c = 0; c < 1; c += 0.05) assert.ok(at(c) > at(c + 0.05) || at(c) <= 2);
 });
 
 test('advice fits the shot: none for a good one, and "heavily guarded" only when he is', () => {

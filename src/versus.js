@@ -82,7 +82,7 @@ export class Versus extends Match {
     if (inp.shoot && p.armed && p.stun <= 0) {
       if (!this.charge) {
         const away = (wu * p.u + wv * p.v) / r, lane = this.apart() > 1.5 || this.dist(o) > r || o.down > 0;
-        if (p.y === 0 && (r < 2.1 || (r < 3.3 && in_ > 3.4 && lane))) { p.armed = false; this.slam(who, this.finish(p, r, wu, wv, away, lane)); return; }
+        if (p.y === 0 && this.nearRim(who, r, in_, lane)) { p.armed = false; this.slam(who, this.finish(p, r, wu, wv, away, lane)); return; }
         this.style = this.stepped > 0 ? 'step' : away > 0.45 ? 'fade' : p.post && r < 5.2 ? 'hook' : in_ > 2.4 && r < 4.7 ? 'floater' : 'jump';
         p.base = p.held - dt; this.gathers(who); this.say('gather', who);
       }
